@@ -229,7 +229,18 @@
           return buf ? new TextDecoder('utf-8').decode(buf) : '';
         },
         async readBinary(p) {
-          if (p === 'Fonts/MindyMyHandwriting.ttf') return await gh.fetchRaw('fonts/MindyHand-Full-large.ttf', true);
+          if (p === 'Fonts/MindyMyHandwriting.ttf') {
+            const hit = await idb.get('fonts/MindyHand-Full-large.ttf');
+            if (hit) return hit;
+            gh.fetchRaw('fonts/MindyHand-Full-large.ttf', true).then(async buf => {
+              try {
+                const ff = new FontFace('MDLHandMy', buf, { style: 'normal', weight: '400' });
+                await ff.load();
+                document.fonts.add(ff);
+              } catch (e) {}
+            }).catch(() => {});
+            throw new Error('loading font in background');
+          }
           return await idb.get(p);
         },
         async writeBinary(p, buf) { await idb.set(p, buf); },
@@ -309,6 +320,12 @@
   }
 
   window.__bootKoreanCenter = async function () {
+    if (navigator.serviceWorker) {
+      let reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!reloaded) { reloaded = true; location.reload(); }
+      });
+    }
     document.getElementById('btn-to-reader').onclick = () => { location.href = '../'; };
     document.getElementById('btn-kr-key').onclick = openKeyModal;
     document.getElementById('btn-kr-ai').onclick = openAiModal;
@@ -333,7 +350,9 @@
     }
 
     try {
+      document.getElementById('kr-app').innerHTML = '<div style="padding:24px;text-align:center;color:#786E62;">正在加载韩语学习中心…</div>';
       const PluginCls = window.module.exports;
+      if (!PluginCls) throw new Error('插件脚本未加载');
       const plugin = new PluginCls(app, { id: 'mindy-duolingo' });
       window.__krPlugin = plugin;
       await plugin.onload();
