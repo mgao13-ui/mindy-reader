@@ -1234,3 +1234,47 @@ html, body, #app {
   border: none !important; background: transparent !important; color: var(--text-normal);
   font-size: 12px; padding: 2px 5px; cursor: pointer;
 }
+
+/* ===== 分页模式（竖屏单页 / 横屏并排双页，单页宽高一致） ===== */
+.mr-root.mr-page-mode .mr-body-wrap {
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 8px;
+}
+.mr-page-vp {
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+  margin: 0 auto;
+}
+.mr-page-vp.is-two::after {
+  content: '';
+  position: absolute;
+  top: 6%;
+  bottom: 6%;
+  left: 50%;
+  width: 1px;
+  background: var(--background-modifier-border);
+  pointer-events: none;
+  opacity: 0.55;
+}
+.mr-root.mr-page-mode .mr-body {
+  max-width: none !important;
+  margin: 0 !important;
+  column-fill: auto;
+  transition: transform 0.24s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.mr-root.mr-page-mode .mr-body p,
+.mr-root.mr-page-mode .mr-para-slot {
+  break-inside: auto;
+}
+.mr-root.mr-page-mode .mr-inline-thread:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) {
+  left: auto !important;
+  right: 4px !important;
+  max-width: 165px;
+  background: color-mix(in srgb, var(--background-primary) 78%, transparent);
+  border-radius: 6px;
+  padding: 2px 6px;
+}

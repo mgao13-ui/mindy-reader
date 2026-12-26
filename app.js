@@ -777,6 +777,8 @@
       root.classList.toggle('mr-font-jinghua', cfg.fontFamily === 'jinghua');
       root.style.setProperty('--mr-hand-me', `'MRHandMy', 'MindyReaderHand', serif`);
       root.style.setProperty('--mr-hand-ai', `'MRHandMy', 'MindyReaderHand', serif`);
+      const isPageMode = cfg.pageMode !== 'scroll';
+      root.classList.toggle('mr-page-mode', isPageMode);
       if (!cfg.bgMode) cfg.bgMode = 'paper';
       if (cfg.bgMode === 'paper' || cfg.bgMode === 'paper-random' || /^paper-/.test(cfg.bgMode)) {
         root.classList.add('mr-bg-paper');
@@ -893,7 +895,8 @@
       const wrap = main.createDiv('mr-body-wrap');
       if (cfg.padX !== undefined) wrap.style.setProperty('--mr-padx', `${cfg.padX}px`);
       if (cfg.padY !== undefined) wrap.style.setProperty('--mr-pady', `${cfg.padY}px`);
-      const body = wrap.createDiv('mr-body');
+      const vp = isPageMode ? wrap.createDiv('mr-page-vp') : wrap;
+      const body = vp.createDiv('mr-body');
       body.style.fontSize = `${cfg.fontSize || 17}px`;
       if (cfg.lineHeight) body.style.setProperty('--mr-lh', String(cfg.lineHeight));
       if (cfg.paraGap !== undefined) body.style.setProperty('--mr-pgap', `${cfg.paraGap}px`);
@@ -1096,15 +1099,86 @@
       });
 
       const foot = root.createDiv('mr-foot');
-      const fp = foot.createEl('button', { cls: 'mr-btn', text: '‹ 上一章' });
-      fp.onclick = async () => { if (this.idx > 0) { this.idx--; st.scrollRatio = 0; await this.persistTime(); this.render(); } };
-      foot.createSpan({ cls: 'mr-dim', text: `${this.idx + 1} / ${this.activeBook.chapters.length} · ${(curChap.title || '').slice(0, 14)}` });
-      const fn = foot.createEl('button', { cls: 'mr-btn', text: '下一章 ›' });
-      fn.onclick = async () => { if (this.idx < this.activeBook.chapters.length - 1) { this.idx++; st.scrollRatio = 0; await this.persistTime(); this.render(); } };
+      const fp = foot.createEl('button', { cls: 'mr-btn', text: isPageMode ? '‹ 上一页' : '‹ 上一章' });
+      const footInfo = foot.createSpan({ cls: 'mr-dim', text: `${this.idx + 1} / ${this.activeBook.chapters.length} · ${(curChap.title || '').slice(0, 14)}` });
+      const fn = foot.createEl('button', { cls: 'mr-btn', text: isPageMode ? '下一页 ›' : '下一章 ›' });
 
-      requestAnimationFrame(() => {
-        if (st.scrollRatio > 0) wrap.scrollTop = st.scrollRatio * Math.max(1, wrap.scrollHeight - wrap.clientHeight);
+      if (isPageMode) {
+        this.setupPagination(root, wrap, vp, body, st, footInfo, fp, fn, curChap);
+      } else {
+        fp.onclick = async () => { if (this.idx > 0) { this.idx--; st.scrollRatio = 0; await this.persistTime(); this.render(); } };
+        fn.onclick = async () => { if (this.idx < this.activeBook.chapters.length - 1) { this.idx++; st.scrollRatio = 0; await this.persistTime(); this.render(); } };
+        requestAnimationFrame(() => {
+          if (st.scrollRatio > 0) wrap.scrollTop = st.scrollRatio * Math.max(1, wrap.scrollHeight - wrap.clientHeight);
+        });
+      }
+    }
+
+    setupPagination(root, wrap, vp, body, st, footInfo, fp, fn, curChap) {
+      let pageIdx = 0, totalPages = 1, step = 1, isTwo = false;
+      const layout = (keepRatio = true) => {
+        if (!body.isConnected) return;
+        const W = wrap.clientWidth || window.innerWidth;
+        const H = Math.max(260, (wrap.clientHeight || window.innerHeight - 100) - 24);
+        isTwo = W >= 900;
+        const gap = 44;
+        const pageW = Math.min(460, isTwo ? Math.floor((W - 88) / 2) : Math.max(250, W - 28));
+        step = pageW + gap;
+        vp.style.width = `${isTwo ? pageW * 2 + gap : pageW}px`;
+        vp.classList.toggle('is-two', isTwo);
+        body.style.height = `${H}px`;
+        body.style.columnWidth = `${pageW}px`;
+        body.style.columnGap = `${gap}px`;
+        totalPages = Math.max(1, Math.round((body.scrollWidth + gap) / step));
+        if (this._goLastPage) {
+          this._goLastPage = false;
+          pageIdx = Math.max(0, totalPages - (isTwo ? 2 : 1));
+        } else if (keepRatio && typeof st.pageRatio === 'number') {
+          pageIdx = Math.min(Math.max(0, totalPages - 1), Math.round(st.pageRatio * Math.max(1, totalPages - 1)));
+        }
+        if (isTwo && pageIdx % 2 === 1 && pageIdx > 0) pageIdx--;
+        applyPage(false);
+      };
+      const applyPage = async (save = true) => {
+        pageIdx = Math.max(0, Math.min(totalPages - 1, pageIdx));
+        body.style.transform = `translateX(-${pageIdx * step}px)`;
+        const endP = isTwo ? Math.min(totalPages, pageIdx + 2) : (pageIdx + 1);
+        const pTxt = isTwo && endP > pageIdx + 1 ? `${pageIdx + 1}-${endP}` : `${pageIdx + 1}`;
+        footInfo.textContent = `第 ${pTxt}/${totalPages} 页 · ${(curChap.title || '').slice(0, 10)}`;
+        st.pageRatio = pageIdx / Math.max(1, totalPages - 1);
+        if (save) await this.saveAll();
+      };
+      const goPrev = async () => {
+        const delta = isTwo ? 2 : 1;
+        if (pageIdx > 0) { pageIdx = Math.max(0, pageIdx - delta); await applyPage(true); }
+        else if (this.idx > 0) { this.idx--; st.pageRatio = 1; this._goLastPage = true; await this.persistTime(); this.render(); }
+      };
+      const goNext = async () => {
+        const delta = isTwo ? 2 : 1;
+        if (pageIdx + delta < totalPages) { pageIdx += delta; await applyPage(true); }
+        else if (this.idx < this.activeBook.chapters.length - 1) { this.idx++; st.pageRatio = 0; await this.persistTime(); this.render(); }
+      };
+      fp.onclick = goPrev;
+      fn.onclick = goNext;
+
+      let sx = 0, sy = 0, swiping = false;
+      vp.addEventListener('pointerdown', ev => {
+        if (ev.target.closest('.mr-inline-thread, .mr-page-sticker, mark, button, a')) return;
+        sx = ev.clientX; sy = ev.clientY; swiping = true;
       });
+      vp.addEventListener('pointerup', ev => {
+        if (!swiping) return; swiping = false;
+        const sel = window.getSelection()?.toString()?.trim();
+        if (sel) return;
+        const dx = ev.clientX - sx, dy = ev.clientY - sy;
+        if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+          if (dx < 0) goNext(); else goPrev();
+        }
+      });
+      if (this._resizeHandler) window.removeEventListener('resize', this._resizeHandler);
+      this._resizeHandler = () => layout(true);
+      window.addEventListener('resize', this._resizeHandler);
+      requestAnimationFrame(() => layout(true));
     }
 
     bindDragAndResize(box, a, rot, onClick) {
@@ -1379,6 +1453,19 @@
       const hd = sheet.createDiv('mr-sheet-hd');
       hd.createDiv({ cls: 'mr-sheet-title', text: '排版与阅读' });
       const clsBtn = hd.createEl('button', { cls: 'mr-sheet-x', text: '✕' });
+
+      // 0. 阅读模式（仿真翻页 / 连续滚动）
+      sheet.createDiv({ cls: 'mr-pref-lbl', text: '阅读模式（竖屏单页 / 横屏双页）' });
+      const pmRow = sheet.createDiv('mr-chip-row');
+      [['page', '📖 仿真翻页'], ['scroll', '📜 连续滚动']].forEach(([val, lbl]) => {
+        const cur = cfg.pageMode || 'page';
+        const b = pmRow.createEl('button', { cls: 'mr-chip' + (cur === val ? ' on' : ''), text: lbl });
+        b.onclick = () => {
+          cfg.pageMode = val;
+          pmRow.querySelectorAll('.mr-chip').forEach(x => x.classList.remove('on'));
+          b.classList.add('on');
+        };
+      });
 
       // 1. 字体
       sheet.createDiv({ cls: 'mr-pref-lbl', text: '字体' });
