@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mindy-reader-shell-v21';
+const CACHE_NAME = 'mindy-reader-shell-v22';
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', ev => {

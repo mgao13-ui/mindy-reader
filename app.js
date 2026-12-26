@@ -858,7 +858,13 @@
           if (!isFirst && !isLast && ai > 0) box.style.marginTop = `${ai * 56}px`;
           box.style.setProperty('--mr-ann', annCommentColor(a));
           const rot = ((annHash(a) % 13) - 6) / 10;
-          const off = (a.offset && typeof a.offset.x === 'number') ? a.offset : { x: 0, y: 0 };
+          const isWide = window.innerWidth >= 1100;
+          const offObj = isWide ? a.offset : a.offsetCompact;
+          const off = (offObj && typeof offObj.x === 'number') ? offObj : { x: 0, y: 0 };
+          if (isWide && !isFirst && !isLast) {
+            const mkEl = slot.querySelector(`mark[data-ann="${a.id}"]`);
+            if (mkEl) box.style.top = `${mkEl.offsetTop}px`;
+          }
           box.style.transform = `translate(${off.x}px, ${off.y}px) rotate(${rot}deg)`;
           if (a.scale) box.style.fontSize = `${(0.84 * a.scale).toFixed(2)}em`;
           if (a.width) { box.style.width = `${a.width}px`; box.style.maxWidth = `${a.width}px`; }
@@ -1012,7 +1018,8 @@
       box.addEventListener('pointerdown', ev => {
         if (ev.button && ev.button !== 0) return;
         dragging = true; moved = false; sx = ev.clientX; sy = ev.clientY;
-        ox = (a.offset && a.offset.x) || 0; oy = (a.offset && a.offset.y) || 0;
+        const curOff = (window.innerWidth >= 1100 ? a.offset : a.offsetCompact);
+        ox = (curOff && typeof curOff.x === 'number') ? curOff.x : 0; oy = (curOff && typeof curOff.y === 'number') ? curOff.y : 0;
         try { box.setPointerCapture(ev.pointerId); } catch (e) {}
       });
       box.addEventListener('pointermove', ev => {
@@ -1025,7 +1032,9 @@
         if (!dragging) return;
         dragging = false; box.classList.remove('mr-dragging');
         if (moved) {
-          a.offset = { x: Math.round(ox + ev.clientX - sx), y: Math.round(oy + ev.clientY - sy) };
+          const nv = { x: Math.round(ox + ev.clientX - sx), y: Math.round(oy + ev.clientY - sy) };
+          if (window.innerWidth >= 1100) a.offset = nv;
+          else a.offsetCompact = nv;
           await this.saveAll();
           box._justDragged = true;
           setTimeout(() => { box._justDragged = false; }, 120);
