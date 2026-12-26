@@ -857,13 +857,16 @@
             const side = b.side || (bi % 2 === 0 ? 'left' : 'right');
             const row = body.createDiv(`mr-dlg-p mr-style-${cfg.bubbleStyle || 'ios'}`);
             const bw = row.createSpan(`mr-dlg-row ${side}`);
+            const addAvatar = () => { if (b.speaker) bw.createSpan({ cls: 'mr-avatar', text: b.speaker.slice(0, 1) }); };
+            if (side === 'left') addAvatar();
+            const msgCol = bw.createSpan('mr-story-msg');
             if (b.speaker) {
-              bw.createSpan({ cls: 'mr-avatar', text: b.speaker.slice(0, 1) });
-              const spkEl = bw.createSpan({ cls: 'mr-story-spk', text: b.speaker });
+              const spkEl = msgCol.createSpan({ cls: 'mr-story-spk', text: b.speaker });
               if (b.emotion) spkEl.createSpan({ cls: 'mr-spk-emo', text: `（${b.emotion}）` });
             }
-            const bb = bw.createSpan('mr-dlg-bubble');
+            const bb = msgCol.createSpan('mr-dlg-bubble');
             bb.innerHTML = cfg.bionic ? bionicHtml(b.text) : escHtml(b.text);
+            if (side === 'right') addAvatar();
           }
         });
       } else {
