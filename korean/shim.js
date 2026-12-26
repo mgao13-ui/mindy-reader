@@ -232,12 +232,16 @@
     vault: {
       adapter: {
         async exists(p) {
-          if (p.includes('library.json')) return true;
+          if (p.includes('library.json') || p.includes('master.md')) return true;
           return !!(await idb.get(p));
         },
         async read(p) {
           if (p.includes('library.json')) {
             const buf = await gh.fetchRaw('data/duolingo-library.json', true);
+            return new TextDecoder('utf-8').decode(buf);
+          }
+          if (p.includes('master.md')) {
+            const buf = await gh.fetchRaw('data/duolingo-master.md', true);
             return new TextDecoder('utf-8').decode(buf);
           }
           const buf = await idb.get(p);
