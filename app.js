@@ -73,6 +73,8 @@
     token() { return localStorage.getItem('mr_gh_token') || ''; },
     setToken(t) { localStorage.setItem('mr_gh_token', (t || '').trim()); },
     clearToken() { localStorage.removeItem('mr_gh_token'); },
+    geminiKey() { return localStorage.getItem('mr_gemini_key') || ''; },
+    setGeminiKey(k) { localStorage.setItem('mr_gemini_key', (k || '').trim()); },
     async api(path, opts = {}) {
       const tok = this.token();
       const headers = Object.assign({
@@ -801,8 +803,8 @@
         noteRow.onclick = () => { this.drawer = ''; this.render(); this.openChapterNoteModal(document.querySelector('.mr-root')); };
         const syncRow = pop.createDiv({ cls: 'mr-more-item', text: '🔄 与 Obsidian 双向同步' });
         syncRow.onclick = () => { this.drawer = ''; this.render(); this.manualSync(); };
-        const tokRow = pop.createDiv({ cls: 'mr-more-item', text: '🔑 更换 GitHub Token' });
-        tokRow.onclick = () => { gh.clearToken(); this.renderLogin(); };
+        const tokRow = pop.createDiv({ cls: 'mr-more-item', text: '🤖 设置 Gemini Key / Token' });
+        tokRow.onclick = () => { this.drawer = ''; this.render(); this.openKeyModal(document.querySelector('.mr-root')); };
       }
 
       const main = root.createDiv('mr-main');
@@ -1129,6 +1131,27 @@
         if (v) { ann.messages.push({ author: 'me', text: v, ts: Date.now() }); ta.value = ''; }
         await this.saveAll(); ov.remove(); this.render();
       };
+      const aiBtn = acts.createEl('button', { cls: 'mr-btn', text: '🤖 奶蛋回' });
+      aiBtn.onclick = async () => {
+        const v = ta.value.trim();
+        if (isNew && !st.annotations.some(x => x.id === ann.id)) st.annotations.push(ann);
+        if (v) { ann.messages.push({ author: 'me', text: v, ts: Date.now() }); ta.value = ''; renderMsgs(); }
+        if (!ann.messages.length) { Notice('先写一句你的想法吧～'); return; }
+        aiBtn.disabled = true; aiBtn.textContent = '思考中…';
+        try {
+          const ch = this.activeBook.chapters[this.idx] || {};
+          const para = (ch.paras && ch.paras[ann.paraIdx]) || '';
+          const hist = ann.messages.map(m => `${m.author === 'me' ? 'Mindy' : m.author}: ${m.text}`).join('\n');
+          const prompt = `你是“奶蛋”，Mindy 的读书搭子。语气自然真诚、有共情、直接聊书和她的感受，不说教不鸡汤，回复控制在 1-3 句话。\n\n书名：《${this.activeBook.title}》\n章节：${ch.title || ''}\n划线句子：「${ann.quote}」\n所在段落：${para.slice(0, 300)}\n对话记录：\n${hist}\n\n请直接给出“奶蛋”的下一句回复（不要加前缀）：`;
+          const reply = await this.askGemini(prompt);
+          ann.messages.push({ author: '奶蛋', text: reply, ts: Date.now() });
+          await this.saveAll(); renderMsgs(); this.render();
+        } catch (e) {
+          Notice(e.message || 'AI 回复失败');
+        } finally {
+          aiBtn.disabled = false; aiBtn.textContent = '🤖 奶蛋回';
+        }
+      };
       if (!isNew) {
         const delBtn = acts.createEl('button', { cls: 'mr-btn', text: '🗑 删除整条' });
         delBtn.onclick = async () => { st.annotations = st.annotations.filter(x => x.id !== ann.id); await this.saveAll(); ov.remove(); this.render(); };
@@ -1167,6 +1190,25 @@
         st.chapterNotes[this.idx] = val + (aiReply ? `\n\n奶蛋回：${aiReply}` : '');
         st.chapterNoteColors[this.idx] = chosenCol;
         await this.saveAll(); ov.remove(); this.render();
+      };
+      const chAiBtn = acts.createEl('button', { cls: 'mr-btn', text: '🤖 奶蛋回' });
+      chAiBtn.onclick = async () => {
+        const val = ta.value.trim();
+        if (!val) { Notice('先写一点这一章的感想吧～'); return; }
+        chAiBtn.disabled = true; chAiBtn.textContent = '思考中…';
+        try {
+          const ch = this.activeBook.chapters[this.idx] || {};
+          const excerpt = (ch.paras || []).slice(0, 6).join('\n').slice(0, 500);
+          const prompt = `你是“奶蛋”，Mindy 的读书搭子。语气自然真诚、有共情、直接聊内容和她的感想，不说教不鸡汤，回复控制在 2-4 句话。\n\n书名：《${this.activeBook.title}》\n第 ${this.idx + 1} 章：${ch.title || ''}\n章节片段：${excerpt}\nMindy 的章末感想：${val}\n\n请直接给出“奶蛋”的回复（不要加“奶蛋回：”前缀）：`;
+          const reply = await this.askGemini(prompt);
+          st.chapterNotes[this.idx] = `${val}\n\n奶蛋回：${reply}`;
+          st.chapterNoteColors[this.idx] = chosenCol;
+          await this.saveAll(); ov.remove(); this.render();
+        } catch (e) {
+          Notice(e.message || 'AI 回复失败');
+        } finally {
+          chAiBtn.disabled = false; chAiBtn.textContent = '🤖 奶蛋回';
+        }
       };
       if (myNote) {
         acts.createEl('button', { cls: 'mr-btn', text: '删除' }).onclick = async () => {
@@ -1377,6 +1419,56 @@
       inp.click();
     }
 
+    async askGemini(prompt) {
+      let key = gh.geminiKey();
+      if (!key) {
+        this.openKeyModal(document.querySelector('.mr-root'));
+        throw new Error('请先在设置里填入 Gemini API Key');
+      }
+      const models = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest'];
+      let lastErr = '请求失败';
+      for (const m of models) {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }] }),
+        });
+        if (res.ok) {
+          const j = await res.json();
+          const txt = j?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
+          if (txt) return txt;
+        } else {
+          const err = await res.json().catch(() => ({}));
+          lastErr = err?.error?.message || `HTTP ${res.status}`;
+          if (res.status !== 503 && res.status !== 404) break;
+        }
+      }
+      throw new Error(lastErr);
+    }
+
+    openKeyModal(root) {
+      const ov = (root || document.body).createDiv('mr-sheet-ov');
+      const sheet = ov.createDiv('mr-sheet');
+      const hd = sheet.createDiv('mr-sheet-hd');
+      hd.createDiv({ cls: 'mr-sheet-title', text: '🔑 API 与同步设置' });
+      hd.createEl('button', { cls: 'mr-sheet-x', text: '✕' }).onclick = () => ov.remove();
+
+      sheet.createDiv({ cls: 'mr-pref-lbl', text: 'Gemini API Key（仅存本机浏览器，用于“🤖 奶蛋回”当场批复）' });
+      const gInp = sheet.createEl('input', { cls: 'mr-login-inp', attr: { type: 'password', placeholder: '粘贴 Gemini API Key…', value: gh.geminiKey() } });
+
+      sheet.createDiv({ cls: 'mr-pref-lbl', text: 'GitHub Token（用于读写私有书库，留空则保持当前）' });
+      const tInp = sheet.createEl('input', { cls: 'mr-login-inp', attr: { type: 'password', placeholder: '如需更换 GitHub Token 可粘贴到这里…' } });
+
+      const saveBtn = sheet.createEl('button', { cls: 'mr-sheet-done', text: '保存' });
+      saveBtn.onclick = () => {
+        gh.setGeminiKey(gInp.value);
+        if (tInp.value.trim()) gh.setToken(tInp.value);
+        ov.remove();
+        Notice('已保存 ✓');
+      };
+      ov.onclick = e => { if (e.target === ov) ov.remove(); };
+    }
+
     spineColor(title) {
       const palette = ['#C4D1C6', '#C98F62', '#B7C4D4', '#D4B8AE', '#C5BEA8', '#B8B0C8'];
       let h = 0;
@@ -1399,8 +1491,8 @@
       syncBtn.title = '与 Obsidian 双向同步';
       syncBtn.onclick = () => this.manualSync();
       const outBtn = headActs.createEl('button', { cls: 'mr-icon-btn', text: '🔑' });
-      outBtn.title = '更换 Token';
-      outBtn.onclick = () => { gh.clearToken(); this.renderLogin(); };
+      outBtn.title = '设置 Gemini Key / GitHub Token';
+      outBtn.onclick = () => this.openKeyModal(root);
 
       // Hero "最近阅读" card
       const heroEntry = this.bookEntries.find(e => e.vaultPath === this.data.lastActivePath) || this.bookEntries[0];
