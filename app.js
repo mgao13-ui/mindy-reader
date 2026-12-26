@@ -849,16 +849,21 @@
           body.createDiv({ cls: 'mr-story-sum', text: storyChap.summary });
         }
         (storyChap.beats || []).forEach((b, bi) => {
-          if (b.type === 'nar') {
+          if (b.type === 'nar' || b.type === 'narr') {
             prevWasPureDlg = false;
-            const p = body.createEl('p'); p.dataset.para = String(bi);
-            p.textContent = b.text;
+            const p = body.createEl('p', 'mr-story-narr'); p.dataset.para = String(bi);
+            p.innerHTML = cfg.bionic ? bionicHtml(b.text) : escHtml(b.text);
           } else {
             const side = b.side || (bi % 2 === 0 ? 'left' : 'right');
             const row = body.createDiv(`mr-dlg-p mr-style-${cfg.bubbleStyle || 'ios'}`);
             const bw = row.createSpan(`mr-dlg-row ${side}`);
-            if (b.speaker) bw.createSpan({ cls: 'mr-dlg-avatar', text: b.speaker.slice(0, 2) });
-            bw.createSpan({ cls: 'mr-dlg-bubble', text: b.text });
+            if (b.speaker) {
+              bw.createSpan({ cls: 'mr-avatar', text: b.speaker.slice(0, 1) });
+              const spkEl = bw.createSpan({ cls: 'mr-story-spk', text: b.speaker });
+              if (b.emotion) spkEl.createSpan({ cls: 'mr-spk-emo', text: `（${b.emotion}）` });
+            }
+            const bb = bw.createSpan('mr-dlg-bubble');
+            bb.innerHTML = cfg.bionic ? bionicHtml(b.text) : escHtml(b.text);
           }
         });
       } else {
