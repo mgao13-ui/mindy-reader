@@ -408,7 +408,7 @@ html, body, #app {
   position: relative;
 }
 .mr-body {
-  max-width: 720px;
+  max-width: min(100%, calc(620px - var(--mr-padx, 28px) * 2));
   margin: 0 auto;
   font-family: var(--font-text), -apple-system, "PingFang SC", sans-serif;
   line-height: var(--mr-lh, 1.85);

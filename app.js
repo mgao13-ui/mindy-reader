@@ -777,7 +777,7 @@
       root.classList.toggle('mr-font-jinghua', cfg.fontFamily === 'jinghua');
       root.style.setProperty('--mr-hand-me', `'MRHandMy', 'MindyReaderHand', serif`);
       root.style.setProperty('--mr-hand-ai', `'MRHandMy', 'MindyReaderHand', serif`);
-      const isPageMode = cfg.pageMode !== 'scroll';
+      const isPageMode = cfg.pageMode === 'page';
       root.classList.toggle('mr-page-mode', isPageMode);
       if (!cfg.bgMode) cfg.bgMode = 'paper';
       if (cfg.bgMode === 'paper' || cfg.bgMode === 'paper-random' || /^paper-/.test(cfg.bgMode)) {
@@ -917,7 +917,7 @@
           if (!isFirst && !isLast && ai > 0) box.style.marginTop = `${ai * 56}px`;
           box.style.setProperty('--mr-ann', annCommentColor(a));
           const rot = ((annHash(a) % 13) - 6) / 10;
-          const isPage = cfg.pageMode !== 'scroll';
+          const isPage = cfg.pageMode === 'page';
           const isWide = window.innerWidth >= 1100;
           const offObj = isPage ? a.offsetPage : (isWide ? a.offset : a.offsetCompact);
           const off = (offObj && typeof offObj.x === 'number') ? offObj : { x: 0, y: 0 };
@@ -1193,7 +1193,7 @@
       box.addEventListener('pointerdown', ev => {
         if (ev.button && ev.button !== 0) return;
         dragging = true; moved = false; sx = ev.clientX; sy = ev.clientY;
-        const isPage = this.data.settings?.pageMode !== 'scroll';
+        const isPage = this.data.settings?.pageMode === 'page';
         const curOff = isPage ? a.offsetPage : (window.innerWidth >= 1100 ? a.offset : a.offsetCompact);
         ox = (curOff && typeof curOff.x === 'number') ? curOff.x : 0; oy = (curOff && typeof curOff.y === 'number') ? curOff.y : 0;
         try { box.setPointerCapture(ev.pointerId); } catch (e) {}
@@ -1210,7 +1210,7 @@
         if (moved || Math.abs(ev.clientX - sx) > 4 || Math.abs(ev.clientY - sy) > 4) {
           box._dragAt = Date.now();
           const nv = { x: Math.round(ox + ev.clientX - sx), y: Math.round(oy + ev.clientY - sy) };
-          if (this.data.settings?.pageMode !== 'scroll') a.offsetPage = nv;
+          if (this.data.settings?.pageMode === 'page') a.offsetPage = nv;
           else if (window.innerWidth >= 1100) a.offset = nv;
           else a.offsetCompact = nv;
           await this.saveAll();
@@ -1463,11 +1463,11 @@
       hd.createDiv({ cls: 'mr-sheet-title', text: '排版与阅读' });
       const clsBtn = hd.createEl('button', { cls: 'mr-sheet-x', text: '✕' });
 
-      // 0. 阅读模式（仿真翻页 / 连续滚动）
-      sheet.createDiv({ cls: 'mr-pref-lbl', text: '阅读模式（竖屏单页 / 横屏双页）' });
+      // 0. 阅读模式（连续滚动默认 / 仿真翻页）
+      sheet.createDiv({ cls: 'mr-pref-lbl', text: '阅读模式' });
       const pmRow = sheet.createDiv('mr-chip-row');
-      [['page', '📖 仿真翻页'], ['scroll', '📜 连续滚动']].forEach(([val, lbl]) => {
-        const cur = cfg.pageMode || 'page';
+      [['scroll', '📜 连续滚动'], ['page', '📖 仿真翻页']].forEach(([val, lbl]) => {
+        const cur = cfg.pageMode || 'scroll';
         const b = pmRow.createEl('button', { cls: 'mr-chip' + (cur === val ? ' on' : ''), text: lbl });
         b.onclick = () => {
           cfg.pageMode = val;
@@ -1583,7 +1583,7 @@
         if (cfg.paraGap !== undefined) body.style.setProperty('--mr-pgap', `${cfg.paraGap}px`);
         body.style.fontFamily = cfg.fontFamily === 'songti' ? '"Songti SC", "STSong", "Noto Serif SC", serif' : '';
       }
-      if (cfg.pageMode !== 'scroll') window.dispatchEvent(new Event('resize'));
+      if (cfg.pageMode === 'page') window.dispatchEvent(new Event('resize'));
     }
 
     async extractCover(entry) {
