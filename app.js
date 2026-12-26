@@ -917,8 +917,9 @@
           if (!isFirst && !isLast && ai > 0) box.style.marginTop = `${ai * 56}px`;
           box.style.setProperty('--mr-ann', annCommentColor(a));
           const rot = ((annHash(a) % 13) - 6) / 10;
+          const isPage = cfg.pageMode !== 'scroll';
           const isWide = window.innerWidth >= 1100;
-          const offObj = isWide ? a.offset : a.offsetCompact;
+          const offObj = isPage ? a.offsetPage : (isWide ? a.offset : a.offsetCompact);
           const off = (offObj && typeof offObj.x === 'number') ? offObj : { x: 0, y: 0 };
           if (!isFirst && !isLast) {
             const mkEl = slot.querySelector(`mark[data-ann="${a.id}"]`);
@@ -1120,9 +1121,10 @@
         if (!body.isConnected) return;
         const W = wrap.clientWidth || window.innerWidth;
         const H = Math.max(260, (wrap.clientHeight || window.innerHeight - 100) - 24);
-        isTwo = W >= 660;
-        const gap = isTwo && W < 860 ? 28 : 44;
-        const pageW = Math.min(460, isTwo ? Math.floor((W - (gap + 36)) / 2) : Math.max(250, W - 28));
+        isTwo = (W >= 920) || (W >= 660 && W >= H * 0.85);
+        const gap = isTwo ? (W < 920 ? 32 : 64) : 48;
+        const sideReserve = isTwo ? (W < 920 ? 32 : 140) : Math.min(180, Math.max(36, Math.round(W * 0.22)));
+        const pageW = Math.min(440, isTwo ? Math.floor((W - gap - sideReserve) / 2) : Math.max(250, W - sideReserve));
         step = pageW + gap;
         vp.style.width = `${isTwo ? pageW * 2 + gap : pageW}px`;
         vp.classList.toggle('is-two', isTwo);
@@ -1186,7 +1188,8 @@
       box.addEventListener('pointerdown', ev => {
         if (ev.button && ev.button !== 0) return;
         dragging = true; moved = false; sx = ev.clientX; sy = ev.clientY;
-        const curOff = (window.innerWidth >= 1100 ? a.offset : a.offsetCompact);
+        const isPage = this.data.settings?.pageMode !== 'scroll';
+        const curOff = isPage ? a.offsetPage : (window.innerWidth >= 1100 ? a.offset : a.offsetCompact);
         ox = (curOff && typeof curOff.x === 'number') ? curOff.x : 0; oy = (curOff && typeof curOff.y === 'number') ? curOff.y : 0;
         try { box.setPointerCapture(ev.pointerId); } catch (e) {}
       });
@@ -1202,7 +1205,8 @@
         if (moved || Math.abs(ev.clientX - sx) > 4 || Math.abs(ev.clientY - sy) > 4) {
           box._dragAt = Date.now();
           const nv = { x: Math.round(ox + ev.clientX - sx), y: Math.round(oy + ev.clientY - sy) };
-          if (window.innerWidth >= 1100) a.offset = nv;
+          if (this.data.settings?.pageMode !== 'scroll') a.offsetPage = nv;
+          else if (window.innerWidth >= 1100) a.offset = nv;
           else a.offsetCompact = nv;
           await this.saveAll();
         }
