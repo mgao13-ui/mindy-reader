@@ -523,6 +523,8 @@
         const r = await gh.loadReaderData();
         this.remoteSha = r.sha;
         if (r.data) this.data = mergeReaderData(null, r.data);
+        if (this.data.settings?.geminiKey && !gh.geminiKey()) gh.setGeminiKey(this.data.settings.geminiKey);
+        if (this.data.settings?.aiPersona && !gh.aiPersona()) gh.setAiPersona(this.data.settings.aiPersona);
       } catch (e) {
         if (String(e.message).includes('401')) throw e;
         Notice('离线模式：使用本地缓存数据');
@@ -1631,12 +1633,15 @@
       const tInp = sheet.createEl('input', { cls: 'mr-login-inp', attr: { type: 'password', placeholder: '如需更换 GitHub Token 可粘贴到这里…' } });
 
       const saveBtn = sheet.createEl('button', { cls: 'mr-sheet-done', text: '保存' });
-      saveBtn.onclick = () => {
+      saveBtn.onclick = async () => {
         gh.setGeminiKey(gInp.value);
         gh.setAiPersona(pTa.value);
+        this.data.settings.geminiKey = gInp.value.trim();
+        this.data.settings.aiPersona = pTa.value.trim();
         if (tInp.value.trim()) gh.setToken(tInp.value);
         ov.remove();
-        Notice('已保存 ✓');
+        await this.saveAll();
+        Notice('已保存并同步 ✓');
       };
       ov.onclick = e => { if (e.target === ov) ov.remove(); };
     }

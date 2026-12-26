@@ -198,6 +198,10 @@
             local = r.data;
             localStorage.setItem('mdl_local_data', JSON.stringify(local));
           }
+          if (!gh.geminiKey()) {
+            const rr = await gh.loadJson('data/reader-data.json').catch(() => null);
+            if (rr?.data?.settings?.geminiKey) gh.setGeminiKey(rr.data.settings.geminiKey);
+          }
         } catch (e) {}
       }
       return local;
