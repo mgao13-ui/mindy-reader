@@ -1241,24 +1241,29 @@ html, body, #app {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 12px 8px;
+  padding: var(--mr-pady, 20px) var(--mr-padx, 28px);
 }
 .mr-page-vp {
   position: relative;
   overflow: hidden;
   height: 100%;
   margin: 0 auto;
+  box-sizing: content-box;
+  border: 1px dashed color-mix(in srgb, var(--text-faint) 26%, transparent);
+  border-radius: 8px;
 }
 .mr-page-vp.is-two::after {
   content: '';
   position: absolute;
-  top: 6%;
-  bottom: 6%;
+  top: 2%;
+  bottom: 2%;
   left: 50%;
-  width: 1px;
-  background: var(--background-modifier-border);
+  width: 24px;
+  transform: translateX(-50%);
+  border-left: 1px dashed color-mix(in srgb, var(--text-faint) 24%, transparent);
+  border-right: 1px dashed color-mix(in srgb, var(--text-faint) 24%, transparent);
+  background: color-mix(in srgb, var(--background-primary) 16%, transparent);
   pointer-events: none;
-  opacity: 0.55;
 }
 .mr-root.mr-page-mode .mr-body {
   max-width: none !important;

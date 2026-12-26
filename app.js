@@ -1120,13 +1120,17 @@
       const layout = (keepRatio = true) => {
         if (!body.isConnected) return;
         const W = wrap.clientWidth || window.innerWidth;
-        const H = Math.max(260, (wrap.clientHeight || window.innerHeight - 100) - 24);
-        isTwo = (W >= 920) || (W >= 660 && W >= H * 0.85);
-        const gap = isTwo ? (W < 920 ? 32 : 64) : 48;
-        const sideReserve = isTwo ? (W < 920 ? 32 : 140) : Math.min(180, Math.max(36, Math.round(W * 0.22)));
-        const pageW = Math.min(440, isTwo ? Math.floor((W - gap - sideReserve) / 2) : Math.max(250, W - sideReserve));
+        const H_raw = wrap.clientHeight || (window.innerHeight - 100);
+        const padX = cfg.padX ?? 28;
+        const padY = cfg.padY ?? 20;
+        const H = Math.max(240, H_raw - padY * 2);
+        isTwo = (W >= 900) || (W >= 660 && W >= H_raw * 0.85);
+        const gap = isTwo ? (W < 920 ? 44 : 76) : 48;
+        const availW = Math.max(260, W - padX * 2);
+        const pageW = Math.min(480, isTwo ? Math.floor((availW - gap) / 2) : availW);
         step = pageW + gap;
         vp.style.width = `${isTwo ? pageW * 2 + gap : pageW}px`;
+        vp.style.height = `${H}px`;
         vp.classList.toggle('is-two', isTwo);
         body.style.height = `${H}px`;
         body.style.columnWidth = `${pageW}px`;
@@ -1578,6 +1582,7 @@
         if (cfg.paraGap !== undefined) body.style.setProperty('--mr-pgap', `${cfg.paraGap}px`);
         body.style.fontFamily = cfg.fontFamily === 'songti' ? '"Songti SC", "STSong", "Noto Serif SC", serif' : '';
       }
+      if (cfg.pageMode !== 'scroll') window.dispatchEvent(new Event('resize'));
     }
 
     async extractCover(entry) {
