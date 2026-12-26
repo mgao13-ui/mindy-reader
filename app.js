@@ -249,16 +249,17 @@
     { id: 'paper-kraft', label: '牛皮纸', file: 'papers/paper-kraft.jpg', bg: '#DFCEB2' },
   ];
   const NOTE_STICKERS = [
-    { id: 'arr-curve-br', label: '↘弯', svg: '<svg viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8 Q 34 6, 56 30"/><path d="M46 31 L 57 31 L 55 20"/></svg>' },
-    { id: 'arr-curve-tr', label: '↗弯', svg: '<svg viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 32 Q 34 34, 56 10"/><path d="M46 9 L 57 9 L 55 20"/></svg>' },
-    { id: 'arr-curve-bl', label: '↙弯', svg: '<svg viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M60 8 Q 30 6, 8 30"/><path d="M18 31 L 7 31 L 9 20"/></svg>' },
-    { id: 'arr-dash', label: '┄➝', svg: '<svg viewBox="0 0 64 28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14 Q 30 6, 56 14" stroke-dasharray="4 4"/><path d="M48 8 L 58 14 L 48 20"/></svg>' },
-    { id: 'arr-line', label: '➝', svg: '<svg viewBox="0 0 64 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 L 56 12"/><path d="M47 6 L 58 12 L 47 18"/></svg>' },
-    { id: 'arr-elbow', label: '↳', svg: '<svg viewBox="0 0 56 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6 L 8 26 Q 8 30, 14 30 L 48 30"/><path d="M40 24 L 50 30 L 40 36"/></svg>' },
-    { id: 'stk-star', label: '★', text: '★' },
-    { id: 'stk-heart', label: '♡', text: '♡' },
-    { id: 'stk-excl', label: '❗', text: '❗' },
-    { id: 'stk-ques', label: '❓', text: '❓' },
+    { id: 'arr-curve-br', label: '↘手绘', svg: '<svg viewBox="0 0 68 36" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9 C 22 4, 44 12, 60 27"/><path d="M51 27 C 55 27, 58 27, 61 28 C 60 24, 60 21, 59 18"/></svg>' },
+    { id: 'arr-curve-tr', label: '↗手绘', svg: '<svg viewBox="0 0 68 36" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M4 27 C 21 31, 44 23, 60 9"/><path d="M51 9 C 55 9, 58 9, 61 8 C 60 12, 60 15, 59 18"/></svg>' },
+    { id: 'arr-curve-bl', label: '↙手绘', svg: '<svg viewBox="0 0 68 36" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M64 9 C 46 5, 24 13, 8 27"/><path d="M17 27 C 13 27, 10 27, 7 28 C 8 24, 8 21, 9 18"/></svg>' },
+    { id: 'arr-dash', label: '┄手绘', svg: '<svg viewBox="0 0 68 28" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15 C 22 10, 42 18, 60 13" stroke-dasharray="3.5 3.5"/><path d="M52 8 C 56 11, 59 12, 61 13 C 58 15, 55 17, 52 19"/></svg>' },
+    { id: 'arr-line', label: '➝手绘', svg: '<svg viewBox="0 0 68 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13 C 20 11, 42 13, 60 12"/><path d="M52 7 C 55 10, 58 11, 61 12 C 58 14, 55 16, 52 18"/></svg>' },
+    { id: 'arr-loop', label: '➰引出', svg: '<svg viewBox="0 0 68 34" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22 C 18 26, 26 8, 19 8 C 13 8, 18 24, 36 22 C 48 21, 55 16, 61 13"/><path d="M53 10 C 57 12, 59 12, 62 12 C 60 15, 58 17, 56 20"/></svg>' },
+    { id: 'arr-elbow', label: '↳手绘', svg: '<svg viewBox="0 0 56 38" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 C 8 16, 8 26, 12 29 C 16 32, 34 30, 49 29"/><path d="M42 24 C 45 27, 48 28, 50 29 C 47 31, 44 33, 42 35"/></svg>' },
+    { id: 'stk-star', label: '★', svg: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4 L 19 12 L 28 12.5 L 21 17.5 L 23.5 26 L 16 21 L 8.5 26 L 11 17.5 L 4 12.5 L 13 12 Z"/></svg>' },
+    { id: 'stk-heart', label: '♡', svg: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16 26 C 10 21, 5 16, 5 11 C 5 7.5, 8 5.5, 11 5.5 C 13.5 5.5, 15 7, 16 9 C 17 7, 18.5 5.5, 21 5.5 C 24 5.5, 27 7.5, 27 11 C 27 16, 22 21, 16 26 Z"/></svg>' },
+    { id: 'stk-excl', label: '!', svg: '<svg viewBox="0 0 24 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 5 C 11.5 12, 12.5 17, 12 21"/><circle cx="12" cy="26.5" r="1.2" fill="currentColor"/></svg>' },
+    { id: 'stk-ques', label: '?', svg: '<svg viewBox="0 0 24 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M7 10 C 7 6.5, 11 5, 14 5.5 C 17 6, 18 9, 16 11.5 C 14 14, 12 15.5, 12 20"/><circle cx="12" cy="25.5" r="1.2" fill="currentColor"/></svg>' },
     { id: 'stk-pin', label: '📌', text: '📌' },
     { id: 'stk-flower', label: '🌸', text: '🌸' },
     { id: 'stk-leaf', label: '🍃', text: '🍃' },
@@ -859,7 +860,9 @@
           it.onclick = () => { this.idx = a.chapterIdx; this.storyMode = (a.mode === 'story'); this.drawer = ''; this.render(); };
         });
       } else if (this.drawer === 'stickers') {
-        const dr = root.createDiv('mr-sticker-bar');
+        const dr = document.createElement('div');
+        dr.className = 'mr-sticker-bar';
+        root.insertBefore(dr, main);
         this.stickerColor = this.stickerColor || '#B03A2E';
         const cRow = dr.createDiv('mr-stk-colors');
         ANN_COLORS.slice(0, 7).forEach(c => {

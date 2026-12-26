@@ -1220,8 +1220,8 @@ html, body, #app {
   position: absolute; z-index: 15; cursor: grab; user-select: none; touch-action: none;
   padding: 4px; border-radius: 8px;
 }
-.mr-page-sticker .mr-stk-body { font-size: 24px; line-height: 1; }
-.mr-page-sticker .mr-stk-body svg { width: 68px; height: 42px; display: block; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.08)); }
+.mr-page-sticker .mr-stk-body { font-size: 20px; line-height: 1; }
+.mr-page-sticker .mr-stk-body svg { width: 58px; height: 34px; display: block; }
 .mr-stk-tools {
   display: none; position: absolute; top: -28px; left: 50%; transform: translateX(-50%);
   background: var(--background-primary); border: 1px solid var(--background-modifier-border);
