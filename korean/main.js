@@ -1097,7 +1097,7 @@ class KoreanCenterView extends ItemView {
     const sortedWks = [...allWeeks].sort();
     const latestPastWk = sortedWks.filter(w => w <= curIsoWk).pop() || sortedWks[sortedWks.length - 1] || '';
     if (!this.homeWeek || !allWeeks.includes(this.homeWeek)) {
-      this.homeWeek = (todayLesson && todayLesson.week) || (allWeeks.includes(curIsoWk) ? curIsoWk : latestPastWk);
+      this.homeWeek = allWeeks.includes(curIsoWk) ? curIsoWk : latestPastWk;
     }
     const listLessons = q
       ? lessons.filter(l => (l.title + ' ' + l.id + ' ' + (l.vocab || []).join(' ') + ' ' + (l.grammar || []).join(' ')).toLowerCase().includes(q))
@@ -1122,7 +1122,7 @@ class KoreanCenterView extends ItemView {
           pW.disabled = wi <= 0;
           pW.onclick = () => { if (wi > 0) { this.homeWeek = allWeeks[wi - 1]; this.render(); } };
           const tW = $('button', 'mks-btn', '本周');
-          tW.onclick = () => { this.homeWeek = (todayLesson && todayLesson.week) || (allWeeks.includes(curIsoWk) ? curIsoWk : latestPastWk); this.render(); };
+          tW.onclick = () => { this.homeWeek = allWeeks.includes(curIsoWk) ? curIsoWk : latestPastWk; this.render(); };
           const nW = $('button', 'mks-btn', '下周 ›');
           nW.disabled = wi >= allWeeks.length - 1;
           nW.onclick = () => { if (wi < allWeeks.length - 1) { this.homeWeek = allWeeks[wi + 1]; this.render(); } };
