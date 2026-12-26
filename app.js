@@ -707,7 +707,7 @@
 
     paraHtml(t, paraIdx) {
       const st = this.bookState(this.activeBook.vaultPath);
-      const anns = (st.annotations || []).filter(a => a.chapterIdx === this.idx && a.paraIdx === paraIdx && a.quote && t.includes(a.quote));
+      const anns = (st.annotations || []).filter(a => a.chapterIdx === this.idx && a.paraIdx === paraIdx && a.quote && t.includes(a.quote) && (this.storyMode ? a.mode === 'story' : (!a.mode || a.mode === 'orig')));
       if (!anns.length) return this.data.settings.bionic ? bionicHtml(t) : escHtml(t);
       const spans = [];
       for (const a of anns) {
@@ -830,7 +830,7 @@
           it.createDiv({ cls: 'mr-ann-q', text: `第 ${a.chapterIdx + 1} 章 · 「${a.quote}」` });
           const txt = (a.messages || []).map(m => m.text).join(' / ');
           if (txt) it.createDiv({ cls: 'mr-ann-n', text: txt });
-          it.onclick = () => { this.idx = a.chapterIdx; this.drawer = ''; this.render(); };
+          it.onclick = () => { this.idx = a.chapterIdx; this.storyMode = (a.mode === 'story'); this.drawer = ''; this.render(); };
         });
       }
 
@@ -847,7 +847,7 @@
       const storyChap = this.storyMode ? this.activeBook.storyByTitle[(curChap.title || '').trim()] : null;
 
       const renderParaAnns = (slot, text, pi, totP) => {
-        const pAnns = (st.annotations || []).filter(a => a.chapterIdx === this.idx && a.paraIdx === pi && ((a.messages && a.messages.length) || a.note));
+        const pAnns = (st.annotations || []).filter(a => a.chapterIdx === this.idx && a.paraIdx === pi && (this.storyMode ? a.mode === 'story' : (!a.mode || a.mode === 'orig')) && ((a.messages && a.messages.length) || a.note));
         const isFirst = pi === 0, isLast = pi === totP - 1;
         pAnns.forEach((a, ai) => {
           const msgs = Array.isArray(a.messages) ? a.messages : (a.note ? [{ author: 'me', text: a.note }] : []);
@@ -1117,14 +1117,14 @@
         b.onclick = async () => {
           const st = this.bookState(this.activeBook.vaultPath);
           st.annotations = st.annotations || [];
-          st.annotations.push({ id: 'a' + Date.now().toString(36), chapterIdx: this.idx, paraIdx, quote: txt, pen: p.id, messages: [], ts: Date.now() });
+          st.annotations.push({ id: 'a' + Date.now().toString(36), chapterIdx: this.idx, paraIdx, quote: txt, pen: p.id, mode: this.storyMode ? 'story' : 'orig', messages: [], ts: Date.now() });
           sel.removeAllRanges(); bar.remove();
           await this.saveAll(); this.render();
         };
       });
       const cBtn = bar.createEl('button', { cls: 'mr-btn on', text: '💬 批注' });
       cBtn.onclick = () => {
-        const ann = { id: 'a' + Date.now().toString(36), chapterIdx: this.idx, paraIdx, quote: txt, pen: 'underline', messages: [], ts: Date.now() };
+        const ann = { id: 'a' + Date.now().toString(36), chapterIdx: this.idx, paraIdx, quote: txt, pen: 'underline', mode: this.storyMode ? 'story' : 'orig', messages: [], ts: Date.now() };
         sel.removeAllRanges(); bar.remove();
         this.openBubbleModal(root, ann, true);
       };
