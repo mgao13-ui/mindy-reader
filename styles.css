@@ -429,11 +429,15 @@ html, body, #app {
 .mr-bionic-on { font-weight: 700; }
 .mr-bionic-rest { opacity: 0.72; }
 
-/* 7 Pens 手写涂鸦式（Space 定版）：抖动笔迹感、真波浪线、颜色跟 --mr-ann 走 */
-.mr-pen { border-radius: 3px; padding: 0 2px; cursor: pointer; color: inherit; }
-.mr-pen-highlight { background: linear-gradient(100deg, transparent 1%, color-mix(in srgb, var(--mr-ann, #FFD54F) 42%, transparent) 6%, color-mix(in srgb, var(--mr-ann, #FFD54F) 38%, transparent) 94%, transparent 99%); }
-.mr-pen-circle { background: transparent; border: 1.8px solid var(--mr-ann, #C0392B); border-radius: 52% 46% 55% 45% / 58% 52% 46% 54%; padding: 0 5px; }
-.mr-pen-frame { background: transparent; border: 1.8px solid var(--mr-ann, #2E7D6B); border-radius: 6px 2px 7px 3px / 3px 7px 2px 6px; padding: 0 4px; }
+/* 7 Pens 手写涂鸦式（零排版影响：用 outline/box-shadow/background 叠加，绝不撑开行距或字距） */
+.mr-pen {
+  padding: 0 !important; margin: 0; line-height: inherit;
+  cursor: pointer; color: inherit;
+  box-decoration-break: clone; -webkit-box-decoration-break: clone;
+}
+.mr-pen-highlight { background: linear-gradient(100deg, transparent 1%, color-mix(in srgb, var(--mr-ann, #FFD54F) 42%, transparent) 6%, color-mix(in srgb, var(--mr-ann, #FFD54F) 38%, transparent) 94%, transparent 99%); border-radius: 3px; }
+.mr-pen-circle { background: transparent; box-shadow: 0 0 0 1.6px var(--mr-ann, #C0392B); border-radius: 999px; }
+.mr-pen-frame { background: transparent; box-shadow: 0 0 0 1.6px var(--mr-ann, #2E7D6B); border-radius: 4px; }
 .mr-pen-wave { background: transparent; text-decoration: underline wavy var(--mr-ann, #7D4FA6) 2px; text-underline-offset: 4px; }
 .mr-pen-underline { background: transparent; text-decoration: underline var(--mr-ann, #2C5F9E) 2px; text-underline-offset: 3px; }
 .mr-pen-strike { background: transparent; text-decoration: line-through var(--mr-ann, #C0392B) 2px; }
