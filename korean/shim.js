@@ -151,7 +151,7 @@
   }
 
   class ItemView {
-    constructor(leaf) { this.leaf = leaf; this.contentEl = document.getElementById('kr-app'); }
+    constructor(leaf) { this.leaf = leaf; this.app = app; this.contentEl = document.getElementById('kr-app'); }
     register() {}
   }
   class PluginSettingTab {
@@ -332,13 +332,17 @@
       return;
     }
 
-    const PluginCls = window.module.exports;
-    const plugin = new PluginCls(app, { id: 'mindy-duolingo' });
-    window.__krPlugin = plugin;
-    await plugin.onload();
-    const view = window.__krViewFactory({ view: null });
-    window.__krView = view;
-    window.__krLeaf = { view };
-    await view.onOpen();
+    try {
+      const PluginCls = window.module.exports;
+      const plugin = new PluginCls(app, { id: 'mindy-duolingo' });
+      window.__krPlugin = plugin;
+      await plugin.onload();
+      const view = window.__krViewFactory({ view: null });
+      window.__krView = view;
+      window.__krLeaf = { view };
+      await view.onOpen();
+    } catch (e) {
+      document.getElementById('kr-app').innerHTML = `<div style="padding:20px;color:#b03a2e;">加载失败：${e.message || e}</div>`;
+    }
   };
 })();

@@ -556,12 +556,18 @@
       loadFF('KingHwaOldSong-GJ', 'fonts/京華老宋体-GJ古籍表字形.ttf');
     }
 
+    normalizePaperId(id) {
+      const map = { white: 'paper-white', cream: 'paper-cream', xuan: 'paper-xuan', kraft: 'paper-kraft', aged: 'paper-oldbook', oldbook: 'paper-oldbook' };
+      const v = map[id] || id;
+      return PAPER_WALLPAPERS.some(p => p.id === v) ? v : 'paper-white';
+    }
+
     async loadPapers() {
       for (const p of PAPER_WALLPAPERS) {
         try {
           const buf = await gh.fetchRaw(p.file, true);
           this.paperUrls[p.file] = URL.createObjectURL(new Blob([buf], { type: 'image/jpeg' }));
-          const curId = this.data.settings?.bgPaper || 'paper-white';
+          const curId = this.normalizePaperId(this.data.settings?.bgPaper || this.data.settings?.bgMode || 'paper-white');
           if (curId === p.id) this.applyPaperBg();
         } catch (e) {}
       }
@@ -571,8 +577,10 @@
       const root = document.querySelector('.mr-root');
       if (!root) return;
       const cfg = this.data.settings || {};
-      if (!cfg.bgMode || cfg.bgMode === 'paper') {
-        const p = PAPER_WALLPAPERS.find(x => x.id === (cfg.bgPaper || 'paper-white')) || PAPER_WALLPAPERS[0];
+      const isPaper = !cfg.bgMode || cfg.bgMode === 'paper' || cfg.bgMode === 'paper-random' || /^paper-/.test(cfg.bgMode);
+      if (isPaper) {
+        const pid = this.normalizePaperId(/^paper-(?!random)/.test(cfg.bgMode || '') ? cfg.bgMode : (cfg.bgPaper || cfg.bgPaperCurrent || 'paper-white'));
+        const p = PAPER_WALLPAPERS.find(x => x.id === pid) || PAPER_WALLPAPERS[0];
         const u = this.paperUrls[p.file];
         if (u) {
           root.style.backgroundImage = `url("${u}")`;
@@ -747,7 +755,7 @@
       root.style.setProperty('--mr-hand-me', `'MRHandMy', 'MindyReaderHand', serif`);
       root.style.setProperty('--mr-hand-ai', `'MRHandMy', 'MindyReaderHand', serif`);
       if (!cfg.bgMode) cfg.bgMode = 'paper';
-      if (cfg.bgMode === 'paper') {
+      if (cfg.bgMode === 'paper' || cfg.bgMode === 'paper-random' || /^paper-/.test(cfg.bgMode)) {
         root.classList.add('mr-bg-paper');
         this.applyPaperBg();
       }
