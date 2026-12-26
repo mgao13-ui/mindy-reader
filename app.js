@@ -846,6 +846,32 @@
       const curChap = this.activeBook.chapters[this.idx] || { title: '', paras: [] };
       const storyChap = this.storyMode ? this.activeBook.storyByTitle[(curChap.title || '').trim()] : null;
 
+      const renderParaAnns = (slot, text, pi, totP) => {
+        const pAnns = (st.annotations || []).filter(a => a.chapterIdx === this.idx && a.paraIdx === pi && ((a.messages && a.messages.length) || a.note));
+        const isFirst = pi === 0, isLast = pi === totP - 1;
+        pAnns.forEach((a, ai) => {
+          const msgs = Array.isArray(a.messages) ? a.messages : (a.note ? [{ author: 'me', text: a.note }] : []);
+          const qPos = (text || '').indexOf(a.quote || '');
+          const nearSide = (qPos >= 0 && qPos > (text || '').length / 2) ? 'right' : 'left';
+          const edgeCls = isFirst ? ' mr-ann-edge-top' : (isLast ? ' mr-ann-edge-bottom' : '');
+          const box = slot.createDiv(`mr-inline-thread mr-ann-near-${nearSide}${edgeCls}`);
+          if (!isFirst && !isLast && ai > 0) box.style.marginTop = `${ai * 56}px`;
+          box.style.setProperty('--mr-ann', annCommentColor(a));
+          const rot = ((annHash(a) % 13) - 6) / 10;
+          const off = (a.offset && typeof a.offset.x === 'number') ? a.offset : { x: 0, y: 0 };
+          box.style.transform = `translate(${off.x}px, ${off.y}px) rotate(${rot}deg)`;
+          if (a.scale) box.style.fontSize = `${(0.84 * a.scale).toFixed(2)}em`;
+          if (a.width) { box.style.width = `${a.width}px`; box.style.maxWidth = `${a.width}px`; }
+          msgs.forEach(m => {
+            const isAi = m.author && m.author !== 'me';
+            const w = box.createDiv('mr-msg-wrap ' + (isAi ? 'ai' : 'me'));
+            if (isAi) w.createDiv({ cls: 'mr-msg-sender', text: '🤖：' });
+            w.createDiv({ cls: 'mr-msg-bubble', text: m.text });
+          });
+          this.bindDragAndResize(box, a, rot, () => this.openBubbleModal(root, a, false));
+        });
+      };
+
       let dlgSide = 'right', prevWasPureDlg = false;
       if (storyChap) {
         body.createEl('h2', { cls: 'mr-story-title', text: storyChap.title });
@@ -855,14 +881,16 @@
         } else if (storyChap.summary) {
           body.createDiv({ cls: 'mr-story-sum', text: storyChap.summary });
         }
-        (storyChap.beats || []).forEach((b, bi) => {
+        const beats = storyChap.beats || [];
+        beats.forEach((b, bi) => {
+          const slot = body.createDiv('mr-para-slot');
           if (b.type === 'nar' || b.type === 'narr') {
             prevWasPureDlg = false;
-            const p = body.createEl('p', 'mr-story-narr'); p.dataset.para = String(bi);
+            const p = slot.createEl('p', 'mr-story-narr'); p.dataset.para = String(bi);
             p.innerHTML = this.paraHtml(b.text, bi);
           } else {
             const side = b.side || (bi % 2 === 0 ? 'left' : 'right');
-            const row = body.createDiv(`mr-dlg-p mr-style-${cfg.bubbleStyle || 'ios'}`);
+            const row = slot.createDiv(`mr-dlg-p mr-style-${cfg.bubbleStyle || 'ios'}`);
             row.dataset.para = String(bi);
             const bw = row.createSpan(`mr-dlg-row ${side}`);
             const addAvatar = () => { if (b.speaker) bw.createSpan({ cls: 'mr-avatar', text: b.speaker.slice(0, 1) }); };
@@ -876,6 +904,7 @@
             bb.innerHTML = this.paraHtml(b.text, bi);
             if (side === 'right') addAvatar();
           }
+          renderParaAnns(slot, b.text, bi, beats.length);
         });
       } else {
         curChap.paras.forEach((t, pi) => {
@@ -904,29 +933,7 @@
             p.dataset.para = String(pi);
             p.innerHTML = this.paraHtml(t, pi);
           }
-          const pAnns = (st.annotations || []).filter(a => a.chapterIdx === this.idx && a.paraIdx === pi && ((a.messages && a.messages.length) || a.note));
-          const isFirst = pi === 0, isLast = pi === curChap.paras.length - 1;
-          pAnns.forEach((a, ai) => {
-            const msgs = Array.isArray(a.messages) ? a.messages : (a.note ? [{ author: 'me', text: a.note }] : []);
-            const qPos = t.indexOf(a.quote || '');
-            const nearSide = (qPos >= 0 && qPos > t.length / 2) ? 'right' : 'left';
-            const edgeCls = isFirst ? ' mr-ann-edge-top' : (isLast ? ' mr-ann-edge-bottom' : '');
-            const box = pWrap.createDiv(`mr-inline-thread mr-ann-near-${nearSide}${edgeCls}`);
-            if (!isFirst && !isLast && ai > 0) box.style.marginTop = `${ai * 56}px`;
-            box.style.setProperty('--mr-ann', annCommentColor(a));
-            const rot = ((annHash(a) % 13) - 6) / 10;
-            const off = (a.offset && typeof a.offset.x === 'number') ? a.offset : { x: 0, y: 0 };
-            box.style.transform = `translate(${off.x}px, ${off.y}px) rotate(${rot}deg)`;
-            if (a.scale) box.style.fontSize = `${(0.84 * a.scale).toFixed(2)}em`;
-            if (a.width) { box.style.width = `${a.width}px`; box.style.maxWidth = `${a.width}px`; }
-            msgs.forEach(m => {
-              const isAi = m.author && m.author !== 'me';
-              const w = box.createDiv('mr-msg-wrap ' + (isAi ? 'ai' : 'me'));
-              if (isAi) w.createDiv({ cls: 'mr-msg-sender', text: '🤖：' });
-              w.createDiv({ cls: 'mr-msg-bubble', text: m.text });
-            });
-            this.bindDragAndResize(box, a, rot, () => this.openBubbleModal(root, a, false));
-          });
+          renderParaAnns(pWrap, t, pi, curChap.paras.length);
         });
       }
 

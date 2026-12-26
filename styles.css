@@ -992,7 +992,7 @@ html, body, #app {
 .mr-root .mr-dlg-p.mr-style-color .mr-dlg-row.right .mr-story-spk { color: #9E3B32; }
 .mr-root .mr-dlg-p.mr-style-color .mr-spk-emo { opacity: 0.85; }
 .mr-root .mr-dlg-p.mr-style-color .mr-avatar {
-  background: transparent !important; border-radius: 3px 7px 4px 8px / 7px 3px 8px 4px;
+  background: transparent !important; border-radius: 999px;
   font-family: 'KingHwaOldSong-GJ', var(--font-text), serif; font-style: italic; box-shadow: none;
 }
 .mr-root .mr-dlg-p.mr-style-color .mr-dlg-row.left .mr-avatar { color: #24457A; border: 1.6px solid #24457A; transform: rotate(-1.5deg); }
