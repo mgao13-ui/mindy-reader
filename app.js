@@ -1123,8 +1123,10 @@
 
     renderShelf(root) {
       const wrap = root.createDiv('mr-shelf');
-      const head = wrap.createDiv('mr-shelf-head');
-      head.createEl('h1', { text: '📚 读书' });
+      const head = wrap.createDiv('mr-shelf-top');
+      head.style.cssText = 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;';
+      const h1 = head.createEl('h1', { text: '📚 读书' });
+      h1.style.cssText = 'margin:0;font-size:22px;font-weight:700;margin-right:auto;';
       const syncBtn = head.createEl('button', { cls: 'mr-btn on', text: '🔄 同步 Obsidian' });
       syncBtn.onclick = () => this.manualSync();
       const outBtn = head.createEl('button', { cls: 'mr-btn', text: '换 Token' });
@@ -1135,30 +1137,33 @@
         if (st.readTodayDate === todayKey()) todaySec += (st.readTodaySec || 0);
         totalSec += (st.readTotalSec || 0);
       });
-      wrap.createDiv({ cls: 'mr-dim', text: `今日阅读 ${fmtTime(todaySec)} · 累计 ${fmtTime(totalSec)}` });
+      const statLine = wrap.createDiv({ cls: 'mr-dim', text: `今日阅读 ${fmtTime(todaySec)} · 累计 ${fmtTime(totalSec)}` });
+      statLine.style.marginBottom = '14px';
 
       const dq = this.data.dailyQuote;
       if (dq && dq.text) {
-        const qCard = wrap.createDiv('mr-daily-quote');
-        qCard.createDiv({ cls: 'mr-dq-lbl', text: '✨ 每日一句' });
-        qCard.createDiv({ cls: 'mr-dq-txt', text: `“${dq.text}”` });
-        qCard.createDiv({ cls: 'mr-dq-src', text: `— 《${dq.bookName}》` });
+        const qCard = wrap.createDiv('mr-quote-card');
+        const qh = qCard.createDiv('mr-quote-head');
+        qh.createSpan({ cls: 'mr-dim', text: `✨ 每日一句 · 《${dq.bookName}》` });
+        qCard.createDiv({ cls: 'mr-quote-text', text: `“${dq.text}”` });
       }
 
-      const grid = wrap.createDiv('mr-grid');
+      const grid = wrap.createDiv('mr-shelf-grid');
       if (!this.bookEntries.length) {
         grid.createDiv({ cls: 'mr-dim', text: '书库里暂无书籍。' });
       }
       this.bookEntries.forEach(entry => {
         const st = this.bookState(entry.vaultPath);
-        const card = grid.createDiv('mr-card');
-        const cov = card.createDiv('mr-cover');
-        cov.createDiv({ cls: 'mr-cover-title', text: entry.title });
-        const info = card.createDiv('mr-card-info');
-        info.createDiv({ cls: 'mr-card-name', text: entry.title + (entry.storyPath ? ' · 🎭' : '') });
+        const card = grid.createDiv('mr-book-card');
+        const cov = card.createDiv('mr-book-cover');
+        cov.createDiv({ cls: 'mr-book-cover-ph', text: entry.storyPath ? '🎭' : '📖' });
+        const info = card.createDiv('mr-book-info');
+        info.createDiv({ cls: 'mr-book-title', text: entry.title });
         const curC = (st.chapterIdx || 0) + 1, totC = st.totalChapters || 0;
         const pct = totC ? Math.min(100, Math.round((curC / totC) * 100)) : 0;
-        info.createDiv({ cls: 'mr-card-meta', text: totC ? `第 ${curC}/${totC} 章 · ${pct}%` : '点击开始阅读' });
+        const meta = info.createDiv('mr-book-meta');
+        meta.createSpan({ text: totC ? `第 ${curC}/${totC} 章 · ${pct}%` : '点击开始阅读' });
+        if ((st.annotations || []).length) meta.createSpan({ text: `🖍 ${st.annotations.length}` });
         card.onclick = () => this.openBook(entry);
       });
     }
