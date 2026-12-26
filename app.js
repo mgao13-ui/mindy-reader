@@ -861,7 +861,7 @@
           const isWide = window.innerWidth >= 1100;
           const offObj = isWide ? a.offset : a.offsetCompact;
           const off = (offObj && typeof offObj.x === 'number') ? offObj : { x: 0, y: 0 };
-          if (isWide && !isFirst && !isLast) {
+          if (!isFirst && !isLast) {
             const mkEl = slot.querySelector(`mark[data-ann="${a.id}"]`);
             if (mkEl) box.style.top = `${mkEl.offsetTop}px`;
           }

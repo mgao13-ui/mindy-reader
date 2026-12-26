@@ -202,30 +202,27 @@ html, body, #app {
   opacity: 0.85;
 }
 .mr-sticky { position: relative; }
+/* 批注始终浮动定位（不占段落上下行距，哪怕压到文字也没关系，可自由拖动） */
+.mr-inline-thread:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) {
+  position: absolute;
+  top: 0;
+  margin: 0 !important;
+  max-width: 190px;
+  width: fit-content;
+  pointer-events: auto;
+}
+.mr-inline-thread.mr-ann-near-left:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) { left: 0; text-align: left; }
+.mr-inline-thread.mr-ann-near-right:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) { right: 0; text-align: left; }
 @media (min-width: 1080px) {
   .mr-inline-thread:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) {
-    position: absolute;
-    top: 0;
-    margin: 0;
     max-width: 200px;
     width: 195px;
   }
-  .mr-inline-thread.mr-ann-near-left:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) {
-    left: -214px;
-    text-align: left;
-  }
-  .mr-inline-thread.mr-ann-near-right:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) {
-    right: -214px;
-    text-align: left;
-  }
-  .mr-inline-thread.mr-ann-edge-top {
-    order: -1;
-    margin: 0 0 2px;
-  }
-  .mr-inline-thread.mr-ann-edge-bottom {
-    margin: -0.15em 0 4px;
-  }
+  .mr-inline-thread.mr-ann-near-left:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) { left: -214px; }
+  .mr-inline-thread.mr-ann-near-right:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) { right: -214px; }
 }
+.mr-inline-thread.mr-ann-edge-top { order: -1; margin: 0 0 2px; }
+.mr-inline-thread.mr-ann-edge-bottom { margin: -0.15em 0 4px; }
 .mr-para-slot {
   display: flex;
   flex-direction: column;
