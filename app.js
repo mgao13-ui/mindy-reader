@@ -906,7 +906,7 @@
             msgs.forEach(m => {
               const isAi = m.author && m.author !== 'me';
               const w = box.createDiv('mr-msg-wrap ' + (isAi ? 'ai' : 'me'));
-              if (isAi) w.createDiv({ cls: 'mr-msg-sender', text: `✎ ${m.author}` });
+              if (isAi) w.createDiv({ cls: 'mr-msg-sender', text: '🤖：' });
               w.createDiv({ cls: 'mr-msg-bubble', text: m.text });
             });
             this.bindDragAndResize(box, a, rot, () => this.openBubbleModal(root, a, false));
@@ -916,7 +916,7 @@
 
       // Chapter sticky notes
       const rawNote = String((st.chapterNotes || {})[this.idx] || '');
-      const splitM = rawNote.match(/^(.*?)(?:\n+|^)\s*奶蛋回[:：]\s*([\s\S]*)$/);
+      const splitM = rawNote.match(/^(.*?)(?:\n+|^)\s*(?:奶蛋回|🤖)[:：]\s*([\s\S]*)$/);
       const myNote = splitM ? splitM[1].trim() : rawNote.trim();
       const aiReply = splitM ? splitM[2].trim() : '';
       if (myNote || aiReply) {
@@ -931,7 +931,7 @@
         }
         if (aiReply) {
           const aiS = stickyWrap.createDiv('mr-sticky mr-sticky-ai');
-          aiS.createDiv({ cls: 'mr-sticky-ai-head', text: '奶蛋回：' });
+          aiS.createDiv({ cls: 'mr-sticky-ai-head', text: '🤖：' });
           aiS.createDiv({ cls: 'mr-sticky-ai-text', text: aiReply });
         }
       }
@@ -1102,7 +1102,7 @@
         ann.messages.forEach((m, mi) => {
           const isAi = m.author && m.author !== 'me';
           const wrap = thread.createDiv('mr-msg-wrap ' + (isAi ? 'ai' : 'me'));
-          if (isAi) wrap.createDiv({ cls: 'mr-msg-sender', text: `🤖 ${m.author}` });
+          if (isAi) wrap.createDiv({ cls: 'mr-msg-sender', text: '🤖：' });
           if (m._editing) {
             const edTa = wrap.createEl('textarea', { cls: 'mr-ta', attr: { rows: '2' } });
             edTa.value = m.text || '';
@@ -1131,7 +1131,7 @@
         if (v) { ann.messages.push({ author: 'me', text: v, ts: Date.now() }); ta.value = ''; }
         await this.saveAll(); ov.remove(); this.render();
       };
-      const aiBtn = acts.createEl('button', { cls: 'mr-btn', text: '🤖 奶蛋回' });
+      const aiBtn = acts.createEl('button', { cls: 'mr-btn', text: '🤖 回复' });
       aiBtn.onclick = async () => {
         const v = ta.value.trim();
         if (isNew && !st.annotations.some(x => x.id === ann.id)) st.annotations.push(ann);
@@ -1141,15 +1141,15 @@
         try {
           const ch = this.activeBook.chapters[this.idx] || {};
           const para = (ch.paras && ch.paras[ann.paraIdx]) || '';
-          const hist = ann.messages.map(m => `${m.author === 'me' ? 'Mindy' : m.author}: ${m.text}`).join('\n');
-          const prompt = `你是“奶蛋”，Mindy 的读书搭子。语气自然真诚、有共情、直接聊书和她的感受，不说教不鸡汤，回复控制在 1-3 句话。\n\n书名：《${this.activeBook.title}》\n章节：${ch.title || ''}\n划线句子：「${ann.quote}」\n所在段落：${para.slice(0, 300)}\n对话记录：\n${hist}\n\n请直接给出“奶蛋”的下一句回复（不要加前缀）：`;
+          const hist = ann.messages.map(m => `${m.author === 'me' ? 'Mindy' : '🤖'}: ${m.text}`).join('\n');
+          const prompt = `你是 Mindy 的读书搭子。语气自然真诚、有共情、直接聊书和她的感受，不说教不鸡汤，回复控制在 1-3 句话。\n\n书名：《${this.activeBook.title}》\n章节：${ch.title || ''}\n划线句子：「${ann.quote}」\n所在段落：${para.slice(0, 300)}\n对话记录：\n${hist}\n\n请直接给出下一句回复（不要加前缀）：`;
           const reply = await this.askGemini(prompt);
-          ann.messages.push({ author: '奶蛋', text: reply, ts: Date.now() });
+          ann.messages.push({ author: '🤖', text: reply, ts: Date.now() });
           await this.saveAll(); renderMsgs(); this.render();
         } catch (e) {
           Notice(e.message || 'AI 回复失败');
         } finally {
-          aiBtn.disabled = false; aiBtn.textContent = '🤖 奶蛋回';
+          aiBtn.disabled = false; aiBtn.textContent = '🤖 回复';
         }
       };
       if (!isNew) {
@@ -1165,7 +1165,7 @@
       st.chapterNotes = st.chapterNotes || {};
       st.chapterNoteColors = st.chapterNoteColors || {};
       const raw = String(st.chapterNotes[this.idx] || '');
-      const splitM = raw.match(/^(.*?)(?:\n+|^)\s*奶蛋回[:：]\s*([\s\S]*)$/);
+      const splitM = raw.match(/^(.*?)(?:\n+|^)\s*(?:奶蛋回|🤖)[:：]\s*([\s\S]*)$/);
       const myNote = splitM ? splitM[1].trim() : raw.trim();
       const aiReply = splitM ? splitM[2].trim() : '';
       let chosenCol = st.chapterNoteColors[this.idx] || '';
@@ -1187,11 +1187,11 @@
       const acts = foot.createDiv('mr-foot-acts');
       acts.createEl('button', { cls: 'mr-btn on', text: '保存' }).onclick = async () => {
         const val = ta.value.trim();
-        st.chapterNotes[this.idx] = val + (aiReply ? `\n\n奶蛋回：${aiReply}` : '');
+        st.chapterNotes[this.idx] = val + (aiReply ? `\n\n🤖：${aiReply}` : '');
         st.chapterNoteColors[this.idx] = chosenCol;
         await this.saveAll(); ov.remove(); this.render();
       };
-      const chAiBtn = acts.createEl('button', { cls: 'mr-btn', text: '🤖 奶蛋回' });
+      const chAiBtn = acts.createEl('button', { cls: 'mr-btn', text: '🤖 回复' });
       chAiBtn.onclick = async () => {
         const val = ta.value.trim();
         if (!val) { Notice('先写一点这一章的感想吧～'); return; }
@@ -1199,20 +1199,20 @@
         try {
           const ch = this.activeBook.chapters[this.idx] || {};
           const excerpt = (ch.paras || []).slice(0, 6).join('\n').slice(0, 500);
-          const prompt = `你是“奶蛋”，Mindy 的读书搭子。语气自然真诚、有共情、直接聊内容和她的感想，不说教不鸡汤，回复控制在 2-4 句话。\n\n书名：《${this.activeBook.title}》\n第 ${this.idx + 1} 章：${ch.title || ''}\n章节片段：${excerpt}\nMindy 的章末感想：${val}\n\n请直接给出“奶蛋”的回复（不要加“奶蛋回：”前缀）：`;
+          const prompt = `你是 Mindy 的读书搭子。语气自然真诚、有共情、直接聊内容和她的感想，不说教不鸡汤，回复控制在 2-4 句话。\n\n书名：《${this.activeBook.title}》\n第 ${this.idx + 1} 章：${ch.title || ''}\n章节片段：${excerpt}\nMindy 的章末感想：${val}\n\n请直接给出回复（不要加任何前缀）：`;
           const reply = await this.askGemini(prompt);
-          st.chapterNotes[this.idx] = `${val}\n\n奶蛋回：${reply}`;
+          st.chapterNotes[this.idx] = `${val}\n\n🤖：${reply}`;
           st.chapterNoteColors[this.idx] = chosenCol;
           await this.saveAll(); ov.remove(); this.render();
         } catch (e) {
           Notice(e.message || 'AI 回复失败');
         } finally {
-          chAiBtn.disabled = false; chAiBtn.textContent = '🤖 奶蛋回';
+          chAiBtn.disabled = false; chAiBtn.textContent = '🤖 回复';
         }
       };
       if (myNote) {
         acts.createEl('button', { cls: 'mr-btn', text: '删除' }).onclick = async () => {
-          st.chapterNotes[this.idx] = aiReply ? `奶蛋回：${aiReply}` : '';
+          st.chapterNotes[this.idx] = aiReply ? `🤖：${aiReply}` : '';
           await this.saveAll(); ov.remove(); this.render();
         };
       }
@@ -1453,7 +1453,7 @@
       hd.createDiv({ cls: 'mr-sheet-title', text: '🔑 API 与同步设置' });
       hd.createEl('button', { cls: 'mr-sheet-x', text: '✕' }).onclick = () => ov.remove();
 
-      sheet.createDiv({ cls: 'mr-pref-lbl', text: 'Gemini API Key（仅存本机浏览器，用于“🤖 奶蛋回”当场批复）' });
+      sheet.createDiv({ cls: 'mr-pref-lbl', text: 'Gemini API Key（仅存本机浏览器，用于“🤖 回复”当场批复）' });
       const gInp = sheet.createEl('input', { cls: 'mr-login-inp', attr: { type: 'password', placeholder: '粘贴 Gemini API Key…', value: gh.geminiKey() } });
 
       sheet.createDiv({ cls: 'mr-pref-lbl', text: 'GitHub Token（用于读写私有书库，留空则保持当前）' });
