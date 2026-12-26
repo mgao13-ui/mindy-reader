@@ -510,15 +510,7 @@
 
       setInterval(() => this.updateTimerEl(), 1000);
       setInterval(() => this.persistTime(false), 30000);
-
-      const last = this.data.lastActivePath;
-      const found = last && this.bookEntries.find(b => b.vaultPath === last);
-      if (found) {
-        this.storyMode = !!this.data.lastStoryMode;
-        await this.openBook(found);
-      } else {
-        this.render();
-      }
+      this.render();
     }
 
     async loadFonts() {
@@ -753,7 +745,9 @@
         const o = pSel.createEl('option', { text: p.label });
         o.value = p.id;
       });
-      pSel.value = cfg.bgPaper || 'paper-white';
+      if (cfg.bgPaper === 'aged') cfg.bgPaper = 'paper-oldbook';
+      if (!PAPER_WALLPAPERS.some(p => p.id === cfg.bgPaper)) cfg.bgPaper = 'paper-white';
+      pSel.value = cfg.bgPaper;
       pSel.onchange = async () => { cfg.bgPaper = pSel.value; cfg.bgMode = 'paper'; await this.saveAll(); this.render(); };
       const syncBtn = top.createEl('button', { cls: 'mr-btn', text: '🔄 同步' });
       syncBtn.onclick = () => this.manualSync();
