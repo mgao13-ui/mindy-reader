@@ -280,6 +280,58 @@
   function escHtml(s) {
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
+  function formatCommentHtml(s) {
+    return escHtml(s)
+      .replace(/==([^=\n]+?)==/g, '<span class="mr-cm-hl">$1</span>')
+      .replace(/__([^_\n]+?)__/g, '<span class="mr-cm-ul">$1</span>')
+      .replace(/~~([^~\n]+?)~~/g, '<span class="mr-cm-wave">$1</span>')
+      .replace(/\*\*([^*\n]+?)\*\*/g, '<span class="mr-cm-b">$1</span>');
+  }
+  function createFmtBar(parent, ta) {
+    const bar = parent.createDiv('mr-fmt-bar');
+    const wrap = (open, close, placeholder) => {
+      const s = ta.selectionStart ?? 0, e = ta.selectionEnd ?? 0, v = ta.value || '';
+      if (s !== e) {
+        const sel = v.slice(s, e);
+        if (sel.startsWith(open) && sel.endsWith(close) && sel.length >= open.length + close.length) {
+          const inner = sel.slice(open.length, sel.length - close.length);
+          ta.value = v.slice(0, s) + inner + v.slice(e);
+          ta.focus(); ta.setSelectionRange(s, s + inner.length);
+          return;
+        }
+        ta.value = v.slice(0, s) + open + sel + close + v.slice(e);
+        ta.focus(); ta.setSelectionRange(s + open.length, s + open.length + sel.length);
+      } else {
+        const ins = open + placeholder + close;
+        ta.value = v.slice(0, s) + ins + v.slice(e);
+        ta.focus(); ta.setSelectionRange(s + open.length, s + open.length + placeholder.length);
+      }
+    };
+    const clearFmt = () => {
+      const s = ta.selectionStart ?? 0, e = ta.selectionEnd ?? 0, v = ta.value || '';
+      const strip = str => str.replace(/==([^=\n]+?)==|__([^_\n]+?)__|~~([^~\n]+?)~~|\*\*([^*\n]+?)\*\*/g, '$1$2$3$4');
+      if (s !== e) {
+        const cleaned = strip(v.slice(s, e));
+        ta.value = v.slice(0, s) + cleaned + v.slice(e);
+        ta.focus(); ta.setSelectionRange(s, s + cleaned.length);
+      } else {
+        ta.value = strip(v);
+        ta.focus();
+      }
+    };
+    [
+      { label: '🖍 高光', title: '荧光高光 ==文字==', fn: () => wrap('==', '==', '重点') },
+      { label: '＿ 画线', title: '下划线 __文字__', fn: () => wrap('__', '__', '重点') },
+      { label: '〰 波浪', title: '波浪线 ~~文字~~', fn: () => wrap('~~', '~~', '重点') },
+      { label: 'B 加粗', title: '加粗 **文字**', fn: () => wrap('**', '**', '重点') },
+      { label: '✕ 去格式', title: '清除选中格式', fn: clearFmt },
+    ].forEach(item => {
+      const b = bar.createEl('button', { cls: 'mr-fmt-btn', text: item.label, attr: { type: 'button', title: item.title } });
+      b.onmousedown = ev => ev.preventDefault();
+      b.onclick = ev => { ev.preventDefault(); item.fn(); };
+    });
+    return bar;
+  }
   function annHash(ann) {
     const s = String((ann && (ann.id || ann.quote)) || '');
     let h = 0;
@@ -934,7 +986,7 @@
             if (tgt.width) { box.style.width = `${tgt.width}px`; box.style.maxWidth = `${tgt.width}px`; }
             const w = box.createDiv('mr-msg-wrap ' + (isAi ? 'ai' : 'me'));
             if (isAi) w.createDiv({ cls: 'mr-msg-sender', text: '🤖：' });
-            w.createDiv({ cls: 'mr-msg-bubble', text: m.text });
+            w.createDiv('mr-msg-bubble').innerHTML = formatCommentHtml(m.text);
             this.bindDragAndResize(box, tgt, rot, () => this.openBubbleModal(root, a, false));
           });
         });
@@ -1334,15 +1386,16 @@
           const wrap = thread.createDiv('mr-msg-wrap ' + (isAi ? 'ai' : 'me'));
           if (isAi) wrap.createDiv({ cls: 'mr-msg-sender', text: '🤖：' });
           if (m._editing) {
-            const edTa = wrap.createEl('textarea', { cls: 'mr-ta', attr: { rows: '2' } });
+            const edTa = wrap.createEl('textarea', { cls: 'mr-ta', attr: { rows: '3' } });
             edTa.value = m.text || '';
+            createFmtBar(wrap, edTa);
             const ea = wrap.createDiv('mr-msg-acts');
             const sv = ea.createEl('button', { cls: 'mr-btn on', text: '保存' });
             sv.onclick = async () => { const nv = edTa.value.trim(); if (!nv) return; m.text = nv; delete m._editing; await this.saveAll(); renderMsgs(); this.render(); };
             const cn = ea.createEl('button', { cls: 'mr-btn', text: '取消' });
             cn.onclick = () => { delete m._editing; renderMsgs(); };
           } else {
-            wrap.createDiv({ cls: 'mr-msg-bubble', text: m.text });
+            wrap.createDiv('mr-msg-bubble').innerHTML = formatCommentHtml(m.text);
             const ma = wrap.createDiv('mr-msg-acts');
             ma.createEl('button', { cls: 'mr-msg-act', text: '✎ 修改' }).onclick = () => { m._editing = true; renderMsgs(); };
             ma.createEl('button', { cls: 'mr-msg-act', text: '🗑 删除' }).onclick = async () => { ann.messages.splice(mi, 1); await this.saveAll(); renderMsgs(); this.render(); };
@@ -1353,6 +1406,7 @@
 
       const foot = modal.createDiv('mr-modal-foot');
       const ta = foot.createEl('textarea', { cls: 'mr-ta', attr: { rows: '2', placeholder: '写批注…' } });
+      createFmtBar(foot, ta);
       const acts = foot.createDiv('mr-foot-acts');
       const sendBtn = acts.createEl('button', { cls: 'mr-btn on', text: '保存' });
       sendBtn.onclick = async () => {

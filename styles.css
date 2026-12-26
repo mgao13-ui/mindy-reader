@@ -1286,3 +1286,44 @@ html, body, #app {
   background: transparent;
   padding: 1px 4px;
 }
+
+/* 批注/回复内文字标注（高光、下划线、波浪线、加粗） */
+.mr-cm-hl {
+  background: linear-gradient(100deg, transparent 1%, rgba(255, 213, 79, 0.45) 6%, rgba(255, 213, 79, 0.38) 94%, transparent 99%);
+  border-radius: 3px;
+  padding: 0;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.mr-cm-ul {
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+.mr-cm-wave {
+  text-decoration: underline wavy;
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 1.4px;
+  text-underline-offset: 3px;
+}
+.mr-cm-b { font-weight: 700; }
+.mr-fmt-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 6px 0 4px;
+}
+.mr-fmt-btn {
+  font-size: 11.5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+  color: var(--text-normal);
+  cursor: pointer;
+}
+.mr-fmt-btn:hover {
+  border-color: var(--interactive-accent);
+  color: var(--interactive-accent);
+}
