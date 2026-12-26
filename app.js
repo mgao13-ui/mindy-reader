@@ -1063,27 +1063,30 @@
     }
 
     checkSelection(root, body) {
-      document.querySelectorAll('.mr-selbar').forEach(x => x.remove());
       const sel = window.getSelection();
       const txt = sel ? sel.toString().trim() : '';
-      if (!txt || txt.length > 300 || !sel.rangeCount) return;
+      if (!txt || txt.length > 300 || !sel.rangeCount) {
+        document.querySelectorAll('.mr-selbar').forEach(x => x.remove());
+        return;
+      }
       const range = sel.getRangeAt(0);
       if (!body.contains(range.commonAncestorContainer)) return;
       let node = range.startContainer;
       while (node && node !== body && !(node.dataset && node.dataset.para !== undefined)) node = node.parentNode;
       if (!node || !node.dataset) return;
       const paraIdx = Number(node.dataset.para);
+      const existing = document.querySelector('.mr-selbar');
+      if (existing && existing.dataset.txt === txt && existing.dataset.para === String(paraIdx)) return;
+      if (existing) existing.remove();
       const rect = range.getBoundingClientRect();
       const bar = root.createDiv('mr-selbar');
-      bar.style.zIndex = '999';
+      bar.dataset.txt = txt;
+      bar.dataset.para = String(paraIdx);
       const isTouch = 'ontouchstart' in window || window.innerWidth < 720;
-      if (isTouch) {
-        // Place below selection (or above bottom bar) so Android/iOS native Copy/Translate menu doesn't cover it
-        bar.style.top = `${Math.min(window.innerHeight - 108, Math.max(56, rect.bottom + 14))}px`;
-        bar.style.left = '50%';
-        bar.style.transform = 'translateX(-50%)';
-      } else {
-        bar.style.top = `${Math.max(48, rect.top - 44)}px`;
+      if (!isTouch) {
+        bar.style.bottom = 'auto';
+        bar.style.transform = 'none';
+        bar.style.top = `${Math.max(48, rect.top - 46)}px`;
         bar.style.left = `${Math.min(window.innerWidth - 280, Math.max(12, rect.left))}px`;
       }
       bar.addEventListener('mousedown', e => e.preventDefault());

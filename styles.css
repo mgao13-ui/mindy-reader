@@ -449,17 +449,25 @@ html, body, #app {
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
-  z-index: 60;
-  display: flex;
-  flex-wrap: wrap;
+  bottom: calc(58px + env(safe-area-inset-bottom, 0px));
+  z-index: 999;
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
   gap: 4px;
-  max-width: min(92vw, 440px);
+  max-width: 94vw;
+  overflow-x: auto;
   background: var(--background-primary);
   border: 1px solid var(--background-modifier-border);
-  border-radius: 12px;
-  padding: 6px;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+  border-radius: 999px;
+  padding: 5px 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+.mr-selbar .mr-btn {
+  padding: 4px 9px;
+  font-size: 12px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* Drawers (TOC & Annotations) */
