@@ -858,6 +858,7 @@
           } else {
             const side = b.side || (bi % 2 === 0 ? 'left' : 'right');
             const row = body.createDiv(`mr-dlg-p mr-style-${cfg.bubbleStyle || 'ios'}`);
+            row.dataset.para = String(bi);
             const bw = row.createSpan(`mr-dlg-row ${side}`);
             const addAvatar = () => { if (b.speaker) bw.createSpan({ cls: 'mr-avatar', text: b.speaker.slice(0, 1) }); };
             if (side === 'left') addAvatar();
@@ -963,9 +964,17 @@
         en.onclick = async () => { this.idx++; st.scrollRatio = 0; await this.persistTime(); this.render(); };
       }
 
-      // Text selection popup for highlighting & commenting
+      // Text selection popup for highlighting & commenting (works reliably with Android/iOS selection handles)
       body.addEventListener('mouseup', () => setTimeout(() => this.checkSelection(root, body), 30));
-      body.addEventListener('touchend', () => setTimeout(() => this.checkSelection(root, body), 120));
+      body.addEventListener('touchend', () => setTimeout(() => this.checkSelection(root, body), 160));
+      if (this._selHandler) document.removeEventListener('selectionchange', this._selHandler);
+      let selT = null;
+      this._selHandler = () => {
+        if (!body.isConnected) return;
+        clearTimeout(selT);
+        selT = setTimeout(() => this.checkSelection(root, body), 200);
+      };
+      document.addEventListener('selectionchange', this._selHandler);
       body.querySelectorAll('mark.mr-mark').forEach(mk => {
         mk.onclick = ev => {
           ev.stopPropagation();
@@ -1066,8 +1075,19 @@
       const paraIdx = Number(node.dataset.para);
       const rect = range.getBoundingClientRect();
       const bar = root.createDiv('mr-selbar');
-      bar.style.top = `${Math.max(48, rect.top - 44)}px`;
-      bar.style.left = `${Math.min(window.innerWidth - 260, Math.max(12, rect.left))}px`;
+      bar.style.zIndex = '999';
+      const isTouch = 'ontouchstart' in window || window.innerWidth < 720;
+      if (isTouch) {
+        // Place below selection (or above bottom bar) so Android/iOS native Copy/Translate menu doesn't cover it
+        bar.style.top = `${Math.min(window.innerHeight - 108, Math.max(56, rect.bottom + 14))}px`;
+        bar.style.left = '50%';
+        bar.style.transform = 'translateX(-50%)';
+      } else {
+        bar.style.top = `${Math.max(48, rect.top - 44)}px`;
+        bar.style.left = `${Math.min(window.innerWidth - 280, Math.max(12, rect.left))}px`;
+      }
+      bar.addEventListener('mousedown', e => e.preventDefault());
+      bar.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
       PENS.forEach(p => {
         const b = bar.createEl('button', { cls: 'mr-btn', text: p.icon + p.label });
         b.onclick = async () => {
