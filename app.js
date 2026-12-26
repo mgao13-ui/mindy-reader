@@ -287,9 +287,12 @@
       .replace(/~~([^~\n]+?)~~/g, '<span class="mr-cm-wave">$1</span>')
       .replace(/\*\*([^*\n]+?)\*\*/g, '<span class="mr-cm-b">$1</span>');
   }
-  function createFmtBar(parent, ta) {
+  function createFmtBar(parent, getTa) {
     const bar = parent.createDiv('mr-fmt-bar');
+    const resolveTa = () => (typeof getTa === 'function' ? getTa() : getTa);
     const wrap = (open, close, placeholder) => {
+      const ta = resolveTa();
+      if (!ta) return;
       const s = ta.selectionStart ?? 0, e = ta.selectionEnd ?? 0, v = ta.value || '';
       if (s !== e) {
         const sel = v.slice(s, e);
@@ -308,6 +311,8 @@
       }
     };
     const clearFmt = () => {
+      const ta = resolveTa();
+      if (!ta) return;
       const s = ta.selectionStart ?? 0, e = ta.selectionEnd ?? 0, v = ta.value || '';
       const strip = str => str.replace(/==([^=\n]+?)==|__([^_\n]+?)__|~~([^~\n]+?)~~|\*\*([^*\n]+?)\*\*/g, '$1$2$3$4');
       if (s !== e) {
@@ -1377,6 +1382,8 @@
         };
       });
       if (!Array.isArray(ann.messages)) ann.messages = ann.note ? [{ author: 'me', text: ann.note, ts: ann.ts || Date.now() }] : [];
+      let activeTa = null;
+      createFmtBar(head, () => activeTa || ta);
       const thread = modal.createDiv('mr-thread mr-style-ios');
       const renderMsgs = () => {
         thread.empty();
@@ -1386,14 +1393,15 @@
           const wrap = thread.createDiv('mr-msg-wrap ' + (isAi ? 'ai' : 'me'));
           if (isAi) wrap.createDiv({ cls: 'mr-msg-sender', text: '🤖：' });
           if (m._editing) {
-            const edTa = wrap.createEl('textarea', { cls: 'mr-ta', attr: { rows: '3' } });
+            const edTa = wrap.createEl('textarea', { cls: 'mr-ta', attr: { rows: '4' } });
             edTa.value = m.text || '';
-            createFmtBar(wrap, edTa);
+            activeTa = edTa;
+            edTa.onfocus = () => { activeTa = edTa; };
             const ea = wrap.createDiv('mr-msg-acts');
             const sv = ea.createEl('button', { cls: 'mr-btn on', text: '保存' });
-            sv.onclick = async () => { const nv = edTa.value.trim(); if (!nv) return; m.text = nv; delete m._editing; await this.saveAll(); renderMsgs(); this.render(); };
+            sv.onclick = async () => { const nv = edTa.value.trim(); if (!nv) return; m.text = nv; delete m._editing; activeTa = null; await this.saveAll(); renderMsgs(); this.render(); };
             const cn = ea.createEl('button', { cls: 'mr-btn', text: '取消' });
-            cn.onclick = () => { delete m._editing; renderMsgs(); };
+            cn.onclick = () => { delete m._editing; activeTa = null; renderMsgs(); };
           } else {
             wrap.createDiv('mr-msg-bubble').innerHTML = formatCommentHtml(m.text);
             const ma = wrap.createDiv('mr-msg-acts');
@@ -1406,7 +1414,7 @@
 
       const foot = modal.createDiv('mr-modal-foot');
       const ta = foot.createEl('textarea', { cls: 'mr-ta', attr: { rows: '2', placeholder: '写批注…' } });
-      createFmtBar(foot, ta);
+      ta.onfocus = () => { activeTa = ta; };
       const acts = foot.createDiv('mr-foot-acts');
       const sendBtn = acts.createEl('button', { cls: 'mr-btn on', text: '保存' });
       sendBtn.onclick = async () => {
