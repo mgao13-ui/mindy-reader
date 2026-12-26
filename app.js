@@ -1374,6 +1374,9 @@
       const head = wrap.createDiv('mr-shelf-head');
       head.createEl('h1', { cls: 'mr-shelf-h1', text: '我的书库' });
       const headActs = head.createDiv('mr-shelf-head-acts');
+      const zlibBtn = headActs.createEl('button', { cls: 'mr-icon-btn', text: '🌐' });
+      zlibBtn.title = 'Z-Library 找书';
+      zlibBtn.onclick = () => window.open('https://zh.z-library.sk/', '_blank');
       const impBtn = headActs.createEl('button', { cls: 'mr-icon-btn', text: '+' });
       impBtn.title = '导入 EPUB / TXT 书籍';
       impBtn.onclick = () => this.importBooks();
