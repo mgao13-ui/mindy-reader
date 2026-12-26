@@ -1120,9 +1120,9 @@
         if (!body.isConnected) return;
         const W = wrap.clientWidth || window.innerWidth;
         const H = Math.max(260, (wrap.clientHeight || window.innerHeight - 100) - 24);
-        isTwo = W >= 900;
-        const gap = 44;
-        const pageW = Math.min(460, isTwo ? Math.floor((W - 88) / 2) : Math.max(250, W - 28));
+        isTwo = W >= 660;
+        const gap = isTwo && W < 860 ? 28 : 44;
+        const pageW = Math.min(460, isTwo ? Math.floor((W - (gap + 36)) / 2) : Math.max(250, W - 28));
         step = pageW + gap;
         vp.style.width = `${isTwo ? pageW * 2 + gap : pageW}px`;
         vp.classList.toggle('is-two', isTwo);
