@@ -210,10 +210,13 @@
 
   // Shared helpers from mindy-reader
   const PENS = [
-    { id: 'hl', label: '荧光', icon: '🖍' },
-    { id: 'under', label: '下划线', icon: '＿' },
+    { id: 'highlight', label: '荧光', icon: '🖍' },
+    { id: 'underline', label: '下划线', icon: '＿' },
     { id: 'wave', label: '波浪', icon: '〰' },
-    { id: 'dash', label: '虚线', icon: '┄' },
+    { id: 'circle', label: '圆圈', icon: '◯' },
+    { id: 'frame', label: '方框', icon: '▢' },
+    { id: 'strike', label: '删除线', icon: '̶' },
+    { id: 'textcolor', label: '彩字', icon: 'A' },
   ];
   const ANN_COLORS = [
     { id: 'crimson', label: '朱红', value: '#B03A2E' },
@@ -722,7 +725,9 @@
         const seg = t.slice(sp.start, sp.end);
         const inner = this.data.settings.bionic ? bionicHtml(seg) : escHtml(seg);
         const col = annCommentColor(sp.ann);
-        out += `<mark class="mr-mark mr-pen-${sp.ann.pen || 'hl'}" data-ann="${escHtml(sp.ann.id)}" style="--mr-ann:${col}">${inner}</mark>`;
+        const rawPen = sp.ann.pen || 'highlight';
+        const pen = rawPen === 'hl' ? 'highlight' : rawPen === 'under' ? 'underline' : rawPen;
+        out += `<mark class="mr-pen mr-pen-${pen}" data-ann="${escHtml(sp.ann.id)}" style="--mr-ann:${col}">${inner}</mark>`;
         pos = sp.end;
       }
       if (pos < t.length) {
@@ -854,7 +859,7 @@
           if (b.type === 'nar' || b.type === 'narr') {
             prevWasPureDlg = false;
             const p = body.createEl('p', 'mr-story-narr'); p.dataset.para = String(bi);
-            p.innerHTML = cfg.bionic ? bionicHtml(b.text) : escHtml(b.text);
+            p.innerHTML = this.paraHtml(b.text, bi);
           } else {
             const side = b.side || (bi % 2 === 0 ? 'left' : 'right');
             const row = body.createDiv(`mr-dlg-p mr-style-${cfg.bubbleStyle || 'ios'}`);
@@ -868,7 +873,7 @@
               if (b.emotion) spkEl.createSpan({ cls: 'mr-spk-emo', text: `（${b.emotion}）` });
             }
             const bb = msgCol.createSpan('mr-dlg-bubble');
-            bb.innerHTML = cfg.bionic ? bionicHtml(b.text) : escHtml(b.text);
+            bb.innerHTML = this.paraHtml(b.text, bi);
             if (side === 'right') addAvatar();
           }
         });
@@ -975,7 +980,7 @@
         selT = setTimeout(() => this.checkSelection(root, body), 200);
       };
       document.addEventListener('selectionchange', this._selHandler);
-      body.querySelectorAll('mark.mr-mark').forEach(mk => {
+      body.querySelectorAll('mark.mr-pen, mark.mr-mark').forEach(mk => {
         mk.onclick = ev => {
           ev.stopPropagation();
           const ann = (st.annotations || []).find(a => a.id === mk.dataset.ann);
@@ -1103,7 +1108,7 @@
       });
       const cBtn = bar.createEl('button', { cls: 'mr-btn on', text: '💬 批注' });
       cBtn.onclick = () => {
-        const ann = { id: 'a' + Date.now().toString(36), chapterIdx: this.idx, paraIdx, quote: txt, pen: 'under', messages: [], ts: Date.now() };
+        const ann = { id: 'a' + Date.now().toString(36), chapterIdx: this.idx, paraIdx, quote: txt, pen: 'underline', messages: [], ts: Date.now() };
         sel.removeAllRanges(); bar.remove();
         this.openBubbleModal(root, ann, true);
       };
