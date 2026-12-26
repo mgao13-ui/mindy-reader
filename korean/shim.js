@@ -7,6 +7,21 @@
   if (!Element.prototype.empty) {
     Element.prototype.empty = function () { this.innerHTML = ''; return this; };
   }
+  if (!Element.prototype.addClass) {
+    Element.prototype.addClass = function (...cls) { cls.forEach(c => c && String(c).split(/\s+/).filter(Boolean).forEach(x => this.classList.add(x))); return this; };
+  }
+  if (!Element.prototype.removeClass) {
+    Element.prototype.removeClass = function (...cls) { cls.forEach(c => c && String(c).split(/\s+/).filter(Boolean).forEach(x => this.classList.remove(x))); return this; };
+  }
+  if (!Element.prototype.toggleClass) {
+    Element.prototype.toggleClass = function (c, v) { this.classList.toggle(c, !!v); return this; };
+  }
+  if (!Element.prototype.setText) {
+    Element.prototype.setText = function (t) { this.textContent = t; return this; };
+  }
+  if (!Element.prototype.setAttr) {
+    Element.prototype.setAttr = function (k, v) { this.setAttribute(k, v); return this; };
+  }
   if (!Element.prototype.createEl) {
     Element.prototype.createEl = function (tag, opts) {
       const el = document.createElement(tag);
