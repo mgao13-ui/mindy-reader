@@ -1,0 +1,17 @@
+{
+  "name": "读书 · Mindy Reader",
+  "short_name": "读书",
+  "description": "Mindy 私人阅读器（支持 EPUB、剧情白话、手写批注与双向同步）",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FAF8F4",
+  "theme_color": "#FAF8F4",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
