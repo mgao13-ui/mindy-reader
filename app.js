@@ -1031,18 +1031,17 @@
       const endDrag = async ev => {
         if (!dragging) return;
         dragging = false; box.classList.remove('mr-dragging');
-        if (moved) {
+        if (moved || Math.abs(ev.clientX - sx) > 4 || Math.abs(ev.clientY - sy) > 4) {
+          box._dragAt = Date.now();
           const nv = { x: Math.round(ox + ev.clientX - sx), y: Math.round(oy + ev.clientY - sy) };
           if (window.innerWidth >= 1100) a.offset = nv;
           else a.offsetCompact = nv;
           await this.saveAll();
-          box._justDragged = true;
-          setTimeout(() => { box._justDragged = false; }, 120);
         }
       };
       box.addEventListener('pointerup', endDrag);
       box.addEventListener('pointercancel', endDrag);
-      box.onclick = () => { if (!box._justDragged) onClick(); };
+      box.onclick = () => { if (Date.now() - (box._dragAt || 0) >= 450) onClick(); };
 
       const rh = box.createDiv('mr-ann-resize');
       let rsz = false, rsx = 0, rsy = 0, rsw = 195, rss = 1;
@@ -1071,12 +1070,10 @@
       });
       const endRsz = async ev => {
         if (!rsz) return;
-        ev.stopPropagation(); rsz = false; box.classList.remove('mr-dragging');
+        ev.stopPropagation(); rsz = false; box._dragAt = Date.now(); box.classList.remove('mr-dragging');
         const { nw, ns } = calc(ev);
         a.width = nw; a.scale = ns;
         await this.saveAll();
-        box._justDragged = true;
-        setTimeout(() => { box._justDragged = false; }, 120);
       };
       rh.addEventListener('pointerup', endRsz);
       rh.addEventListener('pointercancel', endRsz);
