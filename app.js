@@ -1317,7 +1317,19 @@
         };
       });
 
-      // 3. 仿生阅读
+      // 3. 对话气泡样式与仿生阅读
+      sheet.createDiv({ cls: 'mr-pref-lbl', text: '对话气泡与阅读辅助' });
+      const bubRow = sheet.createDiv('mr-chip-row');
+      [['color', '🖋️ 彩字对话'], ['ios', '💬 iOS 短信'], ['paper', '🖋️ 纸面批注'], ['card', '💬 极简卡片'], ['note', '💬 便利贴'], ['off', '关闭气泡']].forEach(([val, lbl]) => {
+        const curVal = cfg.bubbleEnabled ? (cfg.bubbleStyle || 'ios') : 'off';
+        const b = bubRow.createEl('button', { cls: 'mr-chip' + (curVal === val ? ' on' : ''), text: lbl });
+        b.onclick = () => {
+          if (val === 'off') cfg.bubbleEnabled = false;
+          else { cfg.bubbleEnabled = true; cfg.bubbleStyle = val; }
+          bubRow.querySelectorAll('.mr-chip').forEach(x => x.classList.remove('on'));
+          b.classList.add('on');
+        };
+      });
       const featRow = sheet.createDiv('mr-chip-row');
       featRow.style.marginTop = '10px';
       const bioBtn = featRow.createEl('button', { cls: 'mr-chip' + (cfg.bionic ? ' on' : ''), text: `仿生阅读 ${cfg.bionic ? '开' : '关'}` });
