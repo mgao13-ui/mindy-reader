@@ -913,28 +913,30 @@
           const qPos = (text || '').indexOf(a.quote || '');
           const nearSide = (qPos >= 0 && qPos > (text || '').length / 2) ? 'right' : 'left';
           const edgeCls = isFirst ? ' mr-ann-edge-top' : (isLast ? ' mr-ann-edge-bottom' : '');
-          const box = slot.createDiv(`mr-inline-thread mr-ann-near-${nearSide}${edgeCls}`);
-          if (!isFirst && !isLast && ai > 0) box.style.marginTop = `${ai * 56}px`;
-          box.style.setProperty('--mr-ann', annCommentColor(a));
-          const rot = ((annHash(a) % 13) - 6) / 10;
-          const isPage = cfg.pageMode === 'page';
-          const isWide = window.innerWidth >= 1100;
-          const offObj = isPage ? a.offsetPage : (isWide ? a.offset : a.offsetCompact);
-          const off = (offObj && typeof offObj.x === 'number') ? offObj : { x: 0, y: 0 };
-          if (!isFirst && !isLast) {
-            const mkEl = slot.querySelector(`mark[data-ann="${a.id}"]`);
-            if (mkEl) box.style.top = `${mkEl.offsetTop}px`;
-          }
-          box.style.transform = `translate(${off.x}px, ${off.y}px) rotate(${rot}deg)`;
-          if (a.scale) box.style.fontSize = `${(0.84 * a.scale).toFixed(2)}em`;
-          if (a.width) { box.style.width = `${a.width}px`; box.style.maxWidth = `${a.width}px`; }
-          msgs.forEach(m => {
+          msgs.forEach((m, mi) => {
             const isAi = m.author && m.author !== 'me';
+            const tgt = mi === 0 ? a : m;
+            const side = (mi > 0 && isAi) ? (nearSide === 'left' ? 'right' : 'left') : nearSide;
+            const box = slot.createDiv(`mr-inline-thread mr-ann-near-${side}${edgeCls}`);
+            if (!isFirst && !isLast && (ai > 0 || mi > 0)) box.style.marginTop = `${(ai + mi) * 48}px`;
+            box.style.setProperty('--mr-ann', annCommentColor(a));
+            const rot = ((annHash(a) + mi * 5) % 13 - 6) / 10;
+            const isPage = cfg.pageMode === 'page';
+            const isWide = window.innerWidth >= 1100;
+            const offObj = isPage ? tgt.offsetPage : (isWide ? tgt.offset : tgt.offsetCompact);
+            const off = (offObj && typeof offObj.x === 'number') ? offObj : { x: 0, y: (mi > 0 && !isAi) ? mi * 46 : 0 };
+            if (!isFirst && !isLast) {
+              const mkEl = slot.querySelector(`mark[data-ann="${a.id}"]`);
+              if (mkEl) box.style.top = `${mkEl.offsetTop}px`;
+            }
+            box.style.transform = `translate(${off.x}px, ${off.y}px) rotate(${rot}deg)`;
+            if (tgt.scale) box.style.fontSize = `${(0.84 * tgt.scale).toFixed(2)}em`;
+            if (tgt.width) { box.style.width = `${tgt.width}px`; box.style.maxWidth = `${tgt.width}px`; }
             const w = box.createDiv('mr-msg-wrap ' + (isAi ? 'ai' : 'me'));
             if (isAi) w.createDiv({ cls: 'mr-msg-sender', text: '🤖：' });
             w.createDiv({ cls: 'mr-msg-bubble', text: m.text });
+            this.bindDragAndResize(box, tgt, rot, () => this.openBubbleModal(root, a, false));
           });
-          this.bindDragAndResize(box, a, rot, () => this.openBubbleModal(root, a, false));
         });
       };
 
