@@ -379,6 +379,22 @@
       window.__krView = view;
       window.__krLeaf = { view };
       await view.onOpen();
+      // Background-load extra Korean/Chinese handwriting fonts with IndexedDB cache
+      [
+        ['MDLHandKR', 'fonts/NanumPenScript-Regular.ttf', 'U+1100-11FF, U+3130-318F, U+A960-A97F, U+AC00-D7AF, U+D7B0-D7FF'],
+        ['MDLHandKRHi', 'fonts/HiMelody-Regular.ttf', 'U+1100-11FF, U+3130-318F, U+A960-A97F, U+AC00-D7AF, U+D7B0-D7FF'],
+        ['MDLHandKRGaegu', 'fonts/Gaegu-Bold.ttf', 'U+1100-11FF, U+3130-318F, U+A960-A97F, U+AC00-D7AF, U+D7B0-D7FF'],
+        ['MDLHandCNZiyouBold', 'fonts/爱的自由诗手写体-1.ttf', ''],
+        ['MDLHandCNDanrenBold', 'fonts/淡人的低饱和手写体-1.ttf', ''],
+      ].forEach(([fam, path, range]) => {
+        gh.fetchRaw(path, true).then(async buf => {
+          const opts = { style: 'normal', weight: '400' };
+          if (range) opts.unicodeRange = range;
+          const ff = new FontFace(fam, buf, opts);
+          await ff.load();
+          document.fonts.add(ff);
+        }).catch(() => {});
+      });
     } catch (e) {
       document.getElementById('kr-app').innerHTML = `<div style="padding:20px;color:#b03a2e;">加载失败：${e.message || e}</div>`;
     }
