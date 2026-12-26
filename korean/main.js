@@ -1090,8 +1090,14 @@ class KoreanCenterView extends ItemView {
     const q = this.query.trim().toLowerCase();
     const ymPrefix = `${this.calYear}-${String(this.calMonth + 1).padStart(2, '0')}`;
     const allWeeks = [...new Set(lessons.map(l => l.week))];
+    const nowD = new Date();
+    const tmpD = new Date(Date.UTC(nowD.getFullYear(), nowD.getMonth(), nowD.getDate()));
+    tmpD.setUTCDate(tmpD.getUTCDate() + 4 - (tmpD.getUTCDay() || 7));
+    const curIsoWk = `${tmpD.getUTCFullYear()}-W${String(Math.ceil((((tmpD - new Date(Date.UTC(tmpD.getUTCFullYear(), 0, 1))) / 86400000) + 1) / 7)).padStart(2, '0')}`;
+    const sortedWks = [...allWeeks].sort();
+    const latestPastWk = sortedWks.filter(w => w <= curIsoWk).pop() || sortedWks[sortedWks.length - 1] || '';
     if (!this.homeWeek || !allWeeks.includes(this.homeWeek)) {
-      this.homeWeek = (todayLesson && todayLesson.week) || allWeeks[allWeeks.length - 1] || '';
+      this.homeWeek = (todayLesson && todayLesson.week) || (allWeeks.includes(curIsoWk) ? curIsoWk : latestPastWk);
     }
     const listLessons = q
       ? lessons.filter(l => (l.title + ' ' + l.id + ' ' + (l.vocab || []).join(' ') + ' ' + (l.grammar || []).join(' ')).toLowerCase().includes(q))
@@ -1116,7 +1122,7 @@ class KoreanCenterView extends ItemView {
           pW.disabled = wi <= 0;
           pW.onclick = () => { if (wi > 0) { this.homeWeek = allWeeks[wi - 1]; this.render(); } };
           const tW = $('button', 'mks-btn', '本周');
-          tW.onclick = () => { this.homeWeek = (todayLesson && todayLesson.week) || allWeeks[allWeeks.length - 1]; this.render(); };
+          tW.onclick = () => { this.homeWeek = (todayLesson && todayLesson.week) || (allWeeks.includes(curIsoWk) ? curIsoWk : latestPastWk); this.render(); };
           const nW = $('button', 'mks-btn', '下周 ›');
           nW.disabled = wi >= allWeeks.length - 1;
           nW.onclick = () => { if (wi < allWeeks.length - 1) { this.homeWeek = allWeeks[wi + 1]; this.render(); } };
