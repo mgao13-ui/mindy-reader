@@ -203,6 +203,10 @@
       m.chapterNotes = Object.assign({}, b.chapterNotes || {}, a.chapterNotes || {});
       m.chapterNoteColors = Object.assign({}, b.chapterNoteColors || {}, a.chapterNoteColors || {});
       m.chapterNoteLayout = Object.assign({}, b.chapterNoteLayout || {}, a.chapterNoteLayout || {});
+      const stkMap = new Map();
+      (b.stickers || []).forEach(x => { if (x && x.id) stkMap.set(x.id, x); });
+      (a.stickers || []).forEach(x => { if (x && x.id) stkMap.set(x.id, x); });
+      m.stickers = [...stkMap.values()];
       out.books[bp] = m;
     }
     return out;
@@ -243,6 +247,22 @@
     { id: 'paper-oldbook', label: '古籍纸', file: 'papers/paper-oldbook.jpg', bg: '#EDE3CF' },
     { id: 'paper-xuan', label: '宣纸', file: 'papers/paper-xuan.jpg', bg: '#EFECE3' },
     { id: 'paper-kraft', label: '牛皮纸', file: 'papers/paper-kraft.jpg', bg: '#DFCEB2' },
+  ];
+  const NOTE_STICKERS = [
+    { id: 'arr-curve-br', label: '↘弯', svg: '<svg viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8 Q 34 6, 56 30"/><path d="M46 31 L 57 31 L 55 20"/></svg>' },
+    { id: 'arr-curve-tr', label: '↗弯', svg: '<svg viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 32 Q 34 34, 56 10"/><path d="M46 9 L 57 9 L 55 20"/></svg>' },
+    { id: 'arr-curve-bl', label: '↙弯', svg: '<svg viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M60 8 Q 30 6, 8 30"/><path d="M18 31 L 7 31 L 9 20"/></svg>' },
+    { id: 'arr-dash', label: '┄➝', svg: '<svg viewBox="0 0 64 28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14 Q 30 6, 56 14" stroke-dasharray="4 4"/><path d="M48 8 L 58 14 L 48 20"/></svg>' },
+    { id: 'arr-line', label: '➝', svg: '<svg viewBox="0 0 64 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 L 56 12"/><path d="M47 6 L 58 12 L 47 18"/></svg>' },
+    { id: 'arr-elbow', label: '↳', svg: '<svg viewBox="0 0 56 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6 L 8 26 Q 8 30, 14 30 L 48 30"/><path d="M40 24 L 50 30 L 40 36"/></svg>' },
+    { id: 'stk-star', label: '★', text: '★' },
+    { id: 'stk-heart', label: '♡', text: '♡' },
+    { id: 'stk-excl', label: '❗', text: '❗' },
+    { id: 'stk-ques', label: '❓', text: '❓' },
+    { id: 'stk-pin', label: '📌', text: '📌' },
+    { id: 'stk-flower', label: '🌸', text: '🌸' },
+    { id: 'stk-leaf', label: '🍃', text: '🍃' },
+    { id: 'stk-spark', label: '✨', text: '✨' },
   ];
 
   function todayKey() {
@@ -786,6 +806,10 @@
       annBtn.title = '批注列表';
       annBtn.onclick = () => { this.drawer = this.drawer === 'anns' ? '' : 'anns'; this.render(); };
 
+      const stkBtn = top.createEl('button', { cls: 'mr-btn' + (this.drawer === 'stickers' ? ' on' : ''), text: '➴ 贴纸' });
+      stkBtn.title = '手绘箭头与笔记贴纸';
+      stkBtn.onclick = () => { this.drawer = this.drawer === 'stickers' ? '' : 'stickers'; this.render(); };
+
       const aaBtn = top.createEl('button', { cls: 'mr-btn', text: 'Aa' });
       aaBtn.title = '排版与阅读';
       aaBtn.onclick = () => this.openPrefsModal(root);
@@ -831,6 +855,33 @@
           const txt = (a.messages || []).map(m => m.text).join(' / ');
           if (txt) it.createDiv({ cls: 'mr-ann-n', text: txt });
           it.onclick = () => { this.idx = a.chapterIdx; this.storyMode = (a.mode === 'story'); this.drawer = ''; this.render(); };
+        });
+      } else if (this.drawer === 'stickers') {
+        const dr = root.createDiv('mr-sticker-bar');
+        this.stickerColor = this.stickerColor || '#B03A2E';
+        const cRow = dr.createDiv('mr-stk-colors');
+        ANN_COLORS.slice(0, 7).forEach(c => {
+          const dot = cRow.createEl('button', { cls: 'mr-color-dot' + (this.stickerColor === c.value ? ' on' : '') });
+          dot.style.background = c.value;
+          dot.onclick = () => {
+            this.stickerColor = c.value;
+            cRow.querySelectorAll('.mr-color-dot').forEach(x => x.classList.remove('on'));
+            dot.classList.add('on');
+          };
+        });
+        const sRow = dr.createDiv('mr-stk-items');
+        NOTE_STICKERS.forEach(sk => {
+          const b = sRow.createEl('button', { cls: 'mr-stk-pick' });
+          if (sk.svg) b.innerHTML = sk.svg; else b.textContent = sk.text;
+          b.style.color = this.stickerColor;
+          b.onclick = async () => {
+            const wrapEl = document.querySelector('.mr-body-wrap');
+            const y = Math.round((wrapEl ? wrapEl.scrollTop : 0) + 180);
+            st.stickers = st.stickers || [];
+            st.stickers.push({ id: 's' + Date.now().toString(36), chapterIdx: this.idx, mode: this.storyMode ? 'story' : 'orig', kind: sk.id, color: this.stickerColor, x: 40, y, rot: 0, scale: 1 });
+            await this.saveAll();
+            this.render();
+          };
         });
       }
 
@@ -942,6 +993,44 @@
           renderParaAnns(pWrap, t, pi, curChap.paras.length);
         });
       }
+
+      // Freehand floating arrows & note stickers on page
+      body.style.position = 'relative';
+      (st.stickers || []).filter(s => s.chapterIdx === this.idx && (this.storyMode ? s.mode === 'story' : (!s.mode || s.mode === 'orig'))).forEach(s => {
+        const def = NOTE_STICKERS.find(x => x.id === s.kind);
+        if (!def) return;
+        const el = body.createDiv('mr-page-sticker');
+        el.style.color = s.color || '#B03A2E';
+        el.style.left = `calc(50% + ${s.x || 0}px)`;
+        el.style.top = `${s.y || 120}px`;
+        el.style.transform = `translate(-50%, -50%) rotate(${s.rot || 0}deg) scale(${s.scale || 1})`;
+        const inner = el.createDiv('mr-stk-body');
+        if (def.svg) inner.innerHTML = def.svg; else inner.textContent = def.text;
+        const tools = el.createDiv('mr-stk-tools');
+        tools.createEl('button', { cls: 'mr-stk-act', text: '↻' }).onclick = async ev => { ev.stopPropagation(); s.rot = ((s.rot || 0) + 15) % 360; await this.saveAll(); this.render(); };
+        tools.createEl('button', { cls: 'mr-stk-act', text: '＋' }).onclick = async ev => { ev.stopPropagation(); s.scale = Math.min(2.6, Math.round(((s.scale || 1) + 0.18) * 100) / 100); await this.saveAll(); this.render(); };
+        tools.createEl('button', { cls: 'mr-stk-act', text: '－' }).onclick = async ev => { ev.stopPropagation(); s.scale = Math.max(0.5, Math.round(((s.scale || 1) - 0.18) * 100) / 100); await this.saveAll(); this.render(); };
+        tools.createEl('button', { cls: 'mr-stk-act', text: '✕' }).onclick = async ev => { ev.stopPropagation(); st.stickers = (st.stickers || []).filter(k => k.id !== s.id); await this.saveAll(); this.render(); };
+        let dg = false, mv = false, sx = 0, sy = 0, ox = s.x || 0, oy = s.y || 120;
+        el.addEventListener('pointerdown', ev => {
+          if (ev.target.closest('.mr-stk-tools')) return;
+          dg = true; mv = false; sx = ev.clientX; sy = ev.clientY; ox = s.x || 0; oy = s.y || 120;
+          try { el.setPointerCapture(ev.pointerId); } catch (e) {}
+        });
+        el.addEventListener('pointermove', ev => {
+          if (!dg) return;
+          const dx = ev.clientX - sx, dy = ev.clientY - sy;
+          if (!mv && (Math.abs(dx) > 3 || Math.abs(dy) > 3)) mv = true;
+          if (mv) { el.style.left = `calc(50% + ${ox + dx}px)`; el.style.top = `${oy + dy}px`; }
+        });
+        const endS = async ev => {
+          if (!dg) return; dg = false;
+          if (mv) { s.x = Math.round(ox + ev.clientX - sx); s.y = Math.round(oy + ev.clientY - sy); await this.saveAll(); }
+          else { el.classList.toggle('is-sel'); }
+        };
+        el.addEventListener('pointerup', endS);
+        el.addEventListener('pointercancel', endS);
+      });
 
       // Chapter sticky notes
       const rawNote = String((st.chapterNotes || {})[this.idx] || '');

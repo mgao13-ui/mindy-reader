@@ -1200,3 +1200,37 @@ html, body, #app {
   .mr-ov, .mr-sheet-ov { align-items: stretch; justify-content: flex-end; padding: 12px; }
   .mr-modal, .mr-sheet { width: min(400px, 46vw); max-width: 420px; max-height: 100%; height: 100%; border-radius: 20px; }
 }
+
+/* 手绘箭头与笔记贴纸 */
+.mr-sticker-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  padding: 8px 14px; border-bottom: 1px solid var(--background-modifier-border);
+  background: color-mix(in srgb, var(--background-secondary) 90%, transparent);
+  flex-shrink: 0; z-index: 40;
+}
+.mr-stk-colors, .mr-stk-items { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.mr-stk-pick {
+  min-width: 34px; height: 30px; padding: 2px 6px; border-radius: 8px;
+  border: 1px solid var(--background-modifier-border) !important;
+  background: var(--background-primary) !important; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 16px;
+}
+.mr-stk-pick svg { width: 32px; height: 22px; display: block; }
+.mr-page-sticker {
+  position: absolute; z-index: 15; cursor: grab; user-select: none; touch-action: none;
+  padding: 4px; border-radius: 8px;
+}
+.mr-page-sticker .mr-stk-body { font-size: 24px; line-height: 1; }
+.mr-page-sticker .mr-stk-body svg { width: 68px; height: 42px; display: block; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.08)); }
+.mr-stk-tools {
+  display: none; position: absolute; top: -28px; left: 50%; transform: translateX(-50%);
+  background: var(--background-primary); border: 1px solid var(--background-modifier-border);
+  border-radius: 999px; padding: 2px 6px; gap: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.16);
+  white-space: nowrap;
+}
+.mr-page-sticker:hover .mr-stk-tools,
+.mr-page-sticker.is-sel .mr-stk-tools { display: flex; }
+.mr-stk-act {
+  border: none !important; background: transparent !important; color: var(--text-normal);
+  font-size: 12px; padding: 2px 5px; cursor: pointer;
+}
