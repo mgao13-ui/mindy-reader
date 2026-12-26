@@ -75,6 +75,8 @@
     clearToken() { localStorage.removeItem('mr_gh_token'); },
     geminiKey() { return localStorage.getItem('mr_gemini_key') || ''; },
     setGeminiKey(k) { localStorage.setItem('mr_gemini_key', (k || '').trim()); },
+    aiPersona() { return localStorage.getItem('mr_ai_persona') || ''; },
+    setAiPersona(p) { localStorage.setItem('mr_ai_persona', (p || '').trim()); },
     async api(path, opts = {}) {
       const tok = this.token();
       const headers = Object.assign({
@@ -1150,7 +1152,8 @@
           const ch = this.activeBook.chapters[this.idx] || {};
           const para = (ch.paras && ch.paras[ann.paraIdx]) || '';
           const hist = ann.messages.map(m => `${m.author === 'me' ? 'Mindy' : '🤖'}: ${m.text}`).join('\n');
-          const prompt = `你是 Mindy 的读书搭子。语气自然真诚、有共情、直接聊书和她的感受，不说教不鸡汤，回复控制在 1-3 句话。\n\n书名：《${this.activeBook.title}》\n章节：${ch.title || ''}\n划线句子：「${ann.quote}」\n所在段落：${para.slice(0, 300)}\n对话记录：\n${hist}\n\n请直接给出下一句回复（不要加前缀）：`;
+          const persona = gh.aiPersona() || '你是 Mindy 的读书搭子。语气自然真诚、有共情、直接聊书和她的感受，不说教不鸡汤。';
+          const prompt = `${persona} 回复控制在 1-4 句话。\n\n书名：《${this.activeBook.title}》\n章节：${ch.title || ''}\n划线句子：「${ann.quote}」\n所在段落：${para.slice(0, 300)}\n对话记录：\n${hist}\n\n请直接给出下一句回复（不要加前缀）：`;
           const reply = await this.askGemini(prompt);
           ann.messages.push({ author: '🤖', text: reply, ts: Date.now() });
           await this.saveAll(); renderMsgs(); this.render();
@@ -1207,7 +1210,8 @@
         try {
           const ch = this.activeBook.chapters[this.idx] || {};
           const excerpt = (ch.paras || []).slice(0, 6).join('\n').slice(0, 500);
-          const prompt = `你是 Mindy 的读书搭子。语气自然真诚、有共情、直接聊内容和她的感想，不说教不鸡汤，回复控制在 2-4 句话。\n\n书名：《${this.activeBook.title}》\n第 ${this.idx + 1} 章：${ch.title || ''}\n章节片段：${excerpt}\nMindy 的章末感想：${val}\n\n请直接给出回复（不要加任何前缀）：`;
+          const persona = gh.aiPersona() || '你是 Mindy 的读书搭子。语气自然真诚、有共情、直接聊内容和她的感想，不说教不鸡汤。';
+          const prompt = `${persona} 回复控制在 2-4 句话。\n\n书名：《${this.activeBook.title}》\n第 ${this.idx + 1} 章：${ch.title || ''}\n章节片段：${excerpt}\nMindy 的章末感想：${val}\n\n请直接给出回复（不要加任何前缀）：`;
           const reply = await this.askGemini(prompt);
           st.chapterNotes[this.idx] = `${val}\n\n🤖：${reply}`;
           st.chapterNoteColors[this.idx] = chosenCol;
@@ -1464,12 +1468,33 @@
       sheet.createDiv({ cls: 'mr-pref-lbl', text: 'Gemini API Key（仅存本机浏览器，用于“🤖 回复”当场批复）' });
       const gInp = sheet.createEl('input', { cls: 'mr-login-inp', attr: { type: 'password', placeholder: '粘贴 Gemini API Key…', value: gh.geminiKey() } });
 
+      sheet.createDiv({ cls: 'mr-pref-lbl', text: '🤖 回复人设 Prompt（可一键选，也可自定义）' });
+      const pChips = sheet.createDiv('mr-chip-row');
+      pChips.style.marginBottom = '8px';
+      const pTa = sheet.createEl('textarea', { cls: 'mr-ta', attr: { rows: '3', placeholder: '留空为默认读书搭子，也可写：请用红学家的语气帮我拆解人物关系与典故…' } });
+      pTa.value = gh.aiPersona();
+      [
+        { label: '默认搭子', val: '' },
+        { label: '红学家说书', val: '请用红学家的语气和眼光来回复：点明人物关系、前呼后应的伏笔与典故，但语言要通俗生动不掉书袋。' },
+        { label: '林黛玉视角', val: '请用《红楼梦》里林黛玉第一人称的口吻来回复，细腻敏感、略带诗意与孤傲，讲讲你自己对这件事和身边人的心境。' },
+        { label: '王熙凤视角', val: '请用《红楼梦》里王熙凤第一人称的口吻来回复，爽利泼辣、精明通透，一眼看穿人情世故。' },
+        { label: '主角自述生平', val: '请直接化身当前段落提到的核心角色，用第一人称跟我讲你自己的身世、苦衷和这一刻的真实想法。' },
+      ].forEach(pr => {
+        const b = pChips.createEl('button', { cls: 'mr-chip' + (pTa.value === pr.val ? ' on' : ''), text: pr.label });
+        b.onclick = () => {
+          pTa.value = pr.val;
+          pChips.querySelectorAll('.mr-chip').forEach(x => x.classList.remove('on'));
+          b.classList.add('on');
+        };
+      });
+
       sheet.createDiv({ cls: 'mr-pref-lbl', text: 'GitHub Token（用于读写私有书库，留空则保持当前）' });
       const tInp = sheet.createEl('input', { cls: 'mr-login-inp', attr: { type: 'password', placeholder: '如需更换 GitHub Token 可粘贴到这里…' } });
 
       const saveBtn = sheet.createEl('button', { cls: 'mr-sheet-done', text: '保存' });
       saveBtn.onclick = () => {
         gh.setGeminiKey(gInp.value);
+        gh.setAiPersona(pTa.value);
         if (tInp.value.trim()) gh.setToken(tInp.value);
         ov.remove();
         Notice('已保存 ✓');
