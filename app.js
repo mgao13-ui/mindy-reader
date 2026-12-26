@@ -1208,6 +1208,10 @@
         }
       };
       if (!isNew) {
+        if ((a => (a.offset && (a.offset.x || a.offset.y)) || (a.offsetCompact && (a.offsetCompact.x || a.offsetCompact.y)))(ann)) {
+          const rstBtn = acts.createEl('button', { cls: 'mr-btn', text: '↺ 归位' });
+          rstBtn.onclick = async () => { delete ann.offset; delete ann.offsetCompact; await this.saveAll(); ov.remove(); this.render(); };
+        }
         const delBtn = acts.createEl('button', { cls: 'mr-btn', text: '🗑 删除整条' });
         delBtn.onclick = async () => { st.annotations = st.annotations.filter(x => x.id !== ann.id); await this.saveAll(); ov.remove(); this.render(); };
       }
