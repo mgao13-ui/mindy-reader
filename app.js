@@ -138,6 +138,26 @@
       }
       const j = await res.json();
       return j.content?.sha || null;
+    },
+    async uploadBinary(repoPath, buf, msg) {
+      const enc = repoPath.split('/').map(encodeURIComponent).join('/');
+      let sha = null;
+      const chk = await this.api(`contents/${enc}`);
+      if (chk.ok) { const cj = await chk.json(); sha = cj.sha || null; }
+      const bytes = new Uint8Array(buf);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 8192) {
+        bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+      }
+      const body = { message: msg || `upload ${repoPath}`, content: btoa(bin) };
+      if (sha) body.sha = sha;
+      const res = await this.api(`contents/${enc}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) throw new Error(`上传失败 (${res.status})`);
+      await idb.set(repoPath, buf);
     }
   };
 
@@ -408,6 +428,7 @@
       this.remoteSha = null;
       this.bookEntries = []; // [{ name, repoPath, vaultPath, storyPath }]
       this.paperUrls = {};
+      this.coverCache = new Map();
       this.activeBook = null; // { vaultPath, repoPath, title, chapters, storyByTitle }
       this.idx = 0;
       this.storyMode = false;
@@ -1255,6 +1276,27 @@
       }
     }
 
+    async extractCover(entry) {
+      if (!entry || !/\.epub$/i.test(entry.name || entry.repoPath || '')) return '';
+      if (this.coverCache.has(entry.repoPath)) return this.coverCache.get(entry.repoPath);
+      try {
+        const buf = await gh.fetchRaw(entry.repoPath, true);
+        const files = await unzipEpub(buf);
+        const names = [...files.keys()];
+        const coverName = names.find(n => /(^|\/)cover[^/]*\.(jpe?g|png|webp)$/i.test(n))
+          || names.find(n => /\.(jpe?g|png|webp)$/i.test(n) && !/icon|logo/i.test(n));
+        if (!coverName) { this.coverCache.set(entry.repoPath, ''); return ''; }
+        const u8 = files.get(coverName);
+        const mime = /\.png$/i.test(coverName) ? 'image/png' : /\.webp$/i.test(coverName) ? 'image/webp' : 'image/jpeg';
+        const url = URL.createObjectURL(new Blob([u8], { type: mime }));
+        this.coverCache.set(entry.repoPath, url);
+        return url;
+      } catch (e) {
+        this.coverCache.set(entry.repoPath, '');
+        return '';
+      }
+    }
+
     openBookSheet(root, entry) {
       const st = this.bookState(entry.vaultPath);
       const curC = (st.chapterIdx || 0) + 1, totC = st.totalChapters || 0;
@@ -1265,6 +1307,12 @@
       const cov = top.createDiv('mr-bs-cov');
       cov.style.background = this.spineColor(entry.title);
       cov.createDiv({ cls: 'mr-bs-cov-t', text: entry.title.slice(0, 8) });
+      this.extractCover(entry).then(url => {
+        if (!url || !cov.isConnected) return;
+        cov.empty(); cov.style.padding = '0';
+        const img = cov.createEl('img', { attr: { src: url, alt: entry.title } });
+        img.className = 'mr-book-cover-img';
+      });
       const info = top.createDiv('mr-bs-info');
       const row1 = info.createDiv('mr-bs-row1');
       row1.createDiv({ cls: 'mr-bs-title', text: entry.title });
@@ -1284,6 +1332,36 @@
       ov.onclick = e => { if (e.target === ov) ov.remove(); };
     }
 
+    importBooks() {
+      const inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = '.epub,.txt';
+      inp.multiple = true;
+      inp.onchange = async () => {
+        const files = [...(inp.files || [])];
+        if (!files.length) return;
+        let ok = 0;
+        for (const f of files) {
+          try {
+            Notice(`正在导入《${f.name}》…`);
+            const buf = await f.arrayBuffer();
+            const repoPath = `books/${f.name}`;
+            await gh.uploadBinary(repoPath, buf, `import ${f.name} from PWA`);
+            const title = f.name.replace(/\.(epub|txt)$/i, '');
+            const vaultPath = `04-兴趣/图书/${f.name}`;
+            if (!this.bookEntries.some(e => e.repoPath === repoPath)) {
+              this.bookEntries.push({ name: f.name, title, repoPath, vaultPath, storyPath: null });
+            }
+            ok++;
+          } catch (e) {
+            Notice(`导入 ${f.name} 失败：${e.message}`);
+          }
+        }
+        if (ok) { Notice(`已导入 ${ok} 本书 ✓`); this.render(); }
+      };
+      inp.click();
+    }
+
     spineColor(title) {
       const palette = ['#C4D1C6', '#C98F62', '#B7C4D4', '#D4B8AE', '#C5BEA8', '#B8B0C8'];
       let h = 0;
@@ -1296,6 +1374,9 @@
       const head = wrap.createDiv('mr-shelf-head');
       head.createEl('h1', { cls: 'mr-shelf-h1', text: '我的书库' });
       const headActs = head.createDiv('mr-shelf-head-acts');
+      const impBtn = headActs.createEl('button', { cls: 'mr-icon-btn', text: '+' });
+      impBtn.title = '导入 EPUB / TXT 书籍';
+      impBtn.onclick = () => this.importBooks();
       const syncBtn = headActs.createEl('button', { cls: 'mr-icon-btn', text: '🔄' });
       syncBtn.title = '与 Obsidian 双向同步';
       syncBtn.onclick = () => this.manualSync();
@@ -1313,6 +1394,12 @@
         const cov = hero.createDiv('mr-hero-cov');
         cov.style.background = this.spineColor(heroEntry.title);
         cov.createDiv({ cls: 'mr-hero-cov-t', text: heroEntry.title.slice(0, 10) });
+        this.extractCover(heroEntry).then(url => {
+          if (!url || !cov.isConnected) return;
+          cov.empty(); cov.style.padding = '0';
+          const img = cov.createEl('img', { attr: { src: url, alt: heroEntry.title } });
+          img.className = 'mr-book-cover-img';
+        });
         const hInfo = hero.createDiv('mr-hero-info');
         hInfo.createDiv({ cls: 'mr-hero-title', text: heroEntry.title });
         let todaySec = 0, totalSec = 0;
