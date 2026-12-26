@@ -1,0 +1,1090 @@
+/* mindy-duolingo: 基于 Obsidian 默认主题变量，极简无框留白排版 */
+.mdl-root {
+  font-family: MindyKoreanFont, var(--font-text), -apple-system, "PingFang SC", sans-serif;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  height: 100%;
+  overflow-y: auto;
+  padding: 20px clamp(16px, 4vw, 48px) 80px;
+  box-sizing: border-box;
+  line-height: 1.65;
+}
+.mdl-wrap { max-width: 820px; margin: 0 auto; }
+.mdl-topbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding-bottom: 12px; border-bottom: 1px solid var(--background-modifier-border); margin-bottom: 16px;
+}
+.mdl-qdict {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 8px 12px; margin-bottom: 14px; border-radius: var(--radius-m, 8px);
+  background: var(--background-secondary); border: 1px solid var(--background-modifier-border);
+}
+.mdl-qdict .mdl-input { flex: 1; min-width: 180px; }
+.mdl-tab {
+  background: transparent !important; border: none !important; box-shadow: none !important;
+  color: var(--text-muted); padding: 4px 12px; border-radius: 999px; cursor: pointer; font-size: 13.5px;
+}
+.mdl-tab:hover { color: var(--text-normal); background: var(--background-secondary) !important; }
+.mdl-tab.on { background: color-mix(in srgb, var(--interactive-accent) 14%, transparent) !important; color: var(--interactive-accent); font-weight: 600; }
+.mdl-spacer { margin-left: auto; }
+.mdl-btn {
+  background: transparent !important; border: none !important; box-shadow: none !important;
+  color: var(--text-muted); padding: 3px 8px; border-radius: 6px; cursor: pointer; font-size: 12.5px;
+}
+.mdl-btn:hover { color: var(--text-normal); background: var(--background-secondary) !important; }
+.mdl-btn.on { color: var(--interactive-accent); font-weight: 600; }
+.mdl-input, .mdl-search {
+  width: 100%; background: transparent; border: none; border-bottom: 1px solid var(--background-modifier-border);
+  border-radius: 0; padding: 7px 2px; color: var(--text-normal); font: inherit; font-size: 14px; box-shadow: none !important;
+}
+.mdl-input:focus, .mdl-search:focus { border-bottom-color: var(--interactive-accent); outline: none; }
+.mdl-addbar { display: flex; gap: 10px; align-items: center; margin-bottom: 18px; }
+.mdl-row {
+  display: flex; align-items: flex-start; gap: 10px; padding: 9px 2px;
+  border-bottom: 1px solid color-mix(in srgb, var(--background-modifier-border) 55%, transparent);
+}
+.mdl-row:last-child { border-bottom: none; }
+.mdl-main { flex: 1; min-width: 0; }
+.mdl-kr { font-size: 14.5px; font-weight: 550; }
+.mdl-zh { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+.mdl-meta { font-size: 11.5px; color: var(--text-faint); margin-top: 2px; }
+.mdl-sec {
+  margin: 18px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--background-modifier-border);
+  font-size: 13px; font-weight: 600; color: var(--text-muted); display: flex; align-items: center; gap: 8px;
+}
+.mdl-subtabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; align-items: center; }
+.mdl-select {
+  background: var(--background-secondary); border: none; border-radius: 6px; padding: 4px 8px;
+  color: var(--text-normal); font-size: 12.5px;
+}
+.mdl-star { color: #f5b55c; font-weight: 700; margin-right: 4px; }
+.mdl-details summary { cursor: pointer; color: var(--text-muted); font-size: 13px; padding: 6px 0; }
+.mdl-unit-det { border-bottom: 1px solid color-mix(in srgb, var(--background-modifier-border) 50%, transparent); padding: 2px 0; }
+.mdl-unit-det summary { color: var(--text-normal); font-size: 13.5px; padding: 8px 2px; }
+.mdl-md-unit { padding: 4px 2px 14px; }
+.mdl-md-unit table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 13.5px; }
+.mdl-md-unit th, .mdl-md-unit td { border-bottom: 1px solid color-mix(in srgb, var(--background-modifier-border) 60%, transparent); padding: 6px 8px; text-align: left; }
+.mdl-md-unit th { color: var(--text-muted); font-weight: 600; font-size: 12.5px; }
+.mdl-ko-cell { cursor: pointer; font-weight: 550; }
+.mdl-ko-cell:hover { color: var(--interactive-accent); }
+.mdl-hl-saved {
+  font-weight: 650;
+  background: color-mix(in srgb, var(--interactive-accent) 16%, transparent);
+  border-radius: 3px;
+  padding: 0 2px;
+  cursor: pointer;
+}
+.mdl-hl-star {
+  font-weight: 700;
+  text-decoration: underline wavy #e89bae 1.6px;
+  text-underline-offset: 4px;
+  background: color-mix(in srgb, #e89bae 16%, transparent);
+  border-radius: 3px;
+  padding: 0 2px;
+  cursor: pointer;
+}
+.mdl-sent-tag {
+  display: inline-block; font-size: 11px; padding: 0 5px; margin-right: 6px;
+  border-radius: 4px; background: color-mix(in srgb, var(--interactive-accent) 18%, transparent);
+  color: var(--interactive-accent); font-weight: 600;
+}
+.mdl-bd-box { padding: 8px 10px 10px; margin-bottom: 6px; border-radius: 8px; background: var(--background-secondary); }
+.mdl-bd-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.mdl-bd-cell {
+  padding: 5px 9px; border-radius: 6px; background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border); cursor: pointer; font-size: 12px;
+}
+.mdl-bd-cell:hover { border-color: var(--interactive-accent); }
+.mdl-bd-tok { font-weight: 650; font-size: 13px; }
+.mdl-bd-split { color: var(--interactive-accent); font-size: 11.5px; margin-top: 2px; }
+.mdl-bd-desc { color: var(--text-muted); font-size: 11px; }
+
+/* mindy-korean-study: 基于 Obsidian 默认主题变量，极简无框留白排版 */
+.mks-root {
+  font-family: MindyKoreanFont, var(--font-text), -apple-system, "PingFang SC", sans-serif;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  height: 100%;
+  overflow-y: auto;
+  padding: 20px clamp(16px, 4vw, 48px) 80px;
+  box-sizing: border-box;
+  line-height: 1.65;
+}
+.mks-wrap {
+  max-width: 780px;
+  margin: 0 auto;
+}
+.mks-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  margin-bottom: 18px;
+}
+.mks-daytab {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--text-muted);
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.mks-daytab:hover {
+  color: var(--text-normal);
+  background: var(--background-secondary) !important;
+}
+.mks-daytab.on {
+  background: color-mix(in srgb, var(--interactive-accent) 14%, transparent) !important;
+  color: var(--interactive-accent);
+  font-weight: 600;
+}
+.mks-spacer { margin-left: auto; }
+.mks-btn {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--text-muted);
+  padding: 3px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12.5px;
+}
+.mks-btn:hover {
+  color: var(--text-normal);
+  background: var(--background-secondary) !important;
+}
+.mks-btn.on {
+  color: var(--interactive-accent);
+  font-weight: 600;
+}
+.mks-h1 {
+  font-size: 18px;
+  font-weight: 650;
+  margin: 0 0 4px;
+}
+.mks-sub {
+  color: var(--text-muted);
+  font-size: 12.5px;
+  margin-bottom: 18px;
+}
+.mks-sec {
+  margin: 22px 0 10px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.mks-sec-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.mks-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 2px;
+  border-bottom: 1px solid color-mix(in srgb, var(--background-modifier-border) 55%, transparent);
+}
+.mks-row:last-child { border-bottom: none; }
+.mks-check {
+  width: 17px;
+  height: 17px;
+  margin-top: 3px;
+  flex: 0 0 17px;
+  border-radius: 4px;
+  border: 1.5px solid var(--text-faint);
+  background: transparent;
+  cursor: pointer;
+  font-size: 11px;
+  line-height: 1;
+  padding: 0;
+  color: var(--background-primary);
+}
+.mks-check.done {
+  background: var(--interactive-accent);
+  border-color: var(--interactive-accent);
+}
+.mks-vocab-main {
+  flex: 1;
+  min-width: 0;
+}
+.mks-vocab-title {
+  font-size: 14.5px;
+  cursor: pointer;
+}
+.mks-vocab-title.done {
+  opacity: .5;
+  text-decoration: line-through;
+}
+.mks-line-input {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--background-modifier-border);
+  border-radius: 0;
+  padding: 4px 2px;
+  color: var(--text-normal);
+  font: inherit;
+  font-size: 13.5px;
+  box-shadow: none !important;
+  margin-top: 4px;
+}
+.mks-line-input:focus {
+  border-bottom-color: var(--interactive-accent);
+  outline: none;
+}
+.mks-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 4px;
+}
+.mks-chip {
+  background: var(--tag-background, var(--background-secondary));
+  border: 1px solid var(--background-modifier-border);
+  color: var(--tag-color, var(--text-normal));
+  padding: 3px 9px;
+  border-radius: var(--tag-radius, var(--radius-s, 6px));
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.mks-chip:hover {
+  border-color: var(--interactive-accent);
+  color: var(--interactive-accent);
+}
+.mks-sent {
+  padding: 10px 2px;
+  border-bottom: 1px solid color-mix(in srgb, var(--background-modifier-border) 55%, transparent);
+}
+.mks-sent:last-child { border-bottom: none; }
+.mks-sent-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.mks-sent-num {
+  color: var(--text-faint);
+  font-size: 12px;
+  min-width: 18px;
+}
+.mks-sent-orig {
+  font-size: 15px;
+  margin: 4px 0 6px;
+  line-height: 1.75;
+}
+.mks-word {
+  cursor: pointer;
+  border-radius: 3px;
+  padding: 0 1px;
+}
+.mks-word:hover {
+  background: color-mix(in srgb, var(--interactive-accent) 16%, transparent);
+}
+.mks-gram {
+  text-decoration: underline wavy var(--interactive-accent) 1.5px;
+  text-underline-offset: 4px;
+}
+.mks-hint {
+  color: var(--text-muted);
+  font-size: 13.5px;
+  margin: 3px 0 6px;
+}
+.mks-zh {
+  color: var(--text-muted);
+  font-size: 12.5px;
+  margin-top: 4px;
+}
+.mks-dict-drawer {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  margin-top: 18px;
+  padding: 12px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+  background: var(--background-secondary);
+  border-top: 2px solid var(--interactive-accent);
+  border-radius: 8px;
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.14);
+}
+.mks-dict-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.mks-dict-word {
+  font-size: 15.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+@media (max-width: 720px) {
+  .mks-dict-drawer {
+    bottom: 64px;
+  }
+}
+.mks-ta {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--background-modifier-border);
+  border-radius: 0;
+  padding: 6px 2px;
+  color: var(--text-normal);
+  font: inherit;
+  font-size: 13.5px;
+  resize: vertical;
+  box-shadow: none !important;
+}
+.mks-ta:focus {
+  border-bottom-color: var(--interactive-accent);
+  outline: none;
+}
+.mks-details summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 13px;
+  padding: 4px 0;
+}
+.mks-home-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 4px;
+  border-bottom: 1px solid color-mix(in srgb, var(--background-modifier-border) 55%, transparent);
+  cursor: pointer;
+}
+.mks-home-row:hover {
+  color: var(--interactive-accent);
+}
+.mks-home-date {
+  color: var(--text-muted);
+  font-size: 12.5px;
+  min-width: 92px;
+}
+.mks-home-title {
+  flex: 1;
+  font-size: 14px;
+}
+.mks-home-meta {
+  color: var(--text-faint);
+  font-size: 12px;
+}
+.mks-search {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--background-modifier-border);
+  border-radius: 0;
+  padding: 6px 2px;
+  color: var(--text-normal);
+  font: inherit;
+  font-size: 13.5px;
+  margin-bottom: 14px;
+  box-shadow: none !important;
+}
+.mks-search:focus {
+  border-bottom-color: var(--interactive-accent);
+  outline: none;
+}
+.mks-chip.star {
+  background: color-mix(in srgb, var(--interactive-accent) 14%, var(--background-secondary));
+  border-color: color-mix(in srgb, var(--interactive-accent) 35%, var(--background-modifier-border));
+  color: var(--text-normal);
+  font-weight: 600;
+}
+.mks-chip.known {
+  opacity: .42;
+  text-decoration: line-through;
+}
+.mks-selbar {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  margin: 4px 0;
+  padding: 3px 8px;
+  background: var(--background-secondary);
+  border-radius: 999px;
+  font-size: 12px;
+}
+.mks-note-line {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-left: 2px solid var(--interactive-accent);
+  border-radius: 0;
+  padding: 3px 8px;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12.5px;
+  margin-top: 4px;
+  box-shadow: none !important;
+}
+.mks-note-line:focus {
+  color: var(--text-normal);
+  outline: none;
+}
+.mks-player {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 2px;
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.mks-range {
+  flex: 1;
+  accent-color: var(--interactive-accent);
+  cursor: pointer;
+  height: 4px;
+}
+.mks-chunks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 6px;
+}
+.mks-chunk {
+  background: var(--background-secondary) !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--text-normal);
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.mks-chunk:hover {
+  color: var(--interactive-accent);
+}
+.mks-diff {
+  margin-top: 5px;
+  font-size: 13.5px;
+  line-height: 1.75;
+}
+.mks-diff-wrong {
+  border: 1.5px solid #ff5a5f;
+  color: #ff5a5f;
+  border-radius: 999px;
+  padding: 0 6px;
+  margin-right: 3px;
+}
+.mks-diff-right {
+  color: #34c759;
+  font-weight: 600;
+  margin-right: 6px;
+}
+.mks-diff-ok {
+  color: #34c759;
+  font-size: 12.5px;
+}
+.mks-cal { margin: 4px 0 18px; }
+.mks-cal-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.mks-cal-title { font-size: 14px; font-weight: 600; min-width: 96px; text-align: center; }
+.mks-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; max-width: 340px; }
+.mks-cal-wd { text-align: center; font-size: 11.5px; color: var(--text-faint); padding: 2px 0 4px; }
+.mks-cal-empty { height: 34px; }
+.mks-cal-day {
+  height: 34px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: transparent !important; border: none !important; box-shadow: none !important; border-radius: 999px;
+  padding: 0; font-size: 12.5px; cursor: default; color: var(--text-faint);
+}
+.mks-cal-day.has { color: var(--text-normal); cursor: pointer; font-weight: 550; }
+.mks-cal-day.has:hover { background: var(--background-secondary) !important; color: var(--interactive-accent); }
+.mks-cal-day.today .mks-cal-num {
+  background: var(--interactive-accent); color: var(--text-on-accent, #fff);
+  width: 22px; height: 22px; line-height: 22px; border-radius: 999px; text-align: center; font-weight: 650;
+}
+.mks-cal-dot { width: 4px; height: 4px; border-radius: 999px; background: var(--text-faint); }
+.mks-cal-dot.wip { background: var(--interactive-accent); }
+.mks-cal-dot.done { background: #34c759; }
+.mks-home-split { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; margin-top: 6px; }
+.mks-home-left { flex: 0 0 300px; }
+.mks-home-right { flex: 1; min-width: 280px; }
+.mks-fullread-box {
+  background: var(--background-secondary);
+  border-radius: 10px;
+  padding: 16px 18px;
+  line-height: 2;
+  font-size: 16px;
+  margin-bottom: 12px;
+}
+.mks-fullread-sent {
+  cursor: pointer;
+  border-radius: 6px;
+  padding: 2px 4px;
+  transition: background 0.15s, color 0.15s;
+}
+.mks-fullread-sent:hover {
+  background: color-mix(in srgb, var(--interactive-accent) 14%, transparent);
+}
+.mks-fullread-sent.playing {
+  background: color-mix(in srgb, var(--interactive-accent) 24%, transparent);
+  color: var(--interactive-accent);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   手写体系定版（2026-12-25 Mindy 定，落插件本体，不依赖主题片段）
+   框架固定书面印刷体；只有她输入/批注/批改处手写。
+   韩语手写 Nanum Pen、中文手写爱的自由诗·粗（Obsidian 只留默认款，其余在 Space 选）。
+   批改：蓝笔手写、错词红笔不规则圈、改对蓝笔小字上标；
+   重要词：红色/下划线/荧光高光多色。
+   ========================================================================== */
+@font-face {
+  font-family: "Nanum Pen";
+  src: local("Nanum Pen Script"), local("NanumPenScript"), url("app://local/Users/mindy/Obsidian%20Vault/Fonts/NanumPenScript-Regular.ttf");
+  unicode-range: U+1100-11FF, U+3130-318F, U+A960-A97F, U+AC00-D7AF, U+D7B0-D7FF;
+  font-display: swap;
+}
+
+.mdl-root, .mks-root {
+  /* 切韩语手写：把 "Hi Melody" 或 "Gaegu" 挪到最前即可，MindyKoreanFont 永远兜底 */
+  --mdl-hand-kr: "MDLHandKR", "MDLHandKRHi", "MDLHandKRGaegu", "Nanum Pen", "MindyKoreanFont";
+  /* 切中文手写：把 "爱的自由诗" 或 "淡人的低饱和" 挪到最前即可 */
+  --mdl-hand-cn: "MDLHandCN", "MDLHandCNZiyou", "MDLHandCNDanren", "我们未完待续", "爱的自由诗", "淡人的低饱和";
+  --mdl-hand: var(--mdl-hand-kr), var(--mdl-hand-cn), var(--font-text);
+  --mdl-print: "MindyKoreanFont", "Songti SC", "STSong", "Noto Serif SC", "GenWanMin2 TC", serif; /* 正常文字宋体，京華只给读书正文 */
+  --mdl-ink-blue: #25589D;
+  --mdl-ink-red: #B83227;
+  --mdl-hl-yellow: rgba(255, 224, 130, 0.55);
+  --mdl-hl-green: rgba(168, 230, 170, 0.55);
+  --mdl-hl-pink: rgba(255, 183, 197, 0.55);
+  --mdl-hl-blue: rgba(173, 216, 255, 0.5);
+  font-family: var(--mdl-print);
+}
+.theme-dark .mdl-root, .theme-dark .mks-root {
+  --mdl-ink-blue: #7EB0F2;
+  --mdl-ink-red: #FF8A7A;
+  --mdl-hl-yellow: rgba(255, 214, 90, 0.32);
+  --mdl-hl-green: rgba(120, 220, 140, 0.3);
+  --mdl-hl-pink: rgba(255, 150, 175, 0.32);
+  --mdl-hl-blue: rgba(120, 180, 255, 0.3);
+}
+
+/* 框架：标题/Tab/按钮/小节/日历/总库骨架 = 书面印刷体 */
+.mdl-topbar, .mdl-tab, .mdl-btn, .mdl-sec, .mdl-details summary, .mdl-unit-det summary,
+.mdl-md-unit, .mdl-meta, .mdl-select, .mdl-sent-tag,
+.mks-topbar, .mks-h1, .mks-sub, .mks-sec, .mks-btn, .mks-daytab, .mks-cal,
+.mks-home-date, .mks-home-meta, .mks-details summary, .mks-dict-drawer, .mks-player {
+  font-family: var(--mdl-print);
+}
+
+/* 她输入/批注处 = 手写体（字面偏小，放大） */
+.mks-vocab-title, .mks-line-input, .mks-note-line, .mks-ta,
+.mdl-input, .mdl-search, .mks-search,
+.mks-sent-orig, .mks-fullread-sent, .mdl-kr, .mdl-zh {
+  font-family: var(--mdl-hand);
+  font-size: 1.28em;
+  line-height: 1.52;
+}
+.mks-line-input, .mks-note-line, .mks-ta, .mdl-input, .mdl-search, .mks-search {
+  font-size: 1.22em;
+}
+.mdl-zh { font-size: 1.12em; color: var(--text-muted); }
+
+/* 中文释义 = 蓝笔手写微斜 */
+.mks-zh {
+  font-family: var(--mdl-hand);
+  font-size: 1.18em;
+  line-height: 1.48;
+  color: var(--mdl-ink-blue);
+  transform: rotate(-0.35deg);
+  transform-origin: left center;
+}
+
+/* 批改：整行蓝笔手写 */
+.mks-diff {
+  font-family: var(--mdl-hand);
+  font-size: 1.3em;
+  line-height: 1.65;
+  color: var(--mdl-ink-blue);
+}
+/* 错词：红笔不规则手画圈，微斜，透明底（不要规整胶囊） */
+.mks-diff-wrong {
+  color: var(--mdl-ink-red);
+  background: transparent;
+  border: 1.5px solid var(--mdl-ink-red);
+  border-radius: 54% 46% 58% 42% / 48% 56% 44% 52%;
+  padding: 0 5px;
+  margin-right: 2px;
+  display: inline-block;
+  transform: rotate(-1.4deg);
+  text-decoration: line-through wavy var(--mdl-ink-red) 1px;
+  text-underline-offset: 3px;
+}
+/* 改对：蓝笔小字上标，挤在错词旁边 */
+.mks-diff-right {
+  color: var(--mdl-ink-blue);
+  font-size: 0.78em;
+  font-weight: 400;
+  vertical-align: super;
+  margin-left: 1px;
+  margin-right: 6px;
+  display: inline-block;
+  transform: rotate(-1deg);
+}
+.mks-diff-ok {
+  font-family: var(--mdl-hand);
+  color: var(--mdl-ink-blue);
+  font-size: 1.1em;
+}
+
+/* 重要词/标色：红色 + 下划线 + 荧光高光多色（插件本体内定义，不靠 Marks 片段） */
+.mks-gram {
+  text-decoration: underline wavy var(--mdl-ink-red) 1.6px;
+  text-underline-offset: 4px;
+  background: linear-gradient(transparent 55%, var(--mdl-hl-yellow) 55%);
+  border-radius: 2px;
+  padding: 0 1px;
+}
+.mdl-root .hltr-绿, .mks-root .hltr-绿 {
+  background: linear-gradient(transparent 45%, var(--mdl-hl-green) 45%);
+  border-radius: 2px; padding: 0 1px;
+}
+.mdl-root .hltr-黄, .mks-root .hltr-黄 {
+  background: linear-gradient(transparent 45%, var(--mdl-hl-yellow) 45%);
+  border-radius: 2px; padding: 0 1px;
+}
+.mdl-root .hltr-粉, .mks-root .hltr-粉 {
+  background: linear-gradient(transparent 45%, var(--mdl-hl-pink) 45%);
+  border-radius: 2px; padding: 0 1px;
+}
+.mdl-root .hltr-蓝, .mks-root .hltr-蓝 {
+  background: linear-gradient(transparent 45%, var(--mdl-hl-blue) 45%);
+  border-radius: 2px; padding: 0 1px;
+}
+.mdl-root .hltr-红, .mks-root .hltr-红 {
+  color: var(--mdl-ink-red);
+  background: linear-gradient(transparent 45%, var(--mdl-hl-pink) 45%);
+  border-radius: 2px; padding: 0 1px;
+}
+.mdl-root .hltr-波, .mks-root .hltr-波 {
+  text-decoration: underline wavy var(--mdl-ink-blue) 1.6px;
+  text-underline-offset: 4px;
+  background: linear-gradient(transparent 60%, var(--mdl-hl-blue) 60%);
+  border-radius: 2px; padding: 0 1px;
+}
+/* 总库里不会/标星词：红字 + 粉色荧光 + 波浪线 */
+.mdl-hl-star {
+  color: var(--mdl-ink-red);
+  font-weight: 700;
+  text-decoration: underline wavy var(--mdl-ink-red) 1.5px;
+  text-underline-offset: 4px;
+  background: linear-gradient(transparent 45%, var(--mdl-hl-pink) 45%);
+  border-radius: 2px;
+  padding: 0 2px;
+  cursor: pointer;
+}
+.mdl-hl-saved {
+  background: linear-gradient(transparent 45%, var(--mdl-hl-yellow) 45%);
+  border-radius: 2px;
+  padding: 0 2px;
+  cursor: pointer;
+}
+.mks-chip {
+  font-family: var(--mdl-hand);
+  font-size: 1.15em;
+  background: transparent;
+  border: none;
+  border-bottom: 1px dashed var(--background-modifier-border);
+  border-radius: 2px;
+  box-shadow: none;
+}
+.mks-chip.star {
+  background: linear-gradient(transparent 50%, var(--mdl-hl-pink) 50%);
+  border-bottom: 1.5px solid var(--mdl-ink-red);
+  color: var(--mdl-ink-red);
+  font-weight: 700;
+}
+.mks-chip.known { opacity: .42; text-decoration: line-through; }
+
+/* 按钮/Tab 去黑底胶囊：透明 + 虚线下边，选中蓝笔实线 */
+.mks-btn, .mdl-btn, .mdl-tab, .mks-daytab {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px dashed var(--background-modifier-border) !important;
+  border-radius: 2px !important;
+  box-shadow: none !important;
+}
+.mks-btn.on, .mdl-btn.on, .mdl-tab.on, .mks-daytab.on {
+  color: var(--mdl-ink-blue) !important;
+  border-bottom: 1.8px solid var(--mdl-ink-blue) !important;
+  background: linear-gradient(transparent 60%, var(--mdl-hl-blue) 60%) !important;
+}
+
+
+/* 批改多色（2026-12-25）：蓝笔手写打底，错词红波浪、改对绿高光、说明紫笔、序号红笔 */
+.mks-feedback { font-family: var(--mdl-hand-kr), var(--mdl-hand-cn), var(--font-text); font-weight: 400; font-synthesis: none; }
+.mks-fb-num { color: var(--mdl-ink-red); font-weight: 700; }
+.mks-fb-wrong {
+  color: var(--mdl-ink-red);
+  text-decoration: underline wavy var(--mdl-ink-red) 1.4px;
+  text-underline-offset: 4px;
+  background: linear-gradient(transparent 55%, var(--mdl-hl-pink) 55%);
+  border-radius: 2px; padding: 0 1px;
+}
+.mks-fb-arrow { color: var(--mdl-ink-red); }
+.mks-fb-right {
+  color: #1E7A46;
+  background: linear-gradient(transparent 45%, var(--mdl-hl-green) 45%);
+  border-radius: 2px; padding: 0 2px;
+}
+.theme-dark .mks-fb-right { color: #7ED492; }
+.mks-fb-note { color: #6B4FA1; }
+.theme-dark .mks-fb-note { color: #B79CED; }
+
+/* 日历今天手写圆圈（2026-12-25 她确认 Space 25号手画圈非常好，Obsidian 一样）：
+   红笔不规则圈微斜，数字正常宋体，不用实心胶囊 */
+.mks-cal-day.today .mks-cal-num {
+  background: transparent;
+  color: var(--mdl-ink-red);
+  width: 27px; height: 25px; line-height: 23px;
+  border: 2px solid var(--mdl-ink-red);
+  border-radius: 54% 46% 58% 42% / 48% 56% 44% 52%;
+  transform: rotate(-4deg);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mdl-ink-red) 35%, transparent);
+}
+
+/* 课程名=正常宋体（框架） */
+.mks-home-title { font-family: var(--mdl-print); }
+
+
+/* 标星易错词：正常宋体+普通框，不花（2026-12-25 她定） */
+.mks-chip, .mks-chip.star, .mdl-hl-star {
+  font-family: var(--mdl-print);
+  font-size: 1em;
+  font-weight: 400;
+  color: var(--text-normal);
+  background: transparent;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 4px;
+  text-decoration: none;
+  padding: 1px 6px;
+}
+.mks-chip.star { border-color: var(--text-muted); }
+
+/* ==========================================================================
+   字体定版修正（2026-12-25 与 Space 一模一样，压过主题片段同名规则）
+   根因：① 此前全插件+片段都没有 ::placeholder 规则，placeholder 继承输入框
+   手写体；② 手写链里 MindyKoreanFont 排在中文手写前面，词条中文先被它抢走，
+   到不了我们未完待续；③ 没有字体自选入口。
+   规矩：正常文字宋体（MDLSongti 非谚文打头，韩语印刷 MindyKoreanFont）；
+   打字/词条/批注/批改中文默认全爱的自由诗·粗、韩语默认 Nanum Pen（可自选，
+   --mdl-hand-kr/--mdl-hand-cn/--kr-scale 由 main.js 按 settings 写入）；
+   placeholder 宋体。
+   京華老宋体只给读书正文，这里不用。
+   ========================================================================== */
+.mdl-root, .mks-root {
+  --mdl-hand-kr: "MDLHandKR";
+  --mdl-hand-cn: "MDLHandCNZiyouBold"; /* 定版默认：中文全爱的自由诗·粗 */
+  --kr-scale: 1.38;
+  --mdl-hand: var(--mdl-hand-kr), var(--mdl-hand-cn), "MindyKoreanFont", "Songti SC", serif;
+  --mdl-hand-alt: var(--mdl-hand-kr), var(--mdl-hand-cn), "MindyKoreanFont", "Songti SC", serif;
+  --mdl-print: "MDLSongti", "MindyKoreanFont", "Songti SC", "STSong", "SimSun", "Noto Serif SC", "Noto Serif CJK SC", serif;
+  font-family: var(--mdl-print) !important;
+}
+
+/* 框架文字宋体：按钮/下拉/Tab/段头/小字/空状态不继承手写 */
+.mdl-root button, .mdl-root select, .mdl-root summary,
+.mdl-root .mdl-fontpick, .mdl-root .mdl-meta, .mdl-root .mks-sub,
+.mdl-root .mks-hint, .mdl-root .mdl-empty, .mdl-root .mdl-sent-tag {
+  font-family: var(--mdl-print) !important;
+}
+.mdl-root .mdl-empty { font-size: 13.5px; color: var(--text-muted); margin: 8px 0; }
+.mdl-fontpick { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--text-muted); }
+.mdl-root .mdl-select {
+  background: var(--background-secondary); border: 1px solid var(--background-modifier-border);
+  border-radius: 6px; font-size: 12.5px; padding: 3px 6px; color: var(--text-normal);
+}
+
+/* 课程原文/词条题面/总库骨架：印刷教材内容，宋体 */
+.mdl-root .mks-sent-orig, .mdl-root .mks-vocab-title, .mdl-root .mks-fullread-sent,
+.mdl-root .mks-fullread-box, .mdl-root .mks-dict-word, .mdl-root .mdl-bd-tok,
+.mdl-root .mdl-ko-cell, .mdl-root .mdl-hl-saved, .mdl-root .mdl-hl-star,
+.mdl-root .mks-home-title, .mdl-root .mdl-md-unit {
+  font-family: var(--mdl-print) !important;
+}
+.mdl-root .mks-sent-orig { font-size: 15.5px; line-height: 1.75; }
+.mdl-root .mks-vocab-title { font-size: 14.5px; font-weight: 550; line-height: 1.5; }
+/* 句子中文释义是教材内容：宋体（批改反馈另走手写，见下） */
+.mdl-root .mks-zh {
+  font-family: var(--mdl-print) !important;
+  font-size: 13px; font-weight: 400; line-height: 1.6;
+  color: var(--text-muted) !important; transform: none;
+}
+
+/* 她记的词条：韩语 Nanum Pen 默认，中文爱的自由诗·粗默认，蓝笔微斜 */
+.mdl-root .mdl-kr {
+  font-family: var(--mdl-hand) !important;
+  font-size: calc(14.5px * var(--kr-scale)); font-weight: 400 !important; line-height: 1.35;
+  font-synthesis: none;
+}
+.mdl-root .mdl-zh {
+  font-family: var(--mdl-hand) !important;
+  color: var(--mdl-ink-blue);
+  font-size: 15.5px; line-height: 1.42; margin-top: 1px;
+  transform: rotate(-0.25deg); transform-origin: left center;
+}
+
+/* 输入处：她打的字手写；placeholder 是框架标签，正常宋体 */
+.mdl-root .mdl-input, .mdl-root .mdl-search, .mdl-root .mks-search,
+.mdl-root .mks-line-input, .mdl-root .mks-ta, .mdl-root .mks-note-line {
+  font-family: var(--mdl-hand) !important;
+  font-size: calc(13.5px * var(--kr-scale)); line-height: 1.4;
+  font-weight: 400 !important;
+  font-synthesis: none;
+}
+.mdl-root input::placeholder, .mdl-root textarea::placeholder {
+  font-family: var(--mdl-print) !important;
+  font-size: 13px; color: var(--text-faint);
+}
+
+/* 批注/批改手写保留：反馈中文爱的自由诗·粗，diff 跟随自选 */
+.mdl-root .mks-zh.mks-feedback, .mdl-root .mks-feedback {
+  font-family: var(--mdl-hand-alt) !important;
+  font-size: 16.5px; font-weight: 400 !important; line-height: 1.42;
+  font-synthesis: none;
+  color: var(--mdl-ink-blue) !important;
+  transform: rotate(-0.3deg); transform-origin: left center;
+}
+.mdl-root .mks-diff, .mdl-root .mks-diff-ok, .mdl-root .mks-note-line {
+  font-family: var(--mdl-hand) !important;
+}
+
+/* 与 Space 逐元素对齐（2026-12-25）：白底框架、笔色、标星正常框、日历红圈 */
+.theme-light .mdl-root, .theme-light .mks-root {
+  --background-primary: #ffffff;
+  --background-secondary: #f5f5f7;
+  --background-modifier-border: #e5e5ea;
+  --text-normal: #1c1c1e;
+  --text-muted: #6e6e73;
+  --text-faint: #aeaeb2;
+  --mdl-ink-blue: #2b5b9e;
+  --mdl-ink-red: #c0392b;
+  background: #ffffff;
+}
+.theme-dark .mdl-root, .theme-dark .mks-root {
+  --background-primary: #0a0a0c;
+  --background-secondary: #1c1c1e;
+  --background-modifier-border: #2c2c2e;
+  --mdl-ink-blue: #7fb0e8;
+  --mdl-ink-red: #ff7a6e;
+  background: #0a0a0c;
+}
+.mdl-root .mks-chip, .mdl-root .mks-chip.star, .mdl-root .mdl-hl-star {
+  font-family: var(--mdl-print) !important;
+  font-size: 1em; font-weight: 400; color: var(--text-normal);
+  background: transparent !important;
+  border: 1px solid var(--background-modifier-border) !important;
+  border-radius: 4px !important; text-decoration: none !important;
+  padding: 1px 6px;
+}
+.mdl-root .mks-cal-day.today .mks-cal-num {
+  background: transparent; color: var(--mdl-ink-red);
+  border: 2px solid var(--mdl-ink-red);
+  border-radius: 54% 46% 58% 42% / 48% 56% 44% 52%;
+  transform: rotate(-4deg); font-weight: 700;
+}
+.mdl-root .mks-fb-wrong { color: var(--mdl-ink-red); }
+.mdl-root .mks-fb-right { color: #2e7d4f; }
+.theme-dark .mdl-root .mks-fb-right { color: #5fd68b; }
+.mdl-root .mks-fb-note { color: #6d4bb8; }
+.theme-dark .mdl-root .mks-fb-note { color: #c4a6f5; }
+
+/* 精听听写/复述批改定版（2026-12-25 Mindy 定，与 Space 一模一样，压过上文蓝笔版
+   与主题片段同名规则）：原句黑色手写、错词红笔不规则圈+粉高光、
+   改对词绿字+绿高光+绿波浪下划线同字号并排（不是蓝字上标）。
+   注意：今日3词/造句 ✎批改（.mks-feedback 蓝笔打底多色）是另一类，不在此列。 */
+.mdl-root .mks-diff, .mks-root .mks-diff {
+  color: var(--text-normal) !important;
+}
+.mdl-root .mks-diff-wrong, .mks-root .mks-diff-wrong {
+  color: var(--mdl-ink-red) !important;
+  background: linear-gradient(transparent 52%, var(--mdl-hl-pink) 52%) !important;
+  border: 1.6px solid var(--mdl-ink-red);
+  border-radius: 54% 46% 58% 42% / 48% 56% 44% 52%;
+  padding: 0 6px;
+  margin: 0 2px;
+  display: inline-block;
+  transform: rotate(-1.2deg);
+  text-decoration: none !important;
+}
+.mdl-root .mks-diff-right, .mks-root .mks-diff-right {
+  color: #1e7a46 !important;
+  background: linear-gradient(transparent 22%, var(--mdl-hl-green) 22%);
+  border-radius: 2px;
+  padding: 0 3px;
+  margin: 0 4px 0 2px;
+  display: inline-block;
+  font-size: 1em !important;
+  vertical-align: baseline;
+  transform: rotate(-0.6deg);
+  text-decoration: underline wavy #2e9e5b 1.6px;
+  text-underline-offset: 4px;
+}
+.theme-dark .mdl-root .mks-diff-right, .theme-dark .mks-root .mks-diff-right {
+  color: #7ed492 !important;
+  text-decoration-color: #5fd68b;
+}
+.mdl-root .mks-diff-ok, .mks-root .mks-diff-ok { color: #1e7a46 !important; }
+.theme-dark .mdl-root .mks-diff-ok, .theme-dark .mks-root .mks-diff-ok { color: #7ed492 !important; }
+
+/* 事前易错红线 */
+.mks-pitfall {
+  margin: 10px 0 12px;
+  padding: 9px 12px;
+  border-left: 3px solid var(--mdl-ink-red, #b9382e);
+  background: color-mix(in srgb, var(--mdl-ink-red, #b9382e) 6%, transparent);
+  border-radius: 6px;
+}
+.mks-pitfall-title { font-size: 12.5px; font-weight: 600; color: var(--mdl-ink-red, #b9382e); margin-bottom: 4px; }
+.mks-pitfall-item { font-size: 12.5px; color: var(--text-normal); line-height: 1.55; }
+
+/* 精听三档脱拐滑块 */
+.mks-crutch-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 8px 10px; margin: 6px 0 10px;
+  border: 1px dashed var(--background-modifier-border);
+  border-radius: 8px;
+}
+.mks-crutch-lbl { font-size: 12.5px; color: var(--text-muted); font-weight: 600; }
+.mks-crutch-range { width: 120px; accent-color: var(--interactive-accent); cursor: pointer; }
+
+/* 后期·打乱词块重拼 */
+.mks-scramble-box {
+  margin: 8px 0 4px; padding: 10px 12px;
+  border-radius: 8px; border: 1px solid var(--background-modifier-border);
+  background: color-mix(in srgb, var(--background-secondary) 55%, transparent);
+}
+.mks-scramble-ans {
+  min-height: 30px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+  padding-bottom: 8px; margin-bottom: 8px;
+  border-bottom: 1px dashed var(--background-modifier-border);
+}
+.mks-scramble-picked {
+  font-family: var(--mdl-hand-kr, "MDLHandKR", "MindyKoreanFont");
+  font-size: calc(15px * var(--kr-scale, 1));
+  color: var(--mdl-ink-blue, #1d4e89);
+  padding: 2px 8px; border-radius: 6px;
+  background: color-mix(in srgb, var(--interactive-accent) 14%, transparent);
+}
+.mks-scramble-pool { display: flex; flex-wrap: wrap; gap: 6px; }
+.mks-scramble-tile {
+  font-family: var(--mdl-hand-kr, "MDLHandKR", "MindyKoreanFont") !important;
+  font-size: calc(14.5px * var(--kr-scale, 1)) !important;
+  padding: 4px 10px !important; border-radius: 6px !important;
+  border: 1px solid var(--background-modifier-border) !important;
+  background: var(--background-primary) !important;
+  cursor: pointer;
+}
+.mks-scramble-tile.used { opacity: 0.32; cursor: default; }
+.mks-scramble-tile.wrong { border-color: var(--mdl-ink-red, #b9382e) !important; color: var(--mdl-ink-red, #b9382e) !important; }
+.mks-scramble-foot { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+
+/* 内置语法地图 & 敬语距离滑块 */
+.mgm-retbar { margin-bottom: 10px; }
+.mgm-nav { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.mgm-card {
+  padding: 14px 16px; border-radius: 10px;
+  border: 1px solid var(--background-modifier-border);
+  background: color-mix(in srgb, var(--background-secondary) 45%, transparent);
+}
+.mgm-title { font-size: 16px; font-weight: 650; margin-bottom: 4px; }
+.mgm-sum { font-size: 13px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.6; }
+.mgm-scenes, .mgm-stops { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.mgm-custom-box { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+.mgm-custom-box .mdl-input { flex: 1; }
+.mgm-slider-box { margin: 10px 0 12px; }
+.mgm-slider-box .mks-crutch-range { width: 100%; max-width: 360px; }
+.mgm-polite-res {
+  padding: 12px 14px; border-radius: 8px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-primary);
+}
+.mgm-polite-tag { font-size: 12px; color: var(--interactive-accent); font-weight: 600; margin-bottom: 6px; }
+.mgm-polite-kr-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.mgm-polite-note { font-size: 13px; color: var(--text-muted); line-height: 1.55; }
+.mgm-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+.mgm-table th, .mgm-table td {
+  padding: 7px 9px; border-bottom: 1px solid var(--background-modifier-border);
+  text-align: left; vertical-align: top;
+}
+.mgm-table th { color: var(--text-muted); font-weight: 600; }
+.mgm-point { padding: 8px 0; border-bottom: 1px dashed var(--background-modifier-border); }
+.mgm-point:last-child { border-bottom: none; }
+.mgm-point-h { font-size: 13.5px; font-weight: 650; margin-bottom: 3px; }
+.mgm-point-d { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+.mgm-print-kr {
+  font-family: "MindyKoreanFont", "MDLSongti", "Songti SC", serif !important;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-normal);
+}
+
+/* 精听模式三选一下拉 & 拆解句型（一词对一空） */
+.mks-mode-sel {
+  font-size: 12.5px;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+.mks-ana-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 6px;
+  margin: 6px 0 8px;
+}
+.mks-ana-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 52px;
+  flex: 0 1 auto;
+  border: none !important;
+  background: transparent !important;
+  padding: 2px 3px;
+}
+.mks-ana-word {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 2px 4px !important;
+  text-align: center;
+  cursor: pointer;
+  margin-bottom: 1px;
+}
+.mks-ana-word:hover { color: var(--interactive-accent); }
+.mks-ana-inp {
+  width: 100%;
+  min-width: 52px;
+  max-width: 130px;
+  border: none !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--text-faint) 22%, transparent) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  text-align: center;
+  font-family: var(--mdl-hand-kr, "MDLHandKR", "MindyKoreanFont"), var(--mdl-hand-cn, "MDLHandCNZiyouBold", sans-serif);
+  font-size: 14px;
+  color: var(--mdl-ink-blue, #1d4e89);
+  padding: 1px 2px 2px;
+  outline: none;
+  box-shadow: none !important;
+}
+.mks-ana-inp:focus {
+  border-bottom-color: color-mix(in srgb, var(--mdl-ink-blue, #1d4e89) 55%, transparent) !important;
+}

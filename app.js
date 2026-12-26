@@ -1543,6 +1543,9 @@
       const head = wrap.createDiv('mr-shelf-head');
       head.createEl('h1', { cls: 'mr-shelf-h1', text: '我的书库' });
       const headActs = head.createDiv('mr-shelf-head-acts');
+      const krBtn = headActs.createEl('button', { cls: 'mr-btn', text: '🇰🇷 韩语' });
+      krBtn.title = '切换到韩语学习中心';
+      krBtn.onclick = () => { location.href = './korean/'; };
       const zlibBtn = headActs.createEl('button', { cls: 'mr-icon-btn', text: '🌐' });
       zlibBtn.title = 'Z-Library 找书';
       zlibBtn.onclick = () => window.open('https://zh.z-library.sk/', '_blank');
