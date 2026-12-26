@@ -1119,6 +1119,7 @@
       let pageIdx = 0, totalPages = 1, step = 1, isTwo = false;
       const layout = (keepRatio = true) => {
         if (!body.isConnected) return;
+        const cfg = this.data.settings || {};
         const W = wrap.clientWidth || window.innerWidth;
         const H_raw = wrap.clientHeight || (window.innerHeight - 100);
         const padX = cfg.padX ?? 28;
