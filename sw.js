@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mindy-reader-shell-v8';
+const CACHE_NAME = 'mindy-reader-shell-v9';
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', ev => {
@@ -16,7 +16,7 @@ self.addEventListener('fetch', ev => {
   const url = new URL(ev.request.url);
   if (url.origin !== location.origin) return;
   ev.respondWith(
-    fetch(ev.request)
+    fetch(ev.request, { cache: 'no-store' })
       .then(res => {
         if (res && res.ok) {
           const clone = res.clone();
