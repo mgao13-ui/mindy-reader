@@ -395,9 +395,18 @@ html, body, #app {
 }
 
 /* Reader body */
+.mr-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+  position: relative;
+}
 .mr-body-wrap {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   padding: var(--mr-pady, 20px) var(--mr-padx, clamp(16px, 6vw, 80px)) 72px;
   position: relative;
 }

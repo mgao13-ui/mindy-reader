@@ -774,6 +774,16 @@
       aaBtn.title = '排版与阅读';
       aaBtn.onclick = () => this.openPrefsModal(root);
 
+      const prevTop = top.createEl('button', { cls: 'mr-btn mr-chap-top', text: '上章' });
+      prevTop.title = '上一章';
+      prevTop.disabled = this.idx <= 0;
+      prevTop.onclick = async () => { if (this.idx > 0) { this.idx--; st.scrollRatio = 0; await this.persistTime(); this.render(); } };
+
+      const nextTop = top.createEl('button', { cls: 'mr-btn mr-chap-top', text: '下章' });
+      nextTop.title = '下一章';
+      nextTop.disabled = this.idx >= this.activeBook.chapters.length - 1;
+      nextTop.onclick = async () => { if (this.idx < this.activeBook.chapters.length - 1) { this.idx++; st.scrollRatio = 0; await this.persistTime(); this.render(); } };
+
       const moreBtn = top.createEl('button', { cls: 'mr-icon-btn' + (this.drawer === 'more' ? ' on' : ''), text: '⋯' });
       moreBtn.title = '更多';
       moreBtn.onclick = () => { this.drawer = this.drawer === 'more' ? '' : 'more'; this.render(); };
@@ -830,7 +840,12 @@
       let dlgSide = 'right', prevWasPureDlg = false;
       if (storyChap) {
         body.createEl('h2', { cls: 'mr-story-title', text: storyChap.title });
-        if (storyChap.summary) body.createDiv({ cls: 'mr-story-sum', text: storyChap.summary });
+        if (Array.isArray(storyChap.summary) && storyChap.summary.length) {
+          const sumBox = body.createDiv('mr-story-sum');
+          storyChap.summary.forEach(line => sumBox.createDiv({ cls: 'mr-story-sum-line', text: '• ' + line }));
+        } else if (storyChap.summary) {
+          body.createDiv({ cls: 'mr-story-sum', text: storyChap.summary });
+        }
         (storyChap.beats || []).forEach((b, bi) => {
           if (b.type === 'nar') {
             prevWasPureDlg = false;
