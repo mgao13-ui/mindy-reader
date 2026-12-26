@@ -639,7 +639,16 @@
           try {
             const sBuf = await gh.fetchRaw(entry.storyPath, true);
             const sj = JSON.parse(new TextDecoder('utf-8').decode(new Uint8Array(sBuf)));
-            (sj.chapters || []).forEach(c => { if (c.title) storyByTitle[c.title.trim()] = c; });
+            const chs = sj.chapters;
+            if (Array.isArray(chs)) {
+              chs.forEach(c => { if (c && c.title) storyByTitle[c.title.trim()] = c; });
+            } else if (chs && typeof chs === 'object') {
+              Object.entries(chs).forEach(([k, c]) => {
+                if (!c) return;
+                const t = (c.title || k).trim();
+                storyByTitle[t] = Object.assign({ title: t }, c);
+              });
+            }
           } catch (e) {}
         }
         this.activeBook = Object.assign({}, entry, parsed, { storyByTitle });
@@ -704,54 +713,56 @@
         return;
       }
 
-      // Top bar
-      const top = root.createDiv('mr-top');
+      // Top bar (clean 1-row mobile-friendly header)
+      const top = root.createDiv('mr-topbar');
       const shelfBtn = top.createEl('button', { cls: 'mr-btn', text: '← 书架' });
       shelfBtn.onclick = async () => { await this.persistTime(); this.activeBook = null; this.render(); };
       const tocBtn = top.createEl('button', { cls: 'mr-btn' + (this.drawer === 'toc' ? ' on' : ''), text: '☰ 目录' });
       tocBtn.onclick = () => { this.drawer = this.drawer === 'toc' ? '' : 'toc'; this.render(); };
-      const topPrev = top.createEl('button', { cls: 'mr-btn', text: '‹ 上章' });
-      topPrev.onclick = async () => { if (this.idx > 0) { this.idx--; this.bookState(this.activeBook.vaultPath).scrollRatio = 0; await this.persistTime(); this.render(); } };
-      const topNext = top.createEl('button', { cls: 'mr-btn', text: '下章 ›' });
-      topNext.onclick = async () => { if (this.idx < this.activeBook.chapters.length - 1) { this.idx++; this.bookState(this.activeBook.vaultPath).scrollRatio = 0; await this.persistTime(); this.render(); } };
-      const st = this.bookState(this.activeBook.vaultPath);
-      const annBtn = top.createEl('button', { cls: 'mr-btn' + (this.drawer === 'anns' ? ' on' : ''), text: `🖍 批注(${(st.annotations || []).length})` });
-      annBtn.onclick = () => { this.drawer = this.drawer === 'anns' ? '' : 'anns'; this.render(); };
-      const timerBtn = top.createEl('button', { cls: 'mr-btn mr-timer' });
-      timerBtn.onclick = async () => {
-        if (!this.timerPaused) { await this.persistTime(); this.timerPaused = true; }
-        else { this.timerPaused = false; this.startedAt = Date.now(); }
-        this.updateTimerEl();
-      };
-      this.updateTimerEl();
-      top.createSpan('mr-spacer');
-
       if (Object.keys(this.activeBook.storyByTitle || {}).length) {
-        const stBtn = top.createEl('button', { cls: 'mr-btn' + (this.storyMode ? ' on' : ''), text: this.storyMode ? '🎭 剧情白话' : '📖 原版' });
+        const stBtn = top.createEl('button', { cls: 'mr-btn' + (this.storyMode ? ' on' : ''), text: this.storyMode ? '🎭 剧情' : '📖 原版' });
         stBtn.onclick = async () => { this.storyMode = !this.storyMode; await this.persistTime(); this.render(); };
       }
-      const bioBtn = top.createEl('button', { cls: 'mr-btn' + (cfg.bionic ? ' on' : ''), text: `仿生 ${cfg.bionic ? '开' : '关'}` });
-      bioBtn.onclick = async () => { cfg.bionic = !cfg.bionic; await this.saveAll(); this.render(); };
-      const fBtn = top.createEl('button', { cls: 'mr-btn', text: cfg.fontFamily === 'jinghua' ? '京華老宋体' : '默认字体' });
-      fBtn.onclick = async () => { cfg.fontFamily = cfg.fontFamily === 'jinghua' ? 'default' : 'jinghua'; await this.saveAll(); this.render(); };
-      const aM = top.createEl('button', { cls: 'mr-btn', text: 'A-' });
-      aM.onclick = async () => { cfg.fontSize = Math.max(13, (cfg.fontSize || 17) - 1); await this.saveAll(); this.render(); };
-      const aP = top.createEl('button', { cls: 'mr-btn', text: 'A+' });
-      aP.onclick = async () => { cfg.fontSize = Math.min(28, (cfg.fontSize || 17) + 1); await this.saveAll(); this.render(); };
-      const dkBtn = top.createEl('button', { cls: 'mr-btn', text: cfg.bgDark ? '☀️' : '🌙' });
-      dkBtn.onclick = async () => { cfg.bgDark = !cfg.bgDark; await this.saveAll(); this.render(); };
-      const pSel = top.createEl('select', { cls: 'mr-sel' });
-      PAPER_WALLPAPERS.forEach(p => {
-        const o = pSel.createEl('option', { text: p.label });
-        o.value = p.id;
-      });
-      if (cfg.bgPaper === 'aged') cfg.bgPaper = 'paper-oldbook';
-      if (!PAPER_WALLPAPERS.some(p => p.id === cfg.bgPaper)) cfg.bgPaper = 'paper-white';
-      pSel.value = cfg.bgPaper;
-      pSel.onchange = async () => { cfg.bgPaper = pSel.value; cfg.bgMode = 'paper'; await this.saveAll(); this.render(); };
-      const syncBtn = top.createEl('button', { cls: 'mr-btn', text: '🔄 同步' });
+      const st = this.bookState(this.activeBook.vaultPath);
+      const annBtn = top.createEl('button', { cls: 'mr-btn' + (this.drawer === 'anns' ? ' on' : ''), text: `🖍 ${((st.annotations || []).length)}` });
+      annBtn.onclick = () => { this.drawer = this.drawer === 'anns' ? '' : 'anns'; this.render(); };
+      top.createSpan('mr-spacer');
+      const aaBtn = top.createEl('button', { cls: 'mr-btn' + (this.drawer === 'prefs' ? ' on' : ''), text: 'Aa' });
+      aaBtn.title = '字体、纸纹、仿生与计时';
+      aaBtn.onclick = () => { this.drawer = this.drawer === 'prefs' ? '' : 'prefs'; this.render(); };
+      const syncBtn = top.createEl('button', { cls: 'mr-btn', text: '🔄' });
+      syncBtn.title = '与 Obsidian 双向同步';
       syncBtn.onclick = () => this.manualSync();
-      top.append(pSel, syncBtn);
+
+      if (this.drawer === 'prefs') {
+        const pBar = root.createDiv('mr-prefs-bar');
+        const timerBtn = pBar.createEl('button', { cls: 'mr-btn mr-timer' });
+        timerBtn.onclick = async () => {
+          if (!this.timerPaused) { await this.persistTime(); this.timerPaused = true; }
+          else { this.timerPaused = false; this.startedAt = Date.now(); }
+          this.updateTimerEl();
+        };
+        this.updateTimerEl();
+        const bioBtn = pBar.createEl('button', { cls: 'mr-btn' + (cfg.bionic ? ' on' : ''), text: `仿生 ${cfg.bionic ? '开' : '关'}` });
+        bioBtn.onclick = async () => { cfg.bionic = !cfg.bionic; await this.saveAll(); this.render(); };
+        const fBtn = pBar.createEl('button', { cls: 'mr-btn', text: cfg.fontFamily === 'jinghua' ? '京華老宋体' : '默认字体' });
+        fBtn.onclick = async () => { cfg.fontFamily = cfg.fontFamily === 'jinghua' ? 'default' : 'jinghua'; await this.saveAll(); this.render(); };
+        const aM = pBar.createEl('button', { cls: 'mr-btn', text: 'A-' });
+        aM.onclick = async () => { cfg.fontSize = Math.max(13, (cfg.fontSize || 17) - 1); await this.saveAll(); this.render(); };
+        const aP = pBar.createEl('button', { cls: 'mr-btn', text: 'A+' });
+        aP.onclick = async () => { cfg.fontSize = Math.min(28, (cfg.fontSize || 17) + 1); await this.saveAll(); this.render(); };
+        const dkBtn = pBar.createEl('button', { cls: 'mr-btn', text: cfg.bgDark ? '☀️ 日读' : '🌙 夜读' });
+        dkBtn.onclick = async () => { cfg.bgDark = !cfg.bgDark; await this.saveAll(); this.render(); };
+        const pSel = pBar.createEl('select', { cls: 'mr-sel' });
+        PAPER_WALLPAPERS.forEach(p => {
+          const o = pSel.createEl('option', { text: p.label });
+          o.value = p.id;
+        });
+        if (cfg.bgPaper === 'aged') cfg.bgPaper = 'paper-oldbook';
+        if (!PAPER_WALLPAPERS.some(p => p.id === cfg.bgPaper)) cfg.bgPaper = 'paper-white';
+        pSel.value = cfg.bgPaper;
+        pSel.onchange = async () => { cfg.bgPaper = pSel.value; cfg.bgMode = 'paper'; await this.saveAll(); this.render(); };
+      }
 
       const main = root.createDiv('mr-main');
       if (this.drawer === 'toc') {

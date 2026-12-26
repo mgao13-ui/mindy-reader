@@ -762,9 +762,21 @@ html, body, #app {
 }
 .mr-foot-acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 
+.mr-prefs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  background: color-mix(in srgb, var(--background-secondary) 88%, transparent);
+  flex-shrink: 0;
+}
 @media (max-width: 720px) {
-  .mr-topbar { padding: 8px 10px; gap: 5px; }
-  .mr-body-wrap { padding: 16px 14px 72px; }
+  .mr-topbar { padding: 5px 10px; gap: 4px; flex-wrap: nowrap; overflow-x: auto; }
+  .mr-topbar .mr-btn { padding: 3px 8px; font-size: 12px; min-height: 28px; }
+  .mr-body-wrap { padding: 18px 28px 80px; }
+  .mr-foot { padding: 6px 14px calc(18px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* 仿真纸纹壁纸：遮罩比照片背景薄，纸纹看得见、字仍可读（五张均为浅色纸，深字） */
