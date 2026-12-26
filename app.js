@@ -536,7 +536,6 @@
         if (c) try { this.bookEntries = JSON.parse(c); } catch (e2) {}
       }
 
-      setInterval(() => this.updateTimerEl(), 1000);
       setInterval(() => this.persistTime(false), 30000);
       this.render();
     }
@@ -799,13 +798,6 @@
 
       if (this.drawer === 'more') {
         const pop = root.createDiv('mr-more-pop');
-        const timerRow = pop.createDiv('mr-more-item mr-timer');
-        timerRow.onclick = async () => {
-          if (!this.timerPaused) { await this.persistTime(); this.timerPaused = true; }
-          else { this.timerPaused = false; this.startedAt = Date.now(); }
-          this.updateTimerEl();
-        };
-        this.updateTimerEl();
         const noteRow = pop.createDiv({ cls: 'mr-more-item', text: '✎ 本章阅读笔记 / 便利贴' });
         noteRow.onclick = () => { this.drawer = ''; this.render(); this.openChapterNoteModal(document.querySelector('.mr-root')); };
         const syncRow = pop.createDiv({ cls: 'mr-more-item', text: '🔄 与 Obsidian 双向同步' });
@@ -1325,18 +1317,11 @@
         };
       });
 
-      // 3. 仿生 & 计时
+      // 3. 仿生阅读
       const featRow = sheet.createDiv('mr-chip-row');
       featRow.style.marginTop = '10px';
       const bioBtn = featRow.createEl('button', { cls: 'mr-chip' + (cfg.bionic ? ' on' : ''), text: `仿生阅读 ${cfg.bionic ? '开' : '关'}` });
       bioBtn.onclick = () => { cfg.bionic = !cfg.bionic; bioBtn.classList.toggle('on', !!cfg.bionic); bioBtn.textContent = `仿生阅读 ${cfg.bionic ? '开' : '关'}`; };
-      const tmBtn = featRow.createEl('button', { cls: 'mr-chip mr-timer' });
-      tmBtn.onclick = async () => {
-        if (!this.timerPaused) { await this.persistTime(); this.timerPaused = true; }
-        else { this.timerPaused = false; this.startedAt = Date.now(); }
-        this.updateTimerEl();
-      };
-      this.updateTimerEl();
 
       // 4. 排版滑块
       const addSlider = (label, val, min, max, step, unit, onChg) => {
