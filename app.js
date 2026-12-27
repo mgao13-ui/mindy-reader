@@ -621,19 +621,48 @@
     }
 
     async loadFonts() {
-      document.documentElement.style.setProperty('--mr-hand-me', `'MRHandMy', 'MindyReaderHand', serif`);
-      document.documentElement.style.setProperty('--mr-hand-ai', `'MRHandMy', 'MindyReaderHand', serif`);
+      this._loadedFonts = this._loadedFonts || new Set();
       const loadFF = async (fam, path) => {
+        if (this._loadedFonts.has(fam)) return;
+        this._loadedFonts.add(fam);
         try {
           const buf = await gh.fetchRaw(path, true);
           const ff = new FontFace(fam, buf, { style: 'normal', weight: '400' });
           await ff.load();
           document.fonts.add(ff);
-        } catch (e) {}
+        } catch (e) { this._loadedFonts.delete(fam); }
       };
+      this._loadFF = loadFF;
+      this.applyCommentFont();
       loadFF('MRHandMy', 'fonts/MindyHand-Full-large.ttf');
       loadFF('MindyReaderHand', 'fonts/MindyHand-Full-large.ttf');
       loadFF('KingHwaOldSong-GJ', 'fonts/京華老宋体-GJ古籍表字形.ttf');
+      const cf = this.data?.settings?.commentFont;
+      if (cf && cf !== 'my') this.ensureCommentFont(cf);
+    }
+
+    async ensureCommentFont(id) {
+      const map = {
+        weiwandai: ['MRHandWeiwandai', 'fonts/我们未完待续手写体.ttf'],
+        danren: ['MRHandDanren', 'fonts/淡人的低饱和手写体-1.ttf'],
+        ziyoushi: ['MRHandZiyoushi', 'fonts/爱的自由诗手写体-1.ttf'],
+      };
+      const item = map[id];
+      if (item && this._loadFF) await this._loadFF(item[0], item[1]);
+    }
+
+    applyCommentFont() {
+      const famMap = {
+        my: `'MRHandMy', 'MindyReaderHand', serif`,
+        weiwandai: `'MRHandWeiwandai', 'MRHandMy', serif`,
+        danren: `'MRHandDanren', 'MRHandMy', serif`,
+        ziyoushi: `'MRHandZiyoushi', 'MRHandMy', serif`,
+      };
+      const fam = famMap[this.data?.settings?.commentFont || 'my'] || famMap.my;
+      document.documentElement.style.setProperty('--mr-hand-me', fam);
+      document.documentElement.style.setProperty('--mr-hand-ai', fam);
+      const r = document.querySelector('.mr-root');
+      if (r) { r.style.setProperty('--mr-hand-me', fam); r.style.setProperty('--mr-hand-ai', fam); }
     }
 
     normalizePaperId(id) {
@@ -856,8 +885,7 @@
       root.classList.toggle('mr-is-dark', !!cfg.bgDark);
       root.classList.toggle('mr-is-light', !cfg.bgDark);
       root.classList.toggle('mr-font-jinghua', cfg.fontFamily === 'jinghua');
-      root.style.setProperty('--mr-hand-me', `'MRHandMy', 'MindyReaderHand', serif`);
-      root.style.setProperty('--mr-hand-ai', `'MRHandMy', 'MindyReaderHand', serif`);
+      this.applyCommentFont();
       const isPageMode = cfg.pageMode === 'page';
       root.classList.toggle('mr-page-mode', isPageMode);
       if (!cfg.bgMode) cfg.bgMode = 'paper';
@@ -1878,6 +1906,19 @@
       });
 
       // 3. 对话气泡样式与仿生阅读
+      sheet.createDiv({ cls: 'mr-pref-lbl', text: '评论 / 批注手写字体' });
+      const cfRow = sheet.createDiv('mr-chip-row');
+      [['my', '✍️ 默认手写'], ['weiwandai', '🖋️ 我们未完待续'], ['danren', '✏️ 淡人的低饱和'], ['ziyoushi', '🌸 爱的自由诗']].forEach(([val, lbl]) => {
+        const b = cfRow.createEl('button', { cls: 'mr-chip' + ((cfg.commentFont || 'my') === val ? ' on' : ''), text: lbl });
+        b.onclick = async () => {
+          cfg.commentFont = val;
+          cfRow.querySelectorAll('.mr-chip').forEach(x => x.classList.remove('on'));
+          b.classList.add('on');
+          if (val !== 'my') { Notice('正在加载字体…'); await this.ensureCommentFont(val); }
+          this.applyCommentFont();
+        };
+      });
+
       sheet.createDiv({ cls: 'mr-pref-lbl', text: '对话气泡与阅读辅助' });
       const bubRow = sheet.createDiv('mr-chip-row');
       [['color', '🖋️ 彩字对话'], ['ios', '💬 iOS 短信'], ['paper', '🖋️ 纸面批注'], ['card', '💬 极简卡片'], ['note', '💬 便利贴'], ['off', '关闭气泡']].forEach(([val, lbl]) => {
