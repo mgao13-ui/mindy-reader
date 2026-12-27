@@ -873,8 +873,9 @@
 
     render() {
       const oldWrap = this.rootEl && this.rootEl.querySelector('.mr-body-wrap');
-      const keepScrollTop = (oldWrap && this.activeBook && this._lastRenderedBook === this.activeBook.vaultPath && this._lastRenderedChap === this.idx) ? oldWrap.scrollTop : null;
-      if (oldWrap && this.activeBook && !this.activeArchive) {
+      const sameChap = !!(oldWrap && this.activeBook && !this.activeArchive && this._lastRenderedBook === this.activeBook.vaultPath && this._lastRenderedChap === this.idx);
+      const keepScrollTop = sameChap ? oldWrap.scrollTop : null;
+      if (sameChap) {
         const stCur = this.bookState(this.activeBook.vaultPath);
         stCur.scrollRatio = oldWrap.scrollTop / Math.max(1, oldWrap.scrollHeight - oldWrap.clientHeight);
       }
