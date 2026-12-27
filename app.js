@@ -247,6 +247,18 @@
     { id: 'paper-oldbook', label: '古籍纸', file: 'papers/paper-oldbook.jpg', bg: '#EDE3CF' },
     { id: 'paper-xuan', label: '宣纸', file: 'papers/paper-xuan.jpg', bg: '#EFECE3' },
     { id: 'paper-kraft', label: '牛皮纸', file: 'papers/paper-kraft.jpg', bg: '#DFCEB2' },
+    { id: 'goldleaf', label: '金箔宣纸', file: './journal/papers/goldleaf.jpg', bg: '#F5F2EB', local: true },
+    { id: 'cream', label: '暖白水彩', file: './journal/papers/cream.jpg', bg: '#F7F3EA', local: true },
+    { id: 'cotton', label: '素白麻布', file: './journal/papers/cotton.jpg', bg: '#EFEFEF', local: true },
+    { id: 'creased', label: '折痕牛皮', file: './journal/papers/creased.jpg', bg: '#EBE3D3', local: true },
+    { id: 'crinkle', label: '皱纹白纸', file: './journal/papers/crinkle.jpg', bg: '#F4F4F4', local: true },
+    { id: 'ribbed', label: '竖纹压花', file: './journal/papers/ribbed.jpg', bg: '#F3F3F1', local: true },
+    { id: 'crumple-gray', label: '揉皱灰纸', file: './journal/papers/crumple-gray.jpg', bg: '#E3DFDC', local: true },
+    { id: 'paperclip', label: '回形针纸', file: './journal/papers/paperclip.jpg', bg: '#E5DCCD', local: true },
+    { id: 'spiral-dot', label: '活页点阵', file: './journal/papers/spiral-dot.jpg', bg: '#FAFAFA', local: true },
+    { id: 'spiral-grid', label: '活页方格', file: './journal/papers/spiral-grid.jpg', bg: '#FAFAFA', local: true },
+    { id: 'spiral-blank', label: '活页空白', file: './journal/papers/spiral-blank.jpg', bg: '#FFFFFF', local: true },
+    { id: 'binder-4ring', label: '四孔活页', file: './journal/papers/binder-4ring.jpg', bg: '#F2EEE6', local: true },
   ];
   const NOTE_STICKERS = [
     { id: 'arr-curve-br', label: '↘手绘', svg: '<svg viewBox="0 0 68 36" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9 C 22 4, 44 12, 60 27"/><path d="M51 27 C 55 27, 58 27, 61 28 C 60 24, 60 21, 59 18"/></svg>' },
@@ -684,8 +696,12 @@
     async loadPapers() {
       for (const p of PAPER_WALLPAPERS) {
         try {
-          const buf = await gh.fetchRaw(p.file, true);
-          this.paperUrls[p.file] = URL.createObjectURL(new Blob([buf], { type: 'image/jpeg' }));
+          if (p.local) {
+            this.paperUrls[p.file] = p.file;
+          } else {
+            const buf = await gh.fetchRaw(p.file, true);
+            this.paperUrls[p.file] = URL.createObjectURL(new Blob([buf], { type: 'image/jpeg' }));
+          }
           const curId = this.normalizePaperId(this.data.settings?.bgPaper || this.data.settings?.bgMode || 'paper-white');
           if (curId === p.id) this.applyPaperBg();
         } catch (e) {}
@@ -1631,9 +1647,11 @@
           if (cfg.fontFamily === 'songti') body.style.fontFamily = '"Songti SC", "STSong", "Noto Serif SC", serif';
           const curChap = book.chapters[ci] || { title: '', paras: [] };
           const storyChap = this.storyMode ? book.storyByTitle[(curChap.title || '').trim()] : null;
-          const renderChapAnns = (slot, text, pi) => {
+          const renderChapAnns = (slot, text, pi, totP) => {
             const pAnns = (st.annotations || []).filter(a => a.chapterIdx === ci && a.paraIdx === pi && (this.storyMode ? a.mode === 'story' : (!a.mode || a.mode === 'orig')) && ((a.messages && a.messages.length) || a.note));
-            pAnns.forEach(a => {
+            const isFirst = pi === 0, isLast = pi === totP - 1;
+            const edgeCls = isFirst ? ' mr-ann-edge-top' : (isLast ? ' mr-ann-edge-bottom' : '');
+            pAnns.forEach((a, ai) => {
               const msgs = Array.isArray(a.messages) ? a.messages : (a.note ? [{ author: 'me', text: a.note }] : []);
               const qPos = (text || '').indexOf(a.quote || '');
               const nearSide = (qPos >= 0 && qPos > (text || '').length / 2) ? 'right' : 'left';
@@ -1641,13 +1659,14 @@
                 const isAi = m.author && m.author !== 'me';
                 const tgt = mi === 0 ? a : m;
                 const side = (mi > 0 && isAi) ? (nearSide === 'left' ? 'right' : 'left') : nearSide;
-                const box = slot.createDiv(`mr-inline-thread mr-ann-near-${side}`);
+                const box = slot.createDiv(`mr-inline-thread mr-ann-near-${side}${edgeCls}`);
+                if (!isFirst && !isLast && (ai > 0 || mi > 0)) box.style.marginTop = `${(ai + mi) * 44}px`;
                 box.style.setProperty('--mr-ann', annCommentColor(a));
+                if (!isFirst && !isLast) box.dataset.annId = a.id;
                 const rot = ((annHash(a) + mi * 5) % 13 - 6) / 10;
                 const off = (tgt.offset && typeof tgt.offset.x === 'number') ? tgt.offset : (tgt.offsetCompact && typeof tgt.offsetCompact.x === 'number' ? tgt.offsetCompact : { x: 0, y: (mi > 0 && !isAi) ? mi * 46 : 0 });
-                box.style.transform = `translate(${off.x}px, ${off.y}px) rotate(${rot}deg)`;
+                box.style.transform = `translate(${Math.round((off.x || 0) * 0.65)}px, ${off.y || 0}px) rotate(${rot}deg)`;
                 if (tgt.scale) box.style.fontSize = `${(1.08 * tgt.scale).toFixed(2)}em`;
-                if (tgt.width) { box.style.width = `${tgt.width}px`; box.style.maxWidth = `${tgt.width}px`; }
                 const w = box.createDiv('mr-msg-wrap ' + (isAi ? 'ai' : 'me'));
                 if (isAi) w.createDiv({ cls: 'mr-msg-sender', text: '↳' });
                 w.createDiv('mr-msg-bubble').innerHTML = formatCommentHtml(m.text);
@@ -1670,7 +1689,7 @@
                 bb.innerHTML = this.paraHtml(b.text, bi);
                 if (b.speaker && side === 'right') bw.createSpan({ cls: 'mr-avatar', text: b.speaker.slice(0, 1) });
               }
-              renderChapAnns(slot, b.text, bi);
+              renderChapAnns(slot, b.text, bi, (storyChap.beats || []).length);
             });
           } else {
             if (curChap.title) body.createEl('h2', { cls: 'mr-story-title', text: curChap.title });
@@ -1678,7 +1697,7 @@
               const slot = body.createDiv('mr-para-slot');
               const p = slot.createEl('p');
               p.innerHTML = this.paraHtml(t, pi);
-              renderChapAnns(slot, t, pi);
+              renderChapAnns(slot, t, pi, (curChap.paras || []).length);
             });
           }
           if (incSticky.checked) {
@@ -1731,6 +1750,10 @@
         stage.appendChild(buildShell(idxs));
         document.body.appendChild(stage);
         document.body.classList.add('mr-printing');
+        stage.querySelectorAll('.mr-inline-thread[data-ann-id]').forEach(box => {
+          const mk = box.parentElement && box.parentElement.querySelector(`mark[data-ann="${box.dataset.annId}"]`);
+          if (mk) box.style.top = `${mk.offsetTop}px`;
+        });
         ov.remove();
         const cleanup = () => {
           document.body.classList.remove('mr-printing');
@@ -2274,6 +2297,7 @@
         { id: 'all', label: '全部' },
         { id: 'story', label: '剧场版' },
         { id: 'ann', label: '有批注' },
+        { id: 'done', label: '已读完' },
       ].forEach(t => {
         const b = tabs.createEl('button', { cls: 'mr-seg-tab' + (this.shelfFilter === t.id ? ' on' : ''), text: t.label });
         b.onclick = () => { this.shelfFilter = t.id; this.render(); };
@@ -2282,6 +2306,10 @@
       const list = this.bookEntries.filter(e => {
         if (this.shelfFilter === 'story') return !!e.storyPath;
         if (this.shelfFilter === 'ann') return ((this.bookState(e.vaultPath).annotations || []).length > 0);
+        if (this.shelfFilter === 'done') {
+          const st = this.bookState(e.vaultPath);
+          return (st.totalChapters > 0 && (st.chapterIdx || 0) + 1 >= st.totalChapters);
+        }
         return true;
       });
 
@@ -2303,7 +2331,7 @@
           face.createDiv({ cls: 'mr-spine-title', text: cleanTitle });
           const curC = (st.chapterIdx || 0) + 1, totC = st.totalChapters || 0;
           const pct = totC ? Math.round((curC / totC) * 100) : 0;
-          sp.createDiv({ cls: 'mr-spine-sub', text: entry.storyPath ? '剧场版' : `${pct}%` });
+          sp.createDiv({ cls: 'mr-spine-sub', text: `${pct}%` });
           this.extractCover(entry).then(url => {
             if (!url || !sp.isConnected) return;
             sp.classList.add('has-cover');

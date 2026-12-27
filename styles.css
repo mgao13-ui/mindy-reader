@@ -1405,6 +1405,13 @@ html, body, #app {
   }
   #mr-print-stage .mr-body::before { display: none !important; }
   #mr-print-stage .mr-ann-resize { display: none !important; }
+  #mr-print-stage .mr-body { max-width: 450px !important; margin: 0 auto !important; }
+  #mr-print-stage .mr-inline-thread:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) {
+    max-width: 142px !important;
+    width: 138px !important;
+  }
+  #mr-print-stage .mr-inline-thread.mr-ann-near-left:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) { left: -148px !important; }
+  #mr-print-stage .mr-inline-thread.mr-ann-near-right:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) { right: -148px !important; }
   #mr-print-stage .mr-print-chap { padding: 12px 0; break-after: page; page-break-after: always; }
   #mr-print-stage .mr-print-chap:last-child { break-after: auto; page-break-after: auto; }
 }
