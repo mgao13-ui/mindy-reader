@@ -2195,6 +2195,9 @@
       const krBtn = headActs.createEl('button', { cls: 'mr-btn', text: '🇰🇷 韩语' });
       krBtn.title = '切换到韩语学习中心';
       krBtn.onclick = () => { location.href = './korean/'; };
+      const jBtn = headActs.createEl('button', { cls: 'mr-btn', text: '📔 日记' });
+      jBtn.title = '切换到手帐日记';
+      jBtn.onclick = () => { location.href = './journal/'; };
       const zlibBtn = headActs.createEl('button', { cls: 'mr-icon-btn', text: '🌐' });
       zlibBtn.title = 'Z-Library 找书';
       zlibBtn.onclick = () => window.open('https://zh.z-library.sk/', '_blank');

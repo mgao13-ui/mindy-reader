@@ -1,0 +1,263 @@
+(function () {
+  'use strict';
+  const OWNER = 'mgao13-ui';
+  const DATA_REPO = 'mindy-reader-app';
+  const JOURNAL_PATH = 'data/journal-data.json';
+
+  function todayKey(d = new Date()) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  function shiftDay(dk, delta) {
+    const d = new Date(dk + 'T12:00:00');
+    d.setDate(d.getDate() + delta);
+    return todayKey(d);
+  }
+  function isoWeekKey(dk) {
+    const d = new Date(dk + 'T12:00:00');
+    const day = (d.getDay() + 6) % 7;
+    d.setDate(d.getDate() - day + 3);
+    const firstThu = new Date(d.getFullYear(), 0, 4);
+    const wk = 1 + Math.round(((d - firstThu) / 86400000 - 3 + ((firstThu.getDay() + 6) % 7)) / 7);
+    return `${d.getFullYear()}-W${String(wk).padStart(2, '0')}`;
+  }
+  function periodKey(tab, dk) {
+    if (tab === 'daily') return dk;
+    if (tab === 'weekly') return isoWeekKey(dk);
+    if (tab === 'monthly') return dk.slice(0, 7);
+    if (tab === 'quarterly') return `${dk.slice(0, 4)}-Q${Math.floor((Number(dk.slice(5, 7)) - 1) / 3) + 1}`;
+    return dk.slice(0, 4);
+  }
+  function b64Encode(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+  function b64Decode(b64) {
+    const bin = atob(String(b64 || '').replace(/\s/g, ''));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  const ghToken = () => localStorage.getItem('mr_gh_token') || '';
+  async function ghGetJson(path) {
+    const tok = ghToken();
+    if (!tok) return null;
+    const res = await fetch(`https://api.github.com/repos/${OWNER}/${DATA_REPO}/contents/${path}?t=${Date.now()}`, {
+      headers: { Authorization: `Bearer ${tok}`, Accept: 'application/vnd.github+json' },
+    });
+    if (res.status === 404) return { sha: null, data: null };
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const j = await res.json();
+    return { sha: j.sha, data: JSON.parse(b64Decode(j.content)) };
+  }
+  async function ghPutJson(path, data, sha) {
+    const tok = ghToken();
+    if (!tok) return null;
+    const body = { message: `Sync journal ${todayKey()}`, content: b64Encode(JSON.stringify(data, null, 2)) };
+    if (sha) body.sha = sha;
+    const res = await fetch(`https://api.github.com/repos/${OWNER}/${DATA_REPO}/contents/${path}`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${tok}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const j = await res.json();
+    return j?.content?.sha || sha;
+  }
+  async function loadHandFont(fam, repoPath) {
+    const tok = ghToken();
+    if (!tok) return;
+    try {
+      const res = await fetch(`https://api.github.com/repos/${OWNER}/${DATA_REPO}/contents/${encodeURIComponent(repoPath).replace(/%2F/g, '/')}`, {
+        headers: { Authorization: `Bearer ${tok}`, Accept: 'application/vnd.github.raw' },
+      });
+      if (!res.ok) return;
+      const buf = await res.arrayBuffer();
+      const ff = new FontFace(fam, buf, { style: 'normal', weight: '400' });
+      await ff.load();
+      document.fonts.add(ff);
+    } catch (e) {}
+  }
+
+  const state = {
+    tab: 'daily',
+    date: todayKey(),
+    dark: localStorage.getItem('mr_journal_dark') === '1',
+    font: localStorage.getItem('mr_journal_font') || 'weiwandai',
+    sha: null,
+    data: (() => {
+      try { return JSON.parse(localStorage.getItem('mr_journal_local') || '{}'); } catch (e) { return {}; }
+    })(),
+    status: '',
+  };
+  if (!state.data.entries) state.data = { entries: {} };
+
+  function applyThemeAndFont() {
+    document.body.classList.toggle('is-dark', state.dark);
+    const map = {
+      weiwandai: `'MRJHandWeiwandai', 'MRJHandMy', 'PingFang SC', serif`,
+      my: `'MRJHandMy', 'MRJHandWeiwandai', 'PingFang SC', serif`,
+      danren: `'MRJHandDanren', 'MRJHandMy', 'PingFang SC', serif`,
+      ziyoushi: `'MRJHandZiyoushi', 'MRJHandMy', 'PingFang SC', serif`,
+    };
+    document.documentElement.style.setProperty('--hand-font', map[state.font] || map.weiwandai);
+  }
+
+  async function ensureFont(id) {
+    if (id === 'weiwandai') await loadHandFont('MRJHandWeiwandai', 'fonts/我们未完待续手写体.ttf');
+    else if (id === 'my') await loadHandFont('MRJHandMy', 'fonts/MindyHand-Full-large.ttf');
+    else if (id === 'danren') await loadHandFont('MRJHandDanren', 'fonts/淡人的低饱和手写体-1.ttf');
+    else if (id === 'ziyoushi') await loadHandFont('MRJHandZiyoushi', 'fonts/爱的自由诗手写体-1.ttf');
+  }
+
+  async function syncFromCloud() {
+    if (!ghToken()) return;
+    try {
+      state.status = '同步中…'; renderStatus();
+      const res = await ghGetJson(JOURNAL_PATH);
+      if (res && res.data && res.data.entries) {
+        state.sha = res.sha;
+        Object.entries(res.data.entries).forEach(([k, v]) => {
+          const cur = state.data.entries[k];
+          if (!cur || (v.updatedAt || 0) > (cur.updatedAt || 0)) state.data.entries[k] = v;
+        });
+        localStorage.setItem('mr_journal_local', JSON.stringify(state.data));
+      }
+      state.status = '已同步'; render();
+    } catch (e) {
+      state.status = '离线本地保存'; renderStatus();
+    }
+  }
+
+  async function pushToCloud() {
+    localStorage.setItem('mr_journal_local', JSON.stringify(state.data));
+    if (!ghToken()) { state.status = '已存本机（未设 Token）'; renderStatus(); return; }
+    try {
+      state.status = '云端保存中…'; renderStatus();
+      const remote = await ghGetJson(JOURNAL_PATH);
+      const merged = { entries: Object.assign({}, remote?.data?.entries || {}, state.data.entries) };
+      state.sha = await ghPutJson(JOURNAL_PATH, merged, remote?.sha || state.sha);
+      state.data = merged;
+      localStorage.setItem('mr_journal_local', JSON.stringify(state.data));
+      state.status = '☁️ 已同步'; renderStatus();
+    } catch (e) {
+      state.status = '本地已存（云端稍后重试）'; renderStatus();
+    }
+  }
+
+  function renderStatus() {
+    const el = document.querySelector('.mj-status');
+    if (el) el.textContent = state.status;
+  }
+
+  let saveTimer = null;
+  function render() {
+    applyThemeAndFont();
+    const root = document.getElementById('journal-app');
+    root.innerHTML = '';
+    const shell = document.createElement('div');
+    shell.className = 'mj-shell';
+    root.appendChild(shell);
+
+    const top = document.createElement('div');
+    top.className = 'mj-top';
+    top.innerHTML = `<span class="mj-title">📔 手帐日记</span>`;
+    [['📚 读书', '../'], ['🇰🇷 韩语', '../korean/']].forEach(([lbl, href]) => {
+      const b = document.createElement('button');
+      b.className = 'mj-btn'; b.textContent = lbl;
+      b.onclick = () => { location.href = href; };
+      top.appendChild(b);
+    });
+    const darkBtn = document.createElement('button');
+    darkBtn.className = 'mj-btn'; darkBtn.textContent = state.dark ? '☀️ 日纸' : '🌙 夜纸';
+    darkBtn.onclick = () => { state.dark = !state.dark; localStorage.setItem('mr_journal_dark', state.dark ? '1' : '0'); render(); };
+    top.appendChild(darkBtn);
+    shell.appendChild(top);
+
+    const tabs = document.createElement('div');
+    tabs.className = 'mj-tabs';
+    [['daily', '日记'], ['weekly', '周记'], ['monthly', '月记'], ['quarterly', '季度记'], ['yearly', '年记']].forEach(([k, lbl]) => {
+      const b = document.createElement('button');
+      b.className = 'mj-btn' + (state.tab === k ? ' on' : ''); b.textContent = lbl;
+      b.onclick = () => { state.tab = k; render(); };
+      tabs.appendChild(b);
+    });
+    shell.appendChild(tabs);
+
+    const dbar = document.createElement('div');
+    dbar.className = 'mj-date-bar';
+    const prev = document.createElement('button'); prev.className = 'mj-btn'; prev.textContent = '‹ 前一天';
+    prev.onclick = () => { state.date = shiftDay(state.date, -1); render(); };
+    const inp = document.createElement('input'); inp.type = 'date'; inp.className = 'mj-date-input'; inp.value = state.date;
+    inp.onchange = () => { if (inp.value) { state.date = inp.value; render(); } };
+    const next = document.createElement('button'); next.className = 'mj-btn'; next.textContent = '后一天 ›';
+    next.onclick = () => { state.date = shiftDay(state.date, 1); render(); };
+    const todayB = document.createElement('button'); todayB.className = 'mj-btn'; todayB.textContent = '今天';
+    todayB.onclick = () => { state.date = todayKey(); render(); };
+    dbar.append(prev, inp, next, todayB);
+    shell.appendChild(dbar);
+
+    const fullKey = `${state.tab}:${periodKey(state.tab, state.date)}`;
+    const curEntry = state.data.entries[fullKey] || { text: '' };
+
+    const card = document.createElement('div');
+    card.className = 'mj-paper-wrap';
+    const head = document.createElement('div');
+    head.className = 'mj-paper-head';
+    head.innerHTML = `<span>${periodKey(state.tab, state.date)}</span><span>手帐同步 · 与 Obsidian 互通</span>`;
+    card.appendChild(head);
+
+    const ta = document.createElement('textarea');
+    ta.className = 'mj-ta';
+    ta.placeholder = '写下今天的想法、心情或小碎片…（会自动保存并同步到 Obsidian）';
+    ta.value = curEntry.text || '';
+    ta.oninput = () => {
+      state.data.entries[fullKey] = { text: ta.value, updatedAt: Date.now() };
+      localStorage.setItem('mr_journal_local', JSON.stringify(state.data));
+      state.status = '保存中…'; renderStatus();
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => pushToCloud(), 900);
+    };
+    card.appendChild(ta);
+
+    const foot = document.createElement('div');
+    foot.className = 'mj-foot';
+    [['weiwandai', '未完待续'], ['my', '默认手写'], ['danren', '淡人'], ['ziyoushi', '自由诗']].forEach(([fid, flbl]) => {
+      const fb = document.createElement('button');
+      fb.className = 'mj-btn' + (state.font === fid ? ' on' : ''); fb.textContent = flbl;
+      fb.onclick = async () => {
+        state.font = fid; localStorage.setItem('mr_journal_font', fid);
+        await ensureFont(fid); render();
+      };
+      foot.appendChild(fb);
+    });
+    const syncB = document.createElement('button'); syncB.className = 'mj-btn'; syncB.textContent = '🔄 立即同步';
+    syncB.onclick = () => pushToCloud();
+    foot.appendChild(syncB);
+    const stEl = document.createElement('span'); stEl.className = 'mj-status'; stEl.textContent = state.status;
+    foot.appendChild(stEl);
+    card.appendChild(foot);
+    shell.appendChild(card);
+
+    const recentKeys = Object.keys(state.data.entries).filter(k => k.startsWith(state.tab + ':') && (state.data.entries[k].text || '').trim()).sort().reverse().slice(0, 12);
+    if (recentKeys.length) {
+      const rec = document.createElement('div');
+      rec.className = 'mj-recent';
+      recentKeys.forEach(k => {
+        const pk = k.split(':')[1];
+        const p = document.createElement('button');
+        p.className = 'mj-pill' + (k === fullKey ? ' on' : '');
+        p.textContent = pk;
+        p.onclick = () => { if (state.tab === 'daily') { state.date = pk; render(); } };
+        rec.appendChild(p);
+      });
+      shell.appendChild(rec);
+    }
+  }
+
+  render();
+  ensureFont(state.font).then(() => render());
+  syncFromCloud();
+})();
