@@ -799,13 +799,28 @@
 
     paraHtml(t, paraIdx) {
       const st = this.bookState(this.activeBook.vaultPath);
-      const anns = (st.annotations || []).filter(a => a.chapterIdx === this.idx && a.paraIdx === paraIdx && a.quote && t.includes(a.quote) && (this.storyMode ? a.mode === 'story' : (!a.mode || a.mode === 'orig')));
-      if (!anns.length) return this.data.settings.bionic ? bionicHtml(t) : escHtml(t);
+      const findRange = (str, q) => {
+        if (!str || !q) return null;
+        const s = str.indexOf(q);
+        if (s >= 0) return { start: s, end: s + q.length };
+        const nq = q.replace(/\s+/g, '');
+        if (!nq) return null;
+        let nt = '';
+        const idxMap = [];
+        for (let i = 0; i < str.length; i++) {
+          if (!/\s/.test(str[i])) { nt += str[i]; idxMap.push(i); }
+        }
+        const ns = nt.indexOf(nq);
+        if (ns < 0) return null;
+        return { start: idxMap[ns], end: idxMap[ns + nq.length - 1] + 1 };
+      };
+      const anns = (st.annotations || []).filter(a => a.chapterIdx === this.idx && a.paraIdx === paraIdx && a.quote && (this.storyMode ? a.mode === 'story' : (!a.mode || a.mode === 'orig')));
       const spans = [];
       for (const a of anns) {
-        const s = t.indexOf(a.quote);
-        if (s >= 0) spans.push({ start: s, end: s + a.quote.length, ann: a });
+        const rg = findRange(t, a.quote);
+        if (rg) spans.push({ start: rg.start, end: rg.end, ann: a });
       }
+      if (!spans.length) return this.data.settings.bionic ? bionicHtml(t) : escHtml(t);
       spans.sort((a, b) => a.start - b.start);
       let pos = 0, out = '';
       for (const sp of spans) {
