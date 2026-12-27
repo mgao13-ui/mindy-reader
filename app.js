@@ -947,9 +947,16 @@
           b.style.color = this.stickerColor;
           b.onclick = async () => {
             const wrapEl = document.querySelector('.mr-body-wrap');
-            const y = Math.round((wrapEl ? wrapEl.scrollTop : 0) + 180);
+            const targetY = wrapEl ? (wrapEl.getBoundingClientRect().top + 180) : 220;
+            const slots = Array.from(document.querySelectorAll('.mr-body .mr-para-slot'));
+            let bestIdx = 0, bestDist = Infinity, relY = 16;
+            slots.forEach((sl, idx) => {
+              const r = sl.getBoundingClientRect();
+              const d = targetY < r.top ? r.top - targetY : (targetY > r.bottom ? targetY - r.bottom : 0);
+              if (d < bestDist) { bestDist = d; bestIdx = idx; relY = Math.round(Math.max(4, Math.min(r.height || 40, targetY - r.top))); }
+            });
             st.stickers = st.stickers || [];
-            st.stickers.push({ id: 's' + Date.now().toString(36), chapterIdx: this.idx, mode: this.storyMode ? 'story' : 'orig', kind: sk.id, color: this.stickerColor, x: 40, y, rot: 0, scale: 1 });
+            st.stickers.push({ id: 's' + Date.now().toString(36), chapterIdx: this.idx, paraIdx: slots.length ? bestIdx : undefined, mode: this.storyMode ? 'story' : 'orig', kind: sk.id, color: this.stickerColor, x: 40, y: slots.length ? relY : Math.round((wrapEl ? wrapEl.scrollTop : 0) + 180), rot: 0, scale: 1 });
             await this.saveAll();
             this.render();
           };
@@ -1069,15 +1076,17 @@
         });
       }
 
-      // Freehand floating arrows & note stickers on page
+      // Freehand floating arrows & note stickers on page (paragraph-anchored so they move with text)
       body.style.position = 'relative';
+      const paraSlots = Array.from(body.querySelectorAll('.mr-para-slot'));
       (st.stickers || []).filter(s => s.chapterIdx === this.idx && (this.storyMode ? s.mode === 'story' : (!s.mode || s.mode === 'orig'))).forEach(s => {
         const def = NOTE_STICKERS.find(x => x.id === s.kind);
         if (!def) return;
-        const el = body.createDiv('mr-page-sticker');
+        const host = (typeof s.paraIdx === 'number' && paraSlots[s.paraIdx]) ? paraSlots[s.paraIdx] : body;
+        const el = host.createDiv('mr-page-sticker');
         el.style.color = s.color || '#B03A2E';
         el.style.left = `calc(50% + ${s.x || 0}px)`;
-        el.style.top = `${s.y || 120}px`;
+        el.style.top = `${s.y ?? 16}px`;
         el.style.transform = `translate(-50%, -50%) rotate(${s.rot || 0}deg) scale(${s.scale || 1})`;
         const inner = el.createDiv('mr-stk-body');
         if (def.svg) inner.innerHTML = def.svg; else inner.textContent = def.text;
@@ -1086,10 +1095,10 @@
         tools.createEl('button', { cls: 'mr-stk-act', text: '＋' }).onclick = async ev => { ev.stopPropagation(); s.scale = Math.min(2.6, Math.round(((s.scale || 1) + 0.18) * 100) / 100); await this.saveAll(); this.render(); };
         tools.createEl('button', { cls: 'mr-stk-act', text: '－' }).onclick = async ev => { ev.stopPropagation(); s.scale = Math.max(0.5, Math.round(((s.scale || 1) - 0.18) * 100) / 100); await this.saveAll(); this.render(); };
         tools.createEl('button', { cls: 'mr-stk-act', text: '✕' }).onclick = async ev => { ev.stopPropagation(); st.stickers = (st.stickers || []).filter(k => k.id !== s.id); await this.saveAll(); this.render(); };
-        let dg = false, mv = false, sx = 0, sy = 0, ox = s.x || 0, oy = s.y || 120;
+        let dg = false, mv = false, sx = 0, sy = 0, ox = s.x || 0, oy = s.y ?? 16;
         el.addEventListener('pointerdown', ev => {
           if (ev.target.closest('.mr-stk-tools')) return;
-          dg = true; mv = false; sx = ev.clientX; sy = ev.clientY; ox = s.x || 0; oy = s.y || 120;
+          dg = true; mv = false; sx = ev.clientX; sy = ev.clientY; ox = s.x || 0; oy = s.y ?? 16;
           try { el.setPointerCapture(ev.pointerId); } catch (e) {}
         });
         el.addEventListener('pointermove', ev => {
@@ -1100,8 +1109,28 @@
         });
         const endS = async ev => {
           if (!dg) return; dg = false;
-          if (mv) { s.x = Math.round(ox + ev.clientX - sx); s.y = Math.round(oy + ev.clientY - sy); await this.saveAll(); }
-          else { el.classList.toggle('is-sel'); }
+          if (mv) {
+            const er = el.getBoundingClientRect();
+            const cx = er.left + er.width / 2, cy = er.top + er.height / 2;
+            let bestIdx = -1, bestDist = Infinity, bestRect = null;
+            paraSlots.forEach((sl, idx) => {
+              const r = sl.getBoundingClientRect();
+              const d = cy < r.top ? r.top - cy : (cy > r.bottom ? cy - r.bottom : 0);
+              if (d < bestDist) { bestDist = d; bestIdx = idx; bestRect = r; }
+            });
+            if (bestIdx >= 0 && bestRect) {
+              s.paraIdx = bestIdx;
+              s.x = Math.round(cx - (bestRect.left + bestRect.width / 2));
+              s.y = Math.round(cy - bestRect.top);
+              if (paraSlots[bestIdx] !== el.parentElement) paraSlots[bestIdx].appendChild(el);
+              el.style.left = `calc(50% + ${s.x}px)`;
+              el.style.top = `${s.y}px`;
+            } else {
+              s.x = Math.round(ox + ev.clientX - sx);
+              s.y = Math.round(oy + ev.clientY - sy);
+            }
+            await this.saveAll();
+          } else { el.classList.toggle('is-sel'); }
         };
         el.addEventListener('pointerup', endS);
         el.addEventListener('pointercancel', endS);
@@ -1584,6 +1613,19 @@
             });
           }
           if (incSticky.checked) {
+            const slots = Array.from(body.querySelectorAll('.mr-para-slot'));
+            (st.stickers || []).filter(s => s.chapterIdx === ci && (this.storyMode ? s.mode === 'story' : (!s.mode || s.mode === 'orig'))).forEach(s => {
+              const def = NOTE_STICKERS.find(x => x.id === s.kind);
+              if (!def) return;
+              const host = (typeof s.paraIdx === 'number' && slots[s.paraIdx]) ? slots[s.paraIdx] : body;
+              const el = host.createDiv('mr-page-sticker');
+              el.style.color = s.color || '#B03A2E';
+              el.style.left = `calc(50% + ${s.x || 0}px)`;
+              el.style.top = `${s.y ?? 16}px`;
+              el.style.transform = `translate(-50%, -50%) rotate(${s.rot || 0}deg) scale(${s.scale || 1})`;
+              const inner = el.createDiv('mr-stk-body');
+              if (def.svg) inner.innerHTML = def.svg; else inner.textContent = def.text;
+            });
             const rawNote = String((st.chapterNotes || {})[ci] || '');
             const splitM = rawNote.match(/^(.*?)(?:\n+|^)\s*(?:奶蛋回|🤖|↳)[:：]?\s*([\s\S]*)$/);
             const myNote = splitM ? splitM[1].trim() : rawNote.trim();
