@@ -1061,6 +1061,7 @@
           const nearSide = (qPos >= 0 && qPos > (text || '').length / 2) ? 'right' : 'left';
           const edgeCls = isFirst ? ' mr-ann-edge-top' : (isLast ? ' mr-ann-edge-bottom' : '');
           msgs.forEach((m, mi) => {
+            if (m.hideOnPage) return;
             const isAi = m.author && m.author !== 'me';
             const tgt = mi === 0 ? a : m;
             const side = (mi > 0 && isAi) ? (nearSide === 'left' ? 'right' : 'left') : nearSide;
@@ -1519,6 +1520,7 @@
           } else {
             wrap.createDiv('mr-msg-bubble').innerHTML = formatCommentHtml(m.text);
             const ma = wrap.createDiv('mr-msg-acts');
+            ma.createEl('button', { cls: 'mr-msg-act', text: m.hideOnPage ? '👁 上页' : '🙈 仅弹窗' }).onclick = async () => { m.hideOnPage = !m.hideOnPage; await this.saveAll(); renderMsgs(); this.render(); };
             ma.createEl('button', { cls: 'mr-msg-act', text: '✎ 修改' }).onclick = () => { m._editing = true; renderMsgs(); };
             ma.createEl('button', { cls: 'mr-msg-act', text: '🗑 删除' }).onclick = async () => { ann.messages.splice(mi, 1); await this.saveAll(); renderMsgs(); this.render(); };
           }
@@ -1538,13 +1540,12 @@
         if (v) { ann.messages.push({ author: 'me', text: v, ts: Date.now() }); ta.value = ''; }
         await this.saveAll(); ov.remove(); this.render();
       };
-      const aiBtn = acts.createEl('button', { cls: 'mr-btn', text: '🤖 回复' });
-      aiBtn.onclick = async () => {
+      const askAiWithMode = async (hideQuestionOnPage) => {
         const v = ta.value.trim();
         if (isNew && !st.annotations.some(x => x.id === ann.id)) st.annotations.push(ann);
-        if (v) { ann.messages.push({ author: 'me', text: v, ts: Date.now() }); ta.value = ''; renderMsgs(); }
+        if (v) { ann.messages.push({ author: 'me', text: v, ts: Date.now(), ...(hideQuestionOnPage ? { hideOnPage: true } : {}) }); ta.value = ''; renderMsgs(); }
         if (!ann.messages.length) { Notice('先写一句你的想法吧～'); return; }
-        aiBtn.disabled = true; aiBtn.textContent = '思考中…';
+        aiBtn.disabled = true; aiOnlyBtn.disabled = true; aiBtn.textContent = '思考中…';
         try {
           const ch = this.activeBook.chapters[this.idx] || {};
           const para = (ch.paras && ch.paras[ann.paraIdx]) || '';
@@ -1557,9 +1558,14 @@
         } catch (e) {
           Notice(e.message || 'AI 回复失败');
         } finally {
-          aiBtn.disabled = false; aiBtn.textContent = '🤖 回复';
+          aiBtn.disabled = false; aiOnlyBtn.disabled = false; aiBtn.textContent = '🤖 回复';
         }
       };
+      const aiBtn = acts.createEl('button', { cls: 'mr-btn', text: '🤖 回复' });
+      aiBtn.onclick = () => askAiWithMode(false);
+      const aiOnlyBtn = acts.createEl('button', { cls: 'mr-btn', text: '🤫 仅回复上页' });
+      aiOnlyBtn.title = '你的提问只留在弹窗记录，书页上只显示回复';
+      aiOnlyBtn.onclick = () => askAiWithMode(true);
       if (!isNew) {
         if ((a => (a.offset && (a.offset.x || a.offset.y)) || (a.offsetCompact && (a.offsetCompact.x || a.offsetCompact.y)))(ann)) {
           const rstBtn = acts.createEl('button', { cls: 'mr-btn', text: '↺ 归位' });
@@ -1650,6 +1656,7 @@
               const qPos = (text || '').indexOf(a.quote || '');
               const nearSide = (qPos >= 0 && qPos > (text || '').length / 2) ? 'right' : 'left';
               msgs.forEach((m, mi) => {
+                if (m.hideOnPage) return;
                 const isAi = m.author && m.author !== 'me';
                 const tgt = mi === 0 ? a : m;
                 const side = (mi > 0 && isAi) ? (nearSide === 'left' ? 'right' : 'left') : nearSide;
