@@ -792,6 +792,11 @@
       }
     }
 
+    isChapterBubbleOn(st, chapIdx) {
+      const ov = st && st.chapterBubbleEnabled && st.chapterBubbleEnabled[chapIdx];
+      return typeof ov === 'boolean' ? ov : !!this.data.settings.bubbleEnabled;
+    }
+
     paraHtml(t, paraIdx) {
       const st = this.bookState(this.activeBook.vaultPath);
       const anns = (st.annotations || []).filter(a => a.chapterIdx === this.idx && a.paraIdx === paraIdx && a.quote && t.includes(a.quote) && (this.storyMode ? a.mode === 'story' : (!a.mode || a.mode === 'orig')));
@@ -1049,7 +1054,7 @@
         curChap.paras.forEach((t, pi) => {
           const pWrap = body.createDiv('mr-para-slot');
           const hasQuote = /[“「][^”」]{1,300}[”」]/.test(t);
-          if (cfg.bubbleEnabled && hasQuote) {
+          if (this.isChapterBubbleOn(st, this.idx) && hasQuote) {
             const parts = t.split(/([“「][^”」]{1,300}[”」])/g).filter(Boolean);
             const isPureDlg = parts.length === 1 && /^[“「]/.test(parts[0]);
             if (!isPureDlg || !prevWasPureDlg) dlgSide = dlgSide === 'left' ? 'right' : 'left';
@@ -1862,6 +1867,23 @@
           b.classList.add('on');
         };
       });
+      if (this.activeBook) {
+        const st = this.bookState(this.activeBook.vaultPath);
+        st.chapterBubbleEnabled = st.chapterBubbleEnabled || {};
+        const chOv = st.chapterBubbleEnabled[this.idx];
+        const ovRow = sheet.createDiv('mr-chip-row');
+        ovRow.style.marginTop = '8px';
+        const curMode = typeof chOv === 'boolean' ? (chOv ? 'on' : 'off') : 'auto';
+        [['auto', `第${this.idx + 1}章：跟随全书`], ['on', '仅本章开气泡'], ['off', '仅本章关气泡']].forEach(([val, lbl]) => {
+          const b = ovRow.createEl('button', { cls: 'mr-chip' + (curMode === val ? ' on' : ''), text: lbl });
+          b.onclick = () => {
+            if (val === 'auto') delete st.chapterBubbleEnabled[this.idx];
+            else st.chapterBubbleEnabled[this.idx] = (val === 'on');
+            ovRow.querySelectorAll('.mr-chip').forEach(x => x.classList.remove('on'));
+            b.classList.add('on');
+          };
+        });
+      }
       const featRow = sheet.createDiv('mr-chip-row');
       featRow.style.marginTop = '10px';
       const bioBtn = featRow.createEl('button', { cls: 'mr-chip' + (cfg.bionic ? ' on' : ''), text: `仿生阅读 ${cfg.bionic ? '开' : '关'}` });
