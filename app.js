@@ -987,7 +987,7 @@
               if (mkEl) box.style.top = `${mkEl.offsetTop}px`;
             }
             box.style.transform = `translate(${off.x}px, ${off.y}px) rotate(${rot}deg)`;
-            if (tgt.scale) box.style.fontSize = `${(0.84 * tgt.scale).toFixed(2)}em`;
+            if (tgt.scale) box.style.fontSize = `${(0.92 * tgt.scale).toFixed(2)}em`;
             if (tgt.width) { box.style.width = `${tgt.width}px`; box.style.maxWidth = `${tgt.width}px`; }
             const w = box.createDiv('mr-msg-wrap ' + (isAi ? 'ai' : 'me'));
             if (isAi) w.createDiv({ cls: 'mr-msg-sender', text: '🤖：' });
@@ -1302,7 +1302,7 @@
         ev.stopPropagation();
         const { nw, ns } = calc(ev);
         box.style.width = `${nw}px`; box.style.maxWidth = `${nw}px`;
-        box.style.fontSize = `${(0.84 * ns).toFixed(2)}em`;
+        box.style.fontSize = `${(0.92 * ns).toFixed(2)}em`;
       });
       const endRsz = async ev => {
         if (!rsz) return;
