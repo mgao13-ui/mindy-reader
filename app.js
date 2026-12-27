@@ -894,6 +894,8 @@
         const pop = root.createDiv('mr-more-pop');
         const noteRow = pop.createDiv({ cls: 'mr-more-item', text: '✎ 本章阅读笔记 / 便利贴' });
         noteRow.onclick = () => { this.drawer = ''; this.render(); this.openChapterNoteModal(document.querySelector('.mr-root')); };
+        const pdfRow = pop.createDiv({ cls: 'mr-more-item', text: '📄 导出 PDF（含批注）' });
+        pdfRow.onclick = () => { this.drawer = ''; this.render(); this.openPdfExportModal(document.querySelector('.mr-root')); };
         const syncRow = pop.createDiv({ cls: 'mr-more-item', text: '🔄 与 Obsidian 双向同步' });
         syncRow.onclick = () => { this.drawer = ''; this.render(); this.manualSync(); };
         const tokRow = pop.createDiv({ cls: 'mr-more-item', text: '🤖 设置 Gemini Key / Token' });
@@ -990,7 +992,7 @@
             if (tgt.scale) box.style.fontSize = `${(0.92 * tgt.scale).toFixed(2)}em`;
             if (tgt.width) { box.style.width = `${tgt.width}px`; box.style.maxWidth = `${tgt.width}px`; }
             const w = box.createDiv('mr-msg-wrap ' + (isAi ? 'ai' : 'me'));
-            if (isAi) w.createDiv({ cls: 'mr-msg-sender', text: '🤖：' });
+            if (isAi) w.createDiv({ cls: 'mr-msg-sender', text: '↳' });
             w.createDiv('mr-msg-bubble').innerHTML = formatCommentHtml(m.text);
             this.bindDragAndResize(box, tgt, rot, () => this.openBubbleModal(root, a, false));
           });
@@ -1117,7 +1119,7 @@
         }
         if (aiReply) {
           const aiS = stickyWrap.createDiv('mr-sticky mr-sticky-ai');
-          aiS.createDiv({ cls: 'mr-sticky-ai-head', text: '🤖：' });
+          aiS.createDiv({ cls: 'mr-sticky-ai-head', text: '↳' });
           aiS.createDiv({ cls: 'mr-sticky-ai-text', text: aiReply });
         }
       }
@@ -1391,7 +1393,7 @@
         ann.messages.forEach((m, mi) => {
           const isAi = m.author && m.author !== 'me';
           const wrap = thread.createDiv('mr-msg-wrap ' + (isAi ? 'ai' : 'me'));
-          if (isAi) wrap.createDiv({ cls: 'mr-msg-sender', text: '🤖：' });
+          if (isAi) wrap.createDiv({ cls: 'mr-msg-sender', text: '↳' });
           if (m._editing) {
             const edTa = wrap.createEl('textarea', { cls: 'mr-ta', attr: { rows: '4' } });
             edTa.value = m.text || '';
@@ -1455,6 +1457,170 @@
       }
       acts.createEl('button', { cls: 'mr-btn', text: '关闭' }).onclick = () => { ov.remove(); this.render(); };
       ov.onclick = e => { if (e.target === ov) { ov.remove(); this.render(); } };
+    }
+
+    openPdfExportModal(root) {
+      const book = this.activeBook;
+      const chaps = book.chapters || [];
+      const st = this.bookState(book.vaultPath);
+      const cfg = this.data.settings;
+      const ov = root.createDiv('mr-ov');
+      const modal = ov.createDiv('mr-modal');
+      const head = modal.createDiv('mr-modal-head');
+      head.createDiv({ cls: 'mr-modal-quote', text: `📄 导出 PDF · 《${book.title}》` });
+      const quick = head.createDiv('mr-fmt-bar');
+      const selected = new Set();
+      for (let i = 0; i <= this.idx && i < chaps.length; i++) selected.add(i);
+
+      const list = modal.createDiv('mr-thread');
+      list.style.maxHeight = '44vh';
+      const hasNotes = ci => {
+        const aCnt = (st.annotations || []).filter(a => a.chapterIdx === ci && (this.storyMode ? a.mode === 'story' : (!a.mode || a.mode === 'orig'))).length;
+        const sCnt = (st.stickers || []).filter(s => s.chapterIdx === ci && (this.storyMode ? s.mode === 'story' : (!s.mode || s.mode === 'orig'))).length;
+        const cn = String((st.chapterNotes || {})[ci] || '').trim();
+        return aCnt + sCnt + (cn ? 1 : 0);
+      };
+      const renderList = () => {
+        list.empty();
+        chaps.forEach((c, ci) => {
+          const row = list.createEl('label', 'mr-ann-row');
+          row.style.cursor = 'pointer';
+          const cb = row.createEl('input', { attr: { type: 'checkbox' } });
+          cb.checked = selected.has(ci);
+          cb.onchange = () => { if (cb.checked) selected.add(ci); else selected.delete(ci); };
+          const cnt = hasNotes(ci);
+          row.createSpan({ text: `${ci + 1}. ${c.title || '第' + (ci + 1) + '章'}${ci === this.idx ? '（当前）' : ''}` });
+          if (cnt > 0) row.createSpan({ cls: 'mr-dim', text: ` ✎${cnt}` });
+        });
+      };
+      renderList();
+
+      [
+        { label: '📍 到当前章为止', fn: () => { selected.clear(); for (let i = 0; i <= this.idx; i++) selected.add(i); renderList(); } },
+        { label: '📖 全书', fn: () => { selected.clear(); chaps.forEach((_, i) => selected.add(i)); renderList(); } },
+        { label: '✎ 仅有批注的章', fn: () => { selected.clear(); chaps.forEach((_, i) => { if (hasNotes(i) > 0) selected.add(i); }); renderList(); } },
+      ].forEach(b => {
+        const btn = quick.createEl('button', { cls: 'mr-fmt-btn', text: b.label });
+        btn.onclick = b.fn;
+      });
+
+      const foot = modal.createDiv('mr-modal-foot');
+      const incStickyLabel = foot.createEl('label', 'mr-dim');
+      incStickyLabel.style.display = 'flex'; incStickyLabel.style.alignItems = 'center'; incStickyLabel.style.gap = '6px'; incStickyLabel.style.marginBottom = '8px';
+      const incSticky = incStickyLabel.createEl('input', { attr: { type: 'checkbox' } });
+      incSticky.checked = true;
+      incStickyLabel.appendChild(document.createTextNode('包含章末想法便利贴与贴纸'));
+
+      const acts = foot.createDiv('mr-foot-acts');
+      const goBtn = acts.createEl('button', { cls: 'mr-btn on', text: '🖨 生成并导出 PDF' });
+      goBtn.onclick = () => {
+        const idxs = Array.from(selected).sort((a, b) => a - b);
+        if (!idxs.length) { Notice('请至少勾选一章'); return; }
+        const old = document.getElementById('mr-print-stage');
+        if (old) old.remove();
+        const stage = document.createElement('div');
+        stage.id = 'mr-print-stage';
+        const rootCls = Array.from(root.classList).filter(c => c !== 'mr-page-mode').join(' ');
+        const shell = stage.createDiv(rootCls);
+        const origIdx = this.idx;
+        idxs.forEach((ci, pos) => {
+          this.idx = ci;
+          const sec = shell.createDiv('mr-print-chap');
+          if (pos < idxs.length - 1) sec.style.pageBreakAfter = 'always';
+          const body = sec.createDiv('mr-body');
+          body.style.fontSize = `${cfg.fontSize || 17}px`;
+          if (cfg.lineHeight) body.style.setProperty('--mr-lh', String(cfg.lineHeight));
+          if (cfg.paraGap !== undefined) body.style.setProperty('--mr-pgap', `${cfg.paraGap}px`);
+          if (cfg.fontFamily === 'songti') body.style.fontFamily = '"Songti SC", "STSong", "Noto Serif SC", serif';
+          const curChap = book.chapters[ci] || { title: '', paras: [] };
+          const storyChap = this.storyMode ? book.storyByTitle[(curChap.title || '').trim()] : null;
+          const renderChapAnns = (slot, text, pi, totP) => {
+            const pAnns = (st.annotations || []).filter(a => a.chapterIdx === ci && a.paraIdx === pi && (this.storyMode ? a.mode === 'story' : (!a.mode || a.mode === 'orig')) && ((a.messages && a.messages.length) || a.note));
+            pAnns.forEach((a, ai) => {
+              const msgs = Array.isArray(a.messages) ? a.messages : (a.note ? [{ author: 'me', text: a.note }] : []);
+              const qPos = (text || '').indexOf(a.quote || '');
+              const nearSide = (qPos >= 0 && qPos > (text || '').length / 2) ? 'right' : 'left';
+              msgs.forEach((m, mi) => {
+                const isAi = m.author && m.author !== 'me';
+                const tgt = mi === 0 ? a : m;
+                const side = (mi > 0 && isAi) ? (nearSide === 'left' ? 'right' : 'left') : nearSide;
+                const box = slot.createDiv(`mr-inline-thread mr-ann-near-${side}`);
+                box.style.setProperty('--mr-ann', annCommentColor(a));
+                const rot = ((annHash(a) + mi * 5) % 13 - 6) / 10;
+                const off = (tgt.offset && typeof tgt.offset.x === 'number') ? tgt.offset : (tgt.offsetCompact && typeof tgt.offsetCompact.x === 'number' ? tgt.offsetCompact : { x: 0, y: (mi > 0 && !isAi) ? mi * 46 : 0 });
+                box.style.transform = `translate(${off.x}px, ${off.y}px) rotate(${rot}deg)`;
+                if (tgt.scale) box.style.fontSize = `${(0.92 * tgt.scale).toFixed(2)}em`;
+                if (tgt.width) { box.style.width = `${tgt.width}px`; box.style.maxWidth = `${tgt.width}px`; }
+                const w = box.createDiv('mr-msg-wrap ' + (isAi ? 'ai' : 'me'));
+                if (isAi) w.createDiv({ cls: 'mr-msg-sender', text: '↳' });
+                w.createDiv('mr-msg-bubble').innerHTML = formatCommentHtml(m.text);
+              });
+            });
+          };
+          if (storyChap) {
+            body.createEl('h2', { cls: 'mr-story-title', text: storyChap.title });
+            (storyChap.beats || []).forEach((b, bi) => {
+              const slot = body.createDiv('mr-para-slot');
+              if (b.type === 'nar' || b.type === 'narr') {
+                const p = slot.createEl('p', 'mr-story-narr');
+                p.innerHTML = this.paraHtml(b.text, bi);
+              } else {
+                const side = b.side || (bi % 2 === 0 ? 'left' : 'right');
+                const row = slot.createDiv(`mr-dlg-p mr-style-${cfg.bubbleStyle || 'ios'}`);
+                const bw = row.createSpan(`mr-dlg-row ${side}`);
+                if (b.speaker && side === 'left') bw.createSpan({ cls: 'mr-avatar', text: b.speaker.slice(0, 1) });
+                const bb = bw.createSpan('mr-dlg-bubble');
+                bb.innerHTML = this.paraHtml(b.text, bi);
+                if (b.speaker && side === 'right') bw.createSpan({ cls: 'mr-avatar', text: b.speaker.slice(0, 1) });
+              }
+              renderChapAnns(slot, b.text, bi, (storyChap.beats || []).length);
+            });
+          } else {
+            if (curChap.title) body.createEl('h2', { cls: 'mr-story-title', text: curChap.title });
+            (curChap.paras || []).forEach((t, pi) => {
+              const slot = body.createDiv('mr-para-slot');
+              const p = slot.createEl('p');
+              p.innerHTML = this.paraHtml(t, pi);
+              renderChapAnns(slot, t, pi, (curChap.paras || []).length);
+            });
+          }
+          if (incSticky.checked) {
+            const rawNote = String((st.chapterNotes || {})[ci] || '');
+            const splitM = rawNote.match(/^(.*?)(?:\n+|^)\s*(?:奶蛋回|🤖|↳)[:：]?\s*([\s\S]*)$/);
+            const myNote = splitM ? splitM[1].trim() : rawNote.trim();
+            const aiReply = splitM ? splitM[2].trim() : '';
+            if (myNote || aiReply) {
+              const noteCol = (st.chapterNoteColors || {})[ci] || '';
+              const sw = body.createDiv('mr-sticky-wrap');
+              if (myNote) {
+                const isPlain = !noteCol || noteCol === 'none';
+                const myS = sw.createDiv('mr-sticky mr-sticky-me' + (isPlain ? ' mr-sticky-plain' : ''));
+                if (!isPlain) { myS.style.background = noteCol; myS.style.color = isDarkHex(noteCol) ? '#F2F2F7' : '#2C2620'; }
+                myS.createDiv({ cls: 'mr-sticky-me-text', text: myNote });
+              }
+              if (aiReply) {
+                const aiS = sw.createDiv('mr-sticky mr-sticky-ai');
+                aiS.createDiv({ cls: 'mr-sticky-ai-head', text: '↳' });
+                aiS.createDiv({ cls: 'mr-sticky-ai-text', text: aiReply });
+              }
+            }
+          }
+        });
+        this.idx = origIdx;
+        document.body.appendChild(stage);
+        document.body.classList.add('mr-printing');
+        ov.remove();
+        const cleanup = () => {
+          document.body.classList.remove('mr-printing');
+          const s = document.getElementById('mr-print-stage');
+          if (s) s.remove();
+          window.removeEventListener('afterprint', cleanup);
+        };
+        window.addEventListener('afterprint', cleanup);
+        setTimeout(() => { window.print(); }, 180);
+      };
+      acts.createEl('button', { cls: 'mr-btn', text: '取消' }).onclick = () => ov.remove();
+      ov.onclick = e => { if (e.target === ov) ov.remove(); };
     }
 
     openChapterNoteModal(root) {

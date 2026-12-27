@@ -1347,3 +1347,18 @@ html, body, #app {
   border-color: var(--interactive-accent);
   color: var(--interactive-accent);
 }
+
+#mr-print-stage { display: none; }
+@media print {
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body.mr-printing > *:not(#mr-print-stage) { display: none !important; }
+  body.mr-printing #mr-print-stage {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    overflow: visible !important;
+  }
+  #mr-print-stage .mr-body::before { display: none !important; }
+  #mr-print-stage .mr-ann-resize { display: none !important; }
+  #mr-print-stage .mr-print-chap { padding: 12px 0; }
+}
