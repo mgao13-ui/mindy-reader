@@ -821,25 +821,23 @@
         if (rg) spans.push({ start: rg.start, end: rg.end, ann: a });
       }
       if (!spans.length) return this.data.settings.bionic ? bionicHtml(t) : escHtml(t);
-      spans.sort((a, b) => a.start - b.start);
-      let pos = 0, out = '';
-      for (const sp of spans) {
-        if (sp.start < pos) continue;
-        if (sp.start > pos) {
-          const seg = t.slice(pos, sp.start);
-          out += this.data.settings.bionic ? bionicHtml(seg) : escHtml(seg);
+      const pts = new Set([0, t.length]);
+      spans.forEach(sp => { pts.add(sp.start); pts.add(sp.end); });
+      const bounds = Array.from(pts).sort((a, b) => a - b);
+      let out = '';
+      for (let i = 0; i < bounds.length - 1; i++) {
+        const s = bounds[i], e = bounds[i + 1];
+        if (s >= e) continue;
+        const seg = t.slice(s, e);
+        let chunk = this.data.settings.bionic ? bionicHtml(seg) : escHtml(seg);
+        const active = spans.filter(sp => sp.start <= s && sp.end >= e).sort((a, b) => (a.end - a.start) - (b.end - b.start));
+        for (const sp of active) {
+          const col = annCommentColor(sp.ann);
+          const rawPen = sp.ann.pen || 'highlight';
+          const pen = rawPen === 'hl' ? 'highlight' : rawPen === 'under' ? 'underline' : rawPen;
+          chunk = `<mark class="mr-pen mr-pen-${pen}" data-ann="${escHtml(sp.ann.id)}" style="--mr-ann:${col}">${chunk}</mark>`;
         }
-        const seg = t.slice(sp.start, sp.end);
-        const inner = this.data.settings.bionic ? bionicHtml(seg) : escHtml(seg);
-        const col = annCommentColor(sp.ann);
-        const rawPen = sp.ann.pen || 'highlight';
-        const pen = rawPen === 'hl' ? 'highlight' : rawPen === 'under' ? 'underline' : rawPen;
-        out += `<mark class="mr-pen mr-pen-${pen}" data-ann="${escHtml(sp.ann.id)}" style="--mr-ann:${col}">${inner}</mark>`;
-        pos = sp.end;
-      }
-      if (pos < t.length) {
-        const seg = t.slice(pos);
-        out += this.data.settings.bionic ? bionicHtml(seg) : escHtml(seg);
+        out += chunk;
       }
       return out;
     }
