@@ -253,12 +253,6 @@
     { id: 'creased', label: '折痕牛皮', file: './journal/papers/creased.jpg', bg: '#EBE3D3', local: true },
     { id: 'crinkle', label: '皱纹白纸', file: './journal/papers/crinkle.jpg', bg: '#F4F4F4', local: true },
     { id: 'ribbed', label: '竖纹压花', file: './journal/papers/ribbed.jpg', bg: '#F3F3F1', local: true },
-    { id: 'crumple-gray', label: '揉皱灰纸', file: './journal/papers/crumple-gray.jpg', bg: '#E3DFDC', local: true },
-    { id: 'paperclip', label: '回形针纸', file: './journal/papers/paperclip.jpg', bg: '#E5DCCD', local: true },
-    { id: 'spiral-dot', label: '活页点阵', file: './journal/papers/spiral-dot.jpg', bg: '#FAFAFA', local: true },
-    { id: 'spiral-grid', label: '活页方格', file: './journal/papers/spiral-grid.jpg', bg: '#FAFAFA', local: true },
-    { id: 'spiral-blank', label: '活页空白', file: './journal/papers/spiral-blank.jpg', bg: '#FFFFFF', local: true },
-    { id: 'binder-4ring', label: '四孔活页', file: './journal/papers/binder-4ring.jpg', bg: '#F2EEE6', local: true },
   ];
   const NOTE_STICKERS = [
     { id: 'arr-curve-br', label: '↘手绘', svg: '<svg viewBox="0 0 68 36" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9 C 22 4, 44 12, 60 27"/><path d="M51 27 C 55 27, 58 27, 61 28 C 60 24, 60 21, 59 18"/></svg>' },
