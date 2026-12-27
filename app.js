@@ -490,6 +490,54 @@
       const m = manifest.get(ir.getAttribute('idref'));
       if (m && files.has(m.href)) spine.push(m.href);
     });
+    // Parse parent-child TOC hierarchy from EPUB3 nav or EPUB2 toc.ncx if present
+    const tocLevelByHref = new Map();
+    let hasTocHierarchy = false;
+    try {
+      let navHref = '', ncxHref = '';
+      opf.querySelectorAll('manifest > item').forEach(it => {
+        const props = (it.getAttribute('properties') || '').split(/\s+/);
+        const mt = it.getAttribute('media-type') || '';
+        const hr = resolvePath(opfPath, it.getAttribute('href') || '');
+        if (props.includes('nav') && files.has(hr)) navHref = hr;
+        if (mt === 'application/x-dtbncx+xml' && files.has(hr)) ncxHref = hr;
+      });
+      if (navHref) {
+        const ndoc = dp.parseFromString(dec.decode(files.get(navHref)), 'text/html');
+        const tocNav = ndoc.querySelector('nav[epub\\:type="toc"], nav[role="doc-toc"], nav');
+        const walkOl = (ol, lv) => {
+          if (!ol) return;
+          Array.from(ol.children).forEach(li => {
+            if (li.tagName.toLowerCase() !== 'li') return;
+            const a = li.querySelector(':scope > a, :scope > span > a');
+            if (a) {
+              const hr = resolvePath(navHref, (a.getAttribute('href') || '').split('#')[0]);
+              if (hr && !tocLevelByHref.has(hr)) tocLevelByHref.set(hr, lv);
+              if (lv > 0) hasTocHierarchy = true;
+            }
+            const sub = li.querySelector(':scope > ol');
+            if (sub) walkOl(sub, lv + 1);
+          });
+        };
+        if (tocNav) walkOl(tocNav.querySelector('ol'), 0);
+      } else if (ncxHref) {
+        const xdoc = dp.parseFromString(dec.decode(files.get(ncxHref)), 'text/xml');
+        const walkNp = (parent, lv) => {
+          Array.from(parent.children).forEach(np => {
+            if (np.localName !== 'navPoint') return;
+            const ct = Array.from(np.children).find(c => c.localName === 'content');
+            if (ct) {
+              const hr = resolvePath(ncxHref, (ct.getAttribute('src') || '').split('#')[0]);
+              if (hr && !tocLevelByHref.has(hr)) tocLevelByHref.set(hr, lv);
+              if (lv > 0) hasTocHierarchy = true;
+            }
+            walkNp(np, lv + 1);
+          });
+        };
+        const navMap = xdoc.querySelector('navMap');
+        if (navMap) walkNp(navMap, 0);
+      }
+    } catch (_) {}
     const chapters = [];
     for (const href of spine) {
       const raw = files.get(href);
@@ -510,9 +558,10 @@
       }
       if (!paras.length) continue;
       if (!chTitle) chTitle = paras[0].slice(0, 24);
-      chapters.push({ title: chTitle, paras });
+      const lv = hasTocHierarchy ? (tocLevelByHref.get(href) ?? 0) : 0;
+      chapters.push({ title: chTitle, paras, level: lv });
     }
-    return { title, chapters };
+    return { title, chapters, hasTocHierarchy };
   }
 
   class App {
@@ -1007,10 +1056,14 @@
 
       const main = root.createDiv('mr-main');
       if (this.drawer === 'toc') {
-        const dr = main.createDiv('mr-drawer');
+        const dr = main.createDiv('mr-drawer mr-toc-drawer');
         dr.createDiv({ cls: 'mr-drawer-head', text: `目录（共 ${this.activeBook.chapters.length} 章）` });
+        const hasTree = !!this.activeBook.hasTocHierarchy;
         this.activeBook.chapters.forEach((c, ci) => {
-          const it = dr.createDiv({ cls: 'mr-toc-item' + (ci === this.idx ? ' on' : ''), text: c.title });
+          const lv = hasTree ? Math.min(3, c.level || 0) : 0;
+          const it = dr.createDiv({ cls: `mr-toc-item lv-${lv}` + (hasTree && lv === 0 ? ' is-parent' : '') + (ci === this.idx ? ' on' : '') });
+          if (lv > 0) it.style.paddingLeft = `${10 + lv * 16}px`;
+          it.textContent = (lv > 0 ? '· ' : '') + c.title;
           it.onclick = async () => { this.idx = ci; this.drawer = ''; st.scrollRatio = 0; await this.persistTime(); this.render(); };
         });
       } else if (this.drawer === 'anns') {
