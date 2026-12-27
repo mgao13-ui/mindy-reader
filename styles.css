@@ -426,8 +426,8 @@ html, body, #app {
     left: 50%;
     width: 880px;
     transform: translateX(-50%);
-    border-left: 1px dashed color-mix(in srgb, var(--text-faint) 24%, transparent);
-    border-right: 1px dashed color-mix(in srgb, var(--text-faint) 24%, transparent);
+    border-left: 1px dotted color-mix(in srgb, var(--text-faint) 11%, transparent);
+    border-right: 1px dotted color-mix(in srgb, var(--text-faint) 11%, transparent);
     pointer-events: none;
   }
 }
