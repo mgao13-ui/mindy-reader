@@ -2059,19 +2059,34 @@
       const models = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest'];
       let lastErr = '请求失败';
       for (const m of models) {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }] }),
-        });
-        if (res.ok) {
-          const j = await res.json();
-          const txt = j?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
-          if (txt) return txt;
-        } else {
-          const err = await res.json().catch(() => ({}));
-          lastErr = err?.error?.message || `HTTP ${res.status}`;
-          if (res.status !== 503 && res.status !== 404) break;
+        const ctrl = new AbortController();
+        const tm = setTimeout(() => ctrl.abort(), 20000);
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: ctrl.signal,
+            body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }] }),
+          });
+          if (res.ok) {
+            const j = await res.json();
+            const txt = j?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
+            if (txt) return txt;
+          } else {
+            const err = await res.json().catch(() => ({}));
+            const rawMsg = err?.error?.message || `HTTP ${res.status}`;
+            if (res.status === 429 || /quota|exhausted/i.test(rawMsg)) {
+              lastErr = '⚠️ Gemini API 额度已用完或触发限流，请稍后再试或更换 Key';
+              break;
+            }
+            lastErr = rawMsg;
+            if (res.status !== 503 && res.status !== 404) break;
+          }
+        } catch (e) {
+          lastErr = e && e.name === 'AbortError' ? '请求超时（20秒），请检查网络后重试' : (e?.message || '网络请求失败');
+          break;
+        } finally {
+          clearTimeout(tm);
         }
       }
       throw new Error(lastErr);
