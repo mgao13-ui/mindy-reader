@@ -408,12 +408,28 @@ html, body, #app {
   position: relative;
 }
 .mr-body {
+  position: relative;
   max-width: min(100%, calc(620px - var(--mr-padx, 28px) * 2));
   margin: 0 auto;
   font-family: var(--font-text), -apple-system, "PingFang SC", sans-serif;
   line-height: var(--mr-lh, 1.85);
   user-select: text;
   -webkit-user-select: text;
+}
+/* 在 iPad / 桌面宽屏上用极淡虚线标出折叠屏内屏（约 880px）的可视左右边界 */
+@media (min-width: 940px) {
+  .mr-root:not(.mr-page-mode) .mr-body::before {
+    content: '';
+    position: absolute;
+    top: -12px;
+    bottom: -24px;
+    left: 50%;
+    width: 880px;
+    transform: translateX(-50%);
+    border-left: 1px dashed color-mix(in srgb, var(--text-faint) 24%, transparent);
+    border-right: 1px dashed color-mix(in srgb, var(--text-faint) 24%, transparent);
+    pointer-events: none;
+  }
 }
 .mr-body p {
   margin: 0 0 var(--mr-pgap, 16px);
