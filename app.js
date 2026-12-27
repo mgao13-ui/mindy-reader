@@ -2506,7 +2506,7 @@
         this.openKeyModal(document.querySelector('.mr-root'));
         throw new Error('请先在设置里填入 Gemini API Key');
       }
-      const models = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest'];
+      const models = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-flash-latest'];
       let lastErr = '请求失败';
       for (const m of models) {
         const ctrl = new AbortController();
@@ -2527,7 +2527,7 @@
             const rawMsg = err?.error?.message || `HTTP ${res.status}`;
             if (res.status === 429 || /quota|exhausted/i.test(rawMsg)) {
               lastErr = '⚠️ Gemini API 额度已用完或触发限流，请稍后再试或更换 Key';
-              break;
+              continue;
             }
             lastErr = rawMsg;
             if (res.status !== 503 && res.status !== 404) break;
