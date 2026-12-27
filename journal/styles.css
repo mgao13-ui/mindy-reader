@@ -102,10 +102,10 @@ body.is-dark .mj-paper-wrap {
 .mj-paper-wrap.has-img .mj-status { color: #6E6254; }
 .mj-paper-wrap.is-spiral { padding-left: 68px; }
 body.is-dark .mj-paper-wrap.has-img {
-  background-blend-mode: multiply;
-  background-color: #2A2520;
-  color: #EAE1D2;
+  background-blend-mode: normal;
+  background-color: #FAF6EC;
+  color: #2E261E;
 }
-body.is-dark .mj-paper-wrap.has-img .mj-ta { color: #EAE1D2; }
+body.is-dark .mj-paper-wrap.has-img .mj-ta { color: #2E261E; }
 body.is-dark .mj-paper-wrap.has-img .mj-paper-head,
-body.is-dark .mj-paper-wrap.has-img .mj-status { color: #A69B8D; }
+body.is-dark .mj-paper-wrap.has-img .mj-status { color: #6E6254; }
