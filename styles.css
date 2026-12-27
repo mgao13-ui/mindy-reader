@@ -1364,14 +1364,24 @@ html, body, #app {
 #mr-print-stage { display: none; }
 @media print {
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  html, body {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    display: block !important;
+  }
   body.mr-printing > *:not(#mr-print-stage) { display: none !important; }
-  body.mr-printing #mr-print-stage {
+  body.mr-printing #mr-print-stage,
+  body.mr-printing #mr-print-stage .mr-root {
     display: block !important;
     position: static !important;
     width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
     overflow: visible !important;
   }
   #mr-print-stage .mr-body::before { display: none !important; }
   #mr-print-stage .mr-ann-resize { display: none !important; }
-  #mr-print-stage .mr-print-chap { padding: 12px 0; }
+  #mr-print-stage .mr-print-chap { padding: 12px 0; break-after: page; page-break-after: always; }
+  #mr-print-stage .mr-print-chap:last-child { break-after: auto; page-break-after: auto; }
 }
