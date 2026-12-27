@@ -1405,6 +1405,12 @@ html, body, #app {
   }
   #mr-print-stage .mr-body::before { display: none !important; }
   #mr-print-stage .mr-ann-resize { display: none !important; }
+  #mr-print-stage .mr-pen-highlight {
+    background: linear-gradient(100deg, transparent 1%, color-mix(in srgb, var(--mr-ann, #FFD54F) 22%, transparent) 6%, color-mix(in srgb, var(--mr-ann, #FFD54F) 18%, transparent) 94%, transparent 99%) !important;
+  }
+  #mr-print-stage .mr-cm-hl {
+    background: linear-gradient(100deg, transparent 1%, rgba(255, 213, 79, 0.24) 6%, rgba(255, 213, 79, 0.2) 94%, transparent 99%) !important;
+  }
   #mr-print-stage .mr-body { max-width: 380px !important; margin: 0 auto !important; font-size: 14.5px !important; }
   #mr-print-stage .mr-inline-thread { break-inside: avoid; page-break-inside: avoid; }
   #mr-print-stage .mr-inline-thread:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) {

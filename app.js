@@ -1616,7 +1616,8 @@
 
       [
         { label: '📍 到当前章为止', fn: () => { selected.clear(); for (let i = 0; i <= this.idx; i++) selected.add(i); renderList(); } },
-        { label: '📖 全书', fn: () => { selected.clear(); chaps.forEach((_, i) => selected.add(i)); renderList(); } },
+        { label: '☑️ 全选', fn: () => { selected.clear(); chaps.forEach((_, i) => selected.add(i)); renderList(); } },
+        { label: '⬜ 取消全选', fn: () => { selected.clear(); renderList(); } },
         { label: '✎ 仅有批注的章', fn: () => { selected.clear(); chaps.forEach((_, i) => { if (hasNotes(i) > 0) selected.add(i); }); renderList(); } },
       ].forEach(b => {
         const btn = quick.createEl('button', { cls: 'mr-fmt-btn', text: b.label });
@@ -1790,10 +1791,10 @@
         if (!idxs.length) { Notice('请至少勾选一章'); return; }
         imgBtn.disabled = true; imgBtn.textContent = '生成中…';
         try {
-          if (!window.html2canvas) {
+          if (!window.modernScreenshot) {
             await new Promise((res, rej) => {
               const sc = document.createElement('script');
-              sc.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+              sc.src = 'https://cdn.jsdelivr.net/npm/modern-screenshot@4.6.6/dist/index.js';
               sc.onload = res; sc.onerror = () => rej(new Error('加载截图引擎失败，请检查网络'));
               document.head.appendChild(sc);
             });
@@ -1803,7 +1804,7 @@
           const paperBg = root.style.backgroundColor || (cfg.bgDark ? '#141416' : '#FAF8F4');
           for (const ci of idxs) {
             const box = document.createElement('div');
-            box.style.cssText = `position:fixed;left:-99999px;top:0;width:1040px;padding:36px 24px;box-sizing:border-box;background-color:${paperBg};`;
+            box.style.cssText = `position:fixed;left:0;top:0;z-index:-1;opacity:0.001;pointer-events:none;width:1040px;padding:36px 24px;box-sizing:border-box;background-color:${paperBg};`;
             if (paperUrl) { box.style.backgroundImage = paperUrl; box.style.backgroundSize = 'cover'; box.style.backgroundPosition = 'center'; }
             const shell = buildShell([ci]);
             shell.style.height = 'auto'; shell.style.overflow = 'visible'; shell.style.background = 'transparent';
@@ -1820,10 +1821,10 @@
               const mk = tEl.parentElement && tEl.parentElement.querySelector(`mark[data-ann="${tEl.dataset.annId}"]`);
               if (mk) tEl.style.top = `${mk.offsetTop}px`;
             });
-            const canvas = await window.html2canvas(box, { scale: 1.4, useCORS: true, allowTaint: true, backgroundColor: paperBg });
+            const dataUrl = await window.modernScreenshot.domToPng(box, { scale: 1.4, backgroundColor: paperBg });
             box.remove();
             const chTitle = (chaps[ci]?.title || `第${ci + 1}章`).replace(/[\\/:*?"<>|]/g, '_');
-            results.push({ title: `${book.title}-${chTitle}.png`, url: canvas.toDataURL('image/png') });
+            results.push({ title: `${book.title}-${chTitle}.png`, url: dataUrl });
           }
           ov.remove();
           const pv = root.createDiv('mr-ov');
