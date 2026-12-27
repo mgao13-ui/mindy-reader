@@ -2291,17 +2291,26 @@
         shelfBox.createDiv({ cls: 'mr-dim', text: '该分类下暂无书籍。' });
       } else {
         const row = shelfBox.createDiv('mr-spine-row');
-        list.forEach((entry, i) => {
+        list.forEach((entry) => {
           const st = this.bookState(entry.vaultPath);
           const isCur = entry.vaultPath === this.data.lastActivePath;
+          const cleanTitle = (entry.title || '').replace(/\s*[（(][^）)]*[）)]/g, '').trim() || entry.title;
           const sp = row.createDiv('mr-spine' + (isCur ? ' is-cur' : ''));
+          sp.title = entry.title;
           sp.style.background = this.spineColor(entry.title);
-          sp.style.height = `${168 + ((i * 23) % 36)}px`;
           if (isCur) sp.createDiv('mr-spine-ribbon');
-          sp.createDiv({ cls: 'mr-spine-title', text: entry.title });
+          const face = sp.createDiv('mr-book-face');
+          face.createDiv({ cls: 'mr-spine-title', text: cleanTitle });
           const curC = (st.chapterIdx || 0) + 1, totC = st.totalChapters || 0;
           const pct = totC ? Math.round((curC / totC) * 100) : 0;
-          sp.createDiv({ cls: 'mr-spine-sub', text: entry.storyPath ? '🎭' : `${pct}%` });
+          sp.createDiv({ cls: 'mr-spine-sub', text: entry.storyPath ? '剧场版' : `${pct}%` });
+          this.extractCover(entry).then(url => {
+            if (!url || !sp.isConnected) return;
+            sp.classList.add('has-cover');
+            face.empty();
+            const img = face.createEl('img', { attr: { src: url, alt: cleanTitle } });
+            img.className = 'mr-book-cover-img';
+          });
           sp.onclick = () => this.openBookSheet(root, entry);
         });
         shelfBox.createDiv('mr-shelf-ledge');
