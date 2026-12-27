@@ -814,7 +814,7 @@
         let storyByTitle = {}, storyModeType = '', relations = null;
         if (entry.storyPath) {
           try {
-            const sBuf = await gh.fetchRaw(entry.storyPath, true);
+            const sBuf = await gh.fetchRaw(entry.storyPath, false);
             const sj = JSON.parse(new TextDecoder('utf-8').decode(new Uint8Array(sBuf)));
             storyModeType = sj.mode || '';
             relations = sj.relations || null;
