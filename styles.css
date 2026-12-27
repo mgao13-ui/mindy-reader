@@ -1422,3 +1422,32 @@ html, body, #app {
   #mr-print-stage .mr-print-chap { padding: 12px 0; break-after: page; page-break-after: always; }
   #mr-print-stage .mr-print-chap:last-child { break-after: auto; page-break-after: auto; }
 }
+
+/* 白话版控制栏 & 人物关系图卡片 */
+.mr-vern-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 8px; padding: 8px 12px; margin-bottom: 14px; border-radius: 10px;
+  background: color-mix(in srgb, var(--background-secondary) 72%, transparent);
+  border: 1px dashed var(--background-modifier-border);
+}
+.mr-vern-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.mr-vern-loading {
+  padding: 20px 16px; border-radius: 12px; text-align: center;
+  background: color-mix(in srgb, var(--background-secondary) 76%, transparent);
+  border: 1px solid var(--background-modifier-border);
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+}
+.mr-vern-status { font-size: 13.5px; color: var(--text-muted); line-height: 1.6; }
+.mr-rel-card {
+  padding: 9px 11px; border-radius: 10px; margin-bottom: 8px;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+}
+.mr-rel-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.mr-rel-name { font-size: 14px; font-weight: 650; color: var(--text-normal); }
+.mr-rel-role {
+  font-size: 11px; padding: 1px 7px; border-radius: 999px;
+  background: color-mix(in srgb, var(--interactive-accent) 14%, transparent);
+  color: var(--interactive-accent); flex-shrink: 0;
+}
+.mr-rel-desc { font-size: 12.5px; line-height: 1.55; color: var(--text-muted); }

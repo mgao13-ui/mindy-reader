@@ -811,11 +811,13 @@
         } else {
           parsed = await parseEpub(buf, entry.title);
         }
-        let storyByTitle = {};
+        let storyByTitle = {}, storyModeType = '', relations = null;
         if (entry.storyPath) {
           try {
             const sBuf = await gh.fetchRaw(entry.storyPath, true);
             const sj = JSON.parse(new TextDecoder('utf-8').decode(new Uint8Array(sBuf)));
+            storyModeType = sj.mode || '';
+            relations = sj.relations || null;
             const chs = sj.chapters;
             if (Array.isArray(chs)) {
               chs.forEach(c => { if (c && c.title) storyByTitle[c.title.trim()] = c; });
@@ -828,7 +830,8 @@
             }
           } catch (e) {}
         }
-        this.activeBook = Object.assign({}, entry, parsed, { storyByTitle });
+        const isVernacular = storyModeType === 'vernacular' || /红楼梦/.test(entry.title || '');
+        this.activeBook = Object.assign({}, entry, parsed, { storyByTitle, isVernacular, relations });
         const st = this.bookState(entry.vaultPath);
         st.totalChapters = parsed.chapters.length;
         this.idx = Math.min(st.chapterIdx || 0, Math.max(0, parsed.chapters.length - 1));
@@ -936,7 +939,14 @@
       top.createSpan({ cls: 'mr-title', text: this.activeBook.title });
       top.createSpan('mr-spacer');
 
-      if (Object.keys(this.activeBook.storyByTitle || {}).length) {
+      if (this.activeBook.isVernacular) {
+        const stBtn = top.createEl('button', { cls: 'mr-btn' + (this.storyMode ? ' on' : ''), text: this.storyMode ? '💬 白话' : '📖 原版' });
+        stBtn.title = '切换文言原版 / 现代白话文全文';
+        stBtn.onclick = async () => { this.storyMode = !this.storyMode; await this.persistTime(); this.render(); };
+        const relBtn = top.createEl('button', { cls: 'mr-btn', text: '👥 关系' });
+        relBtn.title = '人物关系图';
+        relBtn.onclick = () => this.openRelationsModal(root);
+      } else if (Object.keys(this.activeBook.storyByTitle || {}).length) {
         const stBtn = top.createEl('button', { cls: 'mr-btn' + (this.storyMode ? ' on' : ''), text: this.storyMode ? '🎭 剧情' : '📖 原版' });
         stBtn.onclick = async () => { this.storyMode = !this.storyMode; await this.persistTime(); this.render(); };
       }
@@ -1050,7 +1060,11 @@
       if (cfg.fontFamily === 'songti') body.style.fontFamily = '"Songti SC", "STSong", "Noto Serif SC", serif';
 
       const curChap = this.activeBook.chapters[this.idx] || { title: '', paras: [] };
-      const storyChap = this.storyMode ? this.activeBook.storyByTitle[(curChap.title || '').trim()] : null;
+      const chapKey = (curChap.title || '').trim();
+      const storyChap = this.storyMode ? this.activeBook.storyByTitle[chapKey] : null;
+      const vParas = (this.activeBook.isVernacular && this.storyMode)
+        ? ((storyChap && Array.isArray(storyChap.paras) && storyChap.paras.length ? storyChap.paras : null) || (st.vernacularCache && st.vernacularCache[chapKey]) || null)
+        : null;
 
       const renderParaAnns = (slot, text, pi, totP) => {
         const pAnns = (st.annotations || []).filter(a => a.chapterIdx === this.idx && a.paraIdx === pi && (this.storyMode ? a.mode === 'story' : (!a.mode || a.mode === 'orig')) && ((a.messages && a.messages.length) || a.note));
@@ -1089,7 +1103,60 @@
       };
 
       let dlgSide = 'right', prevWasPureDlg = false;
-      if (storyChap) {
+      const renderPlainParas = (parasList) => {
+        parasList.forEach((t, pi) => {
+          const pWrap = body.createDiv('mr-para-slot');
+          const hasQuote = /[“「][^”」]{1,300}[”」]/.test(t);
+          if (this.isChapterBubbleOn(st, this.idx) && hasQuote) {
+            const parts = t.split(/([“「][^”」]{1,300}[”」])/g).filter(Boolean);
+            const isPureDlg = parts.length === 1 && /^[“「]/.test(parts[0]);
+            if (!isPureDlg || !prevWasPureDlg) dlgSide = dlgSide === 'left' ? 'right' : 'left';
+            prevWasPureDlg = isPureDlg;
+            const p = pWrap.createEl('p', `mr-dlg-p mr-style-${cfg.bubbleStyle || 'ios'}`);
+            p.dataset.para = String(pi);
+            parts.forEach(part => {
+              if (/^[“「]/.test(part)) {
+                const bw = p.createSpan(`mr-dlg-row ${dlgSide}`);
+                const bb = bw.createSpan('mr-dlg-bubble');
+                bb.innerHTML = this.paraHtml(part, pi);
+              } else {
+                const nr = p.createSpan('mr-dlg-narr');
+                nr.innerHTML = this.paraHtml(part, pi);
+              }
+            });
+          } else {
+            prevWasPureDlg = false;
+            const p = pWrap.createEl('p');
+            p.dataset.para = String(pi);
+            p.innerHTML = this.paraHtml(t, pi);
+          }
+          renderParaAnns(pWrap, t, pi, parasList.length);
+        });
+      };
+      if (this.activeBook.isVernacular && this.storyMode) {
+        const vBar = body.createDiv('mr-vern-bar');
+        vBar.createSpan({ cls: 'mr-dim', text: '💬 现代白话文全文（不删减直译）' });
+        const vActs = vBar.createDiv('mr-vern-acts');
+        const relQuick = vActs.createEl('button', { cls: 'mr-fmt-btn', text: '👥 人物关系图' });
+        relQuick.onclick = () => this.openRelationsModal(root);
+        if (vParas) {
+          const reBtn = vActs.createEl('button', { cls: 'mr-fmt-btn', text: '🔄 重译本回' });
+          reBtn.onclick = () => this.translateChapterToVernacular(this.idx, null, true);
+          if (curChap.title) body.createEl('h2', { cls: 'mr-story-title', text: curChap.title });
+          renderPlainParas(vParas);
+        } else {
+          if (curChap.title) body.createEl('h2', { cls: 'mr-story-title', text: curChap.title });
+          const box = body.createDiv('mr-vern-loading');
+          const msg = box.createDiv({ cls: 'mr-vern-status', text: '✨ 准备将本回原文逐段译为现代白话文…' });
+          const btn = box.createEl('button', { cls: 'mr-btn', text: '✨ 立即翻译本回' });
+          btn.onclick = () => this.translateChapterToVernacular(this.idx, msg, false);
+          if (gh.geminiKey() && !this._translatingKey) {
+            setTimeout(() => { if (box.isConnected) this.translateChapterToVernacular(this.idx, msg, false); }, 50);
+          } else if (!gh.geminiKey()) {
+            msg.textContent = '⚠️ 需要先在右上角 🔑 设置中填写 Gemini API Key，才能自动将本回译为现代白话文。';
+          }
+        }
+      } else if (storyChap) {
         body.createEl('h2', { cls: 'mr-story-title', text: storyChap.title });
         if (Array.isArray(storyChap.summary) && storyChap.summary.length) {
           const sumBox = body.createDiv('mr-story-sum');
@@ -1123,34 +1190,7 @@
           renderParaAnns(slot, b.text, bi, beats.length);
         });
       } else {
-        curChap.paras.forEach((t, pi) => {
-          const pWrap = body.createDiv('mr-para-slot');
-          const hasQuote = /[“「][^”」]{1,300}[”」]/.test(t);
-          if (this.isChapterBubbleOn(st, this.idx) && hasQuote) {
-            const parts = t.split(/([“「][^”」]{1,300}[”」])/g).filter(Boolean);
-            const isPureDlg = parts.length === 1 && /^[“「]/.test(parts[0]);
-            if (!isPureDlg || !prevWasPureDlg) dlgSide = dlgSide === 'left' ? 'right' : 'left';
-            prevWasPureDlg = isPureDlg;
-            const p = pWrap.createEl('p', `mr-dlg-p mr-style-${cfg.bubbleStyle || 'ios'}`);
-            p.dataset.para = String(pi);
-            parts.forEach(part => {
-              if (/^[“「]/.test(part)) {
-                const bw = p.createSpan(`mr-dlg-row ${dlgSide}`);
-                const bb = bw.createSpan('mr-dlg-bubble');
-                bb.innerHTML = this.paraHtml(part, pi);
-              } else {
-                const nr = p.createSpan('mr-dlg-narr');
-                nr.innerHTML = this.paraHtml(part, pi);
-              }
-            });
-          } else {
-            prevWasPureDlg = false;
-            const p = pWrap.createEl('p');
-            p.dataset.para = String(pi);
-            p.innerHTML = this.paraHtml(t, pi);
-          }
-          renderParaAnns(pWrap, t, pi, curChap.paras.length);
-        });
+        renderPlainParas(curChap.paras || []);
       }
 
       // Freehand floating arrows & note stickers on page (paragraph-anchored so they move with text)
@@ -1647,7 +1687,11 @@
           if (cfg.paraGap !== undefined) body.style.setProperty('--mr-pgap', `${cfg.paraGap}px`);
           if (cfg.fontFamily === 'songti') body.style.fontFamily = '"Songti SC", "STSong", "Noto Serif SC", serif';
           const curChap = book.chapters[ci] || { title: '', paras: [] };
-          const storyChap = this.storyMode ? book.storyByTitle[(curChap.title || '').trim()] : null;
+          const ck = (curChap.title || '').trim();
+          const storyChap = this.storyMode ? book.storyByTitle[ck] : null;
+          const vParas = (book.isVernacular && this.storyMode)
+            ? ((storyChap && Array.isArray(storyChap.paras) && storyChap.paras.length ? storyChap.paras : null) || (st.vernacularCache && st.vernacularCache[ck]) || null)
+            : null;
           const renderChapAnns = (slot, text, pi, totP) => {
             const pAnns = (st.annotations || []).filter(a => a.chapterIdx === ci && a.paraIdx === pi && (this.storyMode ? a.mode === 'story' : (!a.mode || a.mode === 'orig')) && ((a.messages && a.messages.length) || a.note));
             const isFirst = pi === 0, isLast = pi === totP - 1;
@@ -1675,7 +1719,15 @@
               });
             });
           };
-          if (storyChap) {
+          if (vParas) {
+            if (curChap.title) body.createEl('h2', { cls: 'mr-story-title', text: curChap.title });
+            vParas.forEach((t, pi) => {
+              const slot = body.createDiv('mr-para-slot');
+              const p = slot.createEl('p');
+              p.innerHTML = this.paraHtml(t, pi);
+              renderChapAnns(slot, t, pi, vParas.length);
+            });
+          } else if (storyChap) {
             body.createEl('h2', { cls: 'mr-story-title', text: storyChap.title });
             (storyChap.beats || []).forEach((b, bi) => {
               const slot = body.createDiv('mr-para-slot');
@@ -2133,6 +2185,145 @@
       }
     }
 
+    async translateChapterToVernacular(chapIdx, statusEl, force) {
+      if (!this.activeBook) return;
+      const chap = this.activeBook.chapters[chapIdx];
+      if (!chap || !chap.paras || !chap.paras.length) return;
+      const key = `${this.activeBook.vaultPath}:${chapIdx}`;
+      if (this._translatingKey === key) return;
+      const st = this.bookState(this.activeBook.vaultPath);
+      const chapKey = (chap.title || '').trim();
+      if (!force && st.vernacularCache && st.vernacularCache[chapKey]) return;
+      this._translatingKey = key;
+      try {
+        const paras = chap.paras;
+        const chunks = [];
+        let cur = [], curLen = 0;
+        for (const p of paras) {
+          if (cur.length >= 8 || (cur.length > 0 && curLen + p.length > 2600)) {
+            chunks.push(cur); cur = []; curLen = 0;
+          }
+          cur.push(p); curLen += p.length;
+        }
+        if (cur.length) chunks.push(cur);
+        const out = [];
+        for (let i = 0; i < chunks.length; i++) {
+          const msg = `✨ 正在逐段翻译本回为现代白话文（不删减）… ${i + 1}/${chunks.length} 组`;
+          if (statusEl && statusEl.isConnected) statusEl.textContent = msg;
+          else Notice(msg, 2200);
+          const batch = chunks[i];
+          const prompt = `请把下面《${this.activeBook.title}》（${chapKey}）的原文逐段翻译成自然流畅的现代白话文（现代人日常说话、阅读的方式）。\n严格要求：\n1. 绝对不要删减、总结或跳过任何细节，输入有 ${batch.length} 段，输出必须也是严格长度等于 ${batch.length} 的 JSON 字符串数组。\n2. 保留人名与称谓（如宝玉、黛玉、老太太、凤姐儿），把文言虚词、旧式官话和生僻表达换成现代人一眼看懂的自然白话。\n3. 遇到诗词歌赋时，保留原句并在后面括号里附一句大白话意思。\n4. 只返回纯 JSON 数组（例如 ["第一段...", "第二段..."]），不要加任何解释或 markdown 代码块。\n\n原文 JSON 数组：\n${JSON.stringify(batch)}`;
+          const raw = await this.askGemini(prompt);
+          const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```\s*$/i, '').trim();
+          let arr = null;
+          try {
+            arr = JSON.parse(cleaned);
+          } catch (_) {
+            const m = cleaned.match(/\[[\s\S]*\]/);
+            if (m) arr = JSON.parse(m[0]);
+          }
+          if (!Array.isArray(arr) || !arr.length) throw new Error('翻译返回格式异常，请重试');
+          for (let j = 0; j < batch.length; j++) out.push(String(arr[j] || batch[j]));
+        }
+        st.vernacularCache = st.vernacularCache || {};
+        st.vernacularCache[chapKey] = out;
+        await this.saveAll();
+        Notice('白话文翻译已完成并保存 ✓');
+        this.render();
+      } catch (e) {
+        if (statusEl && statusEl.isConnected) statusEl.textContent = `⚠️ 翻译失败：${e.message || '请稍后重试'}`;
+        else Notice(`翻译失败：${e.message || '请稍后重试'}`);
+      } finally {
+        this._translatingKey = '';
+      }
+    }
+
+    openRelationsModal(root) {
+      const ov = (root || document.body).createDiv('mr-sheet-ov');
+      const sheet = ov.createDiv('mr-sheet');
+      const hd = sheet.createDiv('mr-sheet-hd');
+      hd.createDiv({ cls: 'mr-sheet-title', text: `👥 《${this.activeBook?.title || '红楼梦'}》人物关系图` });
+      hd.createEl('button', { cls: 'mr-sheet-x', text: '✕' }).onclick = () => ov.remove();
+
+      const groups = (this.activeBook && this.activeBook.relations) || [
+        {
+          group: '荣国府（二房 · 核心主线）',
+          items: [
+            { name: '贾母（史太君）', role: '最高长辈', desc: '贾代善之妻，贾赦、贾政、贾敏的母亲，最疼爱宝玉与黛玉。' },
+            { name: '贾赦 / 邢夫人', role: '荣府大房', desc: '贾母长子，袭一等将军；子贾琏，女贾迎春。' },
+            { name: '贾琏 / 王熙凤', role: '荣府管家夫妻', desc: '贾赦之子；王熙凤是王夫人内侄女，掌管荣府内务，女巧姐，贴身大丫鬟平儿。' },
+            { name: '贾政 / 王夫人', role: '荣府二房（掌家）', desc: '贾母次子，工部员外郎；嫡子贾珠（早逝）、贾宝玉，嫡女贾元春；妾赵姨娘（生探春、贾环）。' },
+            { name: '贾宝玉', role: '男主角（神瑛侍者）', desc: '含玉而生，住怡红院，厌恶仕途经济，知己为林黛玉。' },
+            { name: '李纨 / 贾兰', role: '大嫂子', desc: '贾珠遗孀，住稻香村，抚养儿子贾兰。' },
+            { name: '元春 / 迎春 / 探春 / 惜春', role: '贾府四春', desc: '元春入宫为贤德妃；迎春（二姑娘）懦弱；探春（三姑娘）精明；惜春（四姑娘，宁府贾敬之女）喜画画后出家。' }
+          ]
+        },
+        {
+          group: '宁国府（长房）',
+          items: [
+            { name: '贾敬', role: '宁府老太爷', desc: '一心修道炼丹，把爵位与家事交给儿子贾珍。' },
+            { name: '贾珍 / 尤氏', role: '宁府族长', desc: '掌管宁国府与贾氏宗族；子贾蓉。' },
+            { name: '贾蓉 / 秦可卿', role: '宁府小夫妻', desc: '秦可卿兼美貌与病弱，金陵十二钗之一，早逝后胡氏续弦。' }
+          ]
+        },
+        {
+          group: '姑苏林家 & 薛家 & 史家（四大家族联姻）',
+          items: [
+            { name: '林黛玉（林如海、贾敏之女）', role: '女主角（绛珠仙草）', desc: '贾母外孙女，父母双亡后寄居贾府潇湘馆，才情极高、敏感痴情，与宝玉有木石前盟。' },
+            { name: '薛宝钗（薛姨妈之女）', role: '女主角（金玉良缘）', desc: '王夫人外甥女，住蘅芜苑，戴金锁、吃冷香丸，端庄通达。' },
+            { name: '薛蟠 / 香菱（甄英莲）', role: '薛家兄妹周边', desc: '薛蟠（呆霸王）是宝钗哥哥；香菱原名甄英莲（甄士隐之女），幼时走失后被拐卖给薛蟠做妾，跟黛玉学诗。' },
+            { name: '史湘云', role: '史家小姐', desc: '贾母娘家侄孙女，父母早逝，性格豪爽直率、才思敏捷。' },
+            { name: '妙玉', role: '栊翠庵', desc: '苏州带发修行的才女，孤高洁癖，住在大观园栊翠庵。' }
+          ]
+        },
+        {
+          group: '核心丫鬟 & 管家 & 开篇人物',
+          items: [
+            { name: '袭人 / 晴雯', role: '怡红院大丫鬟', desc: '袭人温柔稳重；晴雯率真美貌（似黛玉）。' },
+            { name: '紫鹃 / 莺儿 / 平儿 / 鸳鸯', role: '各大房得力丫鬟', desc: '紫鹃（黛玉）、莺儿（宝钗）、平儿（王熙凤通房）、鸳鸯（贾母大丫鬟）。' },
+            { name: '甄士隐 / 贾雨村', role: '开篇双线人物', desc: '甄士隐（“真事隐”）资助落魄书生贾雨村（“假语村言”）；贾雨村后因林如海推荐攀附贾府，娶甄家丫鬟娇杏。' }
+          ]
+        }
+      ];
+
+      const searchInp = sheet.createEl('input', { cls: 'mr-login-inp', attr: { type: 'search', placeholder: '🔍 搜人名或关系（如：凤姐、香菱、晴雯…）' } });
+      searchInp.style.marginBottom = '10px';
+      const tabs = sheet.createDiv('mr-chip-row');
+      tabs.style.marginBottom = '10px';
+      let activeGrp = '全部';
+      const box = sheet.createDiv();
+      const renderRel = () => {
+        const q = searchInp.value.trim();
+        box.empty();
+        groups.forEach(g => {
+          if (activeGrp !== '全部' && g.group !== activeGrp) return;
+          const hits = (g.items || []).filter(it => !q || it.name.includes(q) || it.role.includes(q) || it.desc.includes(q));
+          if (!hits.length) return;
+          box.createDiv({ cls: 'mr-pref-lbl', text: g.group });
+          hits.forEach(it => {
+            const card = box.createDiv('mr-rel-card');
+            const topRow = card.createDiv('mr-rel-top');
+            topRow.createSpan({ cls: 'mr-rel-name', text: it.name });
+            topRow.createSpan({ cls: 'mr-rel-role', text: it.role });
+            card.createDiv({ cls: 'mr-rel-desc', text: it.desc });
+          });
+        });
+      };
+      ['全部', ...groups.map(g => g.group)].forEach(gName => {
+        const shortName = gName.replace(/（[^）]*）/g, '');
+        const b = tabs.createEl('button', { cls: 'mr-chip' + (activeGrp === gName ? ' on' : ''), text: shortName });
+        b.onclick = () => {
+          activeGrp = gName;
+          tabs.querySelectorAll('.mr-chip').forEach(x => x.classList.remove('on'));
+          b.classList.add('on');
+          renderRel();
+        };
+      });
+      searchInp.oninput = renderRel;
+      renderRel();
+      ov.onclick = e => { if (e.target === ov) ov.remove(); };
+    }
+
     openBookSheet(root, entry) {
       const st = this.bookState(entry.vaultPath);
       const curC = (st.chapterIdx || 0) + 1, totC = st.totalChapters || 0;
@@ -2161,8 +2352,9 @@
       const acts = sheet.createDiv('mr-bs-acts');
       const goBtn = acts.createEl('button', { cls: 'mr-bs-go', text: totC ? '继续阅读 ↗' : '开始阅读 ↗' });
       goBtn.onclick = () => { ov.remove(); this.storyMode = false; this.openBook(entry); };
-      if (entry.storyPath) {
-        const stBtn = acts.createEl('button', { cls: 'mr-bs-go mr-bs-story', text: '🎭 剧场版 ↗' });
+      if (entry.storyPath || /红楼梦/.test(entry.title || '')) {
+        const isV = /红楼梦/.test(entry.title || '');
+        const stBtn = acts.createEl('button', { cls: 'mr-bs-go mr-bs-story', text: isV ? '💬 白话版 ↗' : '🎭 剧场版 ↗' });
         stBtn.onclick = () => { ov.remove(); this.storyMode = true; this.openBook(entry); };
       }
       ov.onclick = e => { if (e.target === ov) ov.remove(); };
