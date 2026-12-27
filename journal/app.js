@@ -82,7 +82,12 @@
   }
 
   const PAPERS = [
-    ['default', '默认点阵'],
+    ['paper-white', '白页', 'gh'],
+    ['paper-cream', '米白纸', 'gh'],
+    ['paper-oldbook', '古籍纸', 'gh'],
+    ['paper-xuan', '宣纸', 'gh'],
+    ['paper-kraft', '牛皮纸', 'gh'],
+    ['default', '点阵白纸'],
     ['goldleaf', '金箔宣纸'],
     ['cream', '暖白水彩'],
     ['cotton', '素白麻布'],
@@ -92,14 +97,34 @@
     ['creased', '折痕牛皮'],
     ['crinkle', '皱纹白纸'],
     ['ribbed', '竖纹压花'],
+    ['crumple-gray', '揉皱灰纸'],
+    ['paperclip', '回形针纸'],
+    ['binder-4ring', '四孔活页'],
+    ['stitched', '线装毛边'],
+    ['folded-vellum', '折纸硫酸'],
   ];
+  const ghPaperUrls = {};
+  async function loadGhPaper(pid) {
+    if (ghPaperUrls[pid]) return ghPaperUrls[pid];
+    const tok = ghToken();
+    if (!tok) return null;
+    try {
+      const res = await fetch(`https://api.github.com/repos/${OWNER}/${DATA_REPO}/contents/papers/${pid}.jpg`, {
+        headers: { Authorization: `Bearer ${tok}`, Accept: 'application/vnd.github.raw' },
+      });
+      if (!res.ok) return null;
+      const buf = await res.arrayBuffer();
+      ghPaperUrls[pid] = URL.createObjectURL(new Blob([buf], { type: 'image/jpeg' }));
+      return ghPaperUrls[pid];
+    } catch (e) { return null; }
+  }
 
   const state = {
     tab: 'daily',
     date: todayKey(),
     dark: localStorage.getItem('mr_journal_dark') === '1',
     font: localStorage.getItem('mr_journal_font') || 'weiwandai',
-    paper: localStorage.getItem('mr_journal_paper') || 'spiral-dot',
+    paper: localStorage.getItem('mr_journal_paper') || 'paper-cream',
     sha: null,
     data: (() => {
       try { return JSON.parse(localStorage.getItem('mr_journal_local') || '{}'); } catch (e) { return {}; }
@@ -215,11 +240,15 @@
 
     const paperBar = document.createElement('div');
     paperBar.className = 'mj-paper-bar';
-    PAPERS.forEach(([pid, plbl]) => {
+    PAPERS.forEach(([pid, plbl, src]) => {
       const pb = document.createElement('button');
       pb.className = 'mj-pill' + (state.paper === pid ? ' on' : '');
       pb.textContent = plbl;
-      pb.onclick = () => { state.paper = pid; localStorage.setItem('mr_journal_paper', pid); render(); };
+      pb.onclick = async () => {
+        state.paper = pid; localStorage.setItem('mr_journal_paper', pid);
+        if (src === 'gh' && !ghPaperUrls[pid]) await loadGhPaper(pid);
+        render();
+      };
       paperBar.appendChild(pb);
     });
     shell.appendChild(paperBar);
@@ -227,10 +256,16 @@
     const fullKey = `${state.tab}:${periodKey(state.tab, state.date)}`;
     const curEntry = state.data.entries[fullKey] || { text: '' };
 
+    const curPaper = PAPERS.find(x => x[0] === state.paper) || PAPERS[0];
     const card = document.createElement('div');
-    card.className = 'mj-paper-wrap' + (state.paper !== 'default' ? ' has-img' : '') + (state.paper.startsWith('spiral-') ? ' is-spiral' : '');
+    card.className = 'mj-paper-wrap' + (state.paper !== 'default' ? ' has-img' : '') + ((state.paper.startsWith('spiral-') || state.paper === 'binder-4ring' || state.paper === 'stitched') ? ' is-spiral' : '');
     if (state.paper !== 'default') {
-      card.style.backgroundImage = `url('./papers/${state.paper}.jpg')`;
+      if (curPaper[2] === 'gh') {
+        if (ghPaperUrls[state.paper]) card.style.backgroundImage = `url("${ghPaperUrls[state.paper]}")`;
+        else loadGhPaper(state.paper).then(u => { if (u && card.isConnected) card.style.backgroundImage = `url("${u}")`; });
+      } else {
+        card.style.backgroundImage = `url('./papers/${state.paper}.jpg')`;
+      }
     }
     const head = document.createElement('div');
     head.className = 'mj-paper-head';
