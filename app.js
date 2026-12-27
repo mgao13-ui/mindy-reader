@@ -287,6 +287,16 @@
       .replace(/~~([^~\n]+?)~~/g, '<span class="mr-cm-wave">$1</span>')
       .replace(/\*\*([^*\n]+?)\*\*/g, '<span class="mr-cm-b">$1</span>');
   }
+  function autoGrowTa(el, minH = 60, maxH = 260) {
+    const grow = () => {
+      el.style.height = 'auto';
+      el.style.height = Math.min(maxH, Math.max(minH, el.scrollHeight)) + 'px';
+    };
+    el.style.overflowY = 'auto';
+    el.addEventListener('input', grow);
+    requestAnimationFrame(grow);
+    return grow;
+  }
   function createFmtBar(parent, getTa) {
     const bar = parent.createDiv('mr-fmt-bar');
     const resolveTa = () => (typeof getTa === 'function' ? getTa() : getTa);
@@ -1486,8 +1496,9 @@
           const wrap = thread.createDiv('mr-msg-wrap ' + (isAi ? 'ai' : 'me'));
           if (isAi) wrap.createDiv({ cls: 'mr-msg-sender', text: '↳' });
           if (m._editing) {
-            const edTa = wrap.createEl('textarea', { cls: 'mr-ta', attr: { rows: '4' } });
+            const edTa = wrap.createEl('textarea', { cls: 'mr-ta', attr: { rows: '3' } });
             edTa.value = m.text || '';
+            autoGrowTa(edTa, 64, 240);
             activeTa = edTa;
             edTa.onfocus = () => { activeTa = edTa; };
             const ea = wrap.createDiv('mr-msg-acts');
@@ -1507,6 +1518,7 @@
 
       const foot = modal.createDiv('mr-modal-foot');
       const ta = foot.createEl('textarea', { cls: 'mr-ta', attr: { rows: '2', placeholder: '写批注…' } });
+      autoGrowTa(ta, 60, 260);
       ta.onfocus = () => { activeTa = ta; };
       const acts = foot.createDiv('mr-foot-acts');
       const sendBtn = acts.createEl('button', { cls: 'mr-btn on', text: '保存' });
@@ -1805,6 +1817,7 @@
         b.onclick = () => { chosenCol = c.value; colRow.querySelectorAll('.mr-color-dot').forEach(x => x.classList.remove('on')); b.classList.add('on'); };
       });
       const ta = modal.createEl('textarea', { cls: 'mr-ta', attr: { rows: '5', placeholder: '写下这一章的想法…' } });
+      autoGrowTa(ta, 120, 320);
       ta.style.margin = '12px 14px'; ta.style.width = 'calc(100% - 28px)'; ta.value = myNote;
       const foot = modal.createDiv('mr-modal-foot');
       const acts = foot.createDiv('mr-foot-acts');
