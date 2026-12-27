@@ -148,12 +148,17 @@
       let sha = null;
       const chk = await this.api(`contents/${enc}`);
       if (chk.ok) { const cj = await chk.json(); sha = cj.sha || null; }
-      const bytes = new Uint8Array(buf);
-      let bin = '';
-      for (let i = 0; i < bytes.length; i += 8192) {
-        bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
-      }
-      const body = { message: msg || `upload ${repoPath}`, content: btoa(bin) };
+      const b64 = await new Promise((res, rej) => {
+        const fr = new FileReader();
+        fr.onload = () => {
+          const s = String(fr.result || '');
+          const idx = s.indexOf(',');
+          res(idx >= 0 ? s.slice(idx + 1) : s);
+        };
+        fr.onerror = () => rej(new Error('文件读取失败'));
+        fr.readAsDataURL(new Blob([buf]));
+      });
+      const body = { message: msg || `upload ${repoPath}`, content: b64 };
       if (sha) body.sha = sha;
       const res = await this.api(`contents/${enc}`, {
         method: 'PUT',
@@ -665,6 +670,11 @@
       if (item && this._loadFF) await this._loadFF(item[0], item[1]);
     }
 
+    curCommentFont() {
+      const st = this.activeBook ? this.bookState(this.activeBook.vaultPath) : null;
+      return (st && st.commentFont) || this.data?.settings?.commentFont || 'my';
+    }
+
     applyCommentFont() {
       const famMap = {
         my: `'MRHandMy', 'MindyReaderHand', serif`,
@@ -672,7 +682,7 @@
         danren: `'MRHandDanren', 'MRHandMy', serif`,
         ziyoushi: `'MRHandZiyoushi', 'MRHandMy', serif`,
       };
-      const fam = famMap[this.data?.settings?.commentFont || 'my'] || famMap.my;
+      const fam = famMap[this.curCommentFont()] || famMap.my;
       document.documentElement.style.setProperty('--mr-hand-me', fam);
       document.documentElement.style.setProperty('--mr-hand-ai', fam);
       const r = document.querySelector('.mr-root');
@@ -838,6 +848,8 @@
         this.data.lastActivePath = entry.vaultPath;
         this.startedAt = Date.now();
         this.timerPaused = true;
+        await this.ensureCommentFont(this.curCommentFont());
+        this.applyCommentFont();
         this.render();
       } catch (e) {
         Notice('打开失败：' + e.message);
@@ -2065,12 +2077,14 @@
       });
 
       // 3. 对话气泡样式与仿生阅读
-      sheet.createDiv({ cls: 'mr-pref-lbl', text: '评论 / 批注手写字体' });
+      sheet.createDiv({ cls: 'mr-pref-lbl', text: this.activeBook ? '评论 / 批注手写字体（仅针对本书）' : '评论 / 批注手写字体' });
       const cfRow = sheet.createDiv('mr-chip-row');
+      const curCf = this.curCommentFont();
       [['my', '✍️ 默认手写'], ['weiwandai', '🖋️ 我们未完待续'], ['danren', '✏️ 淡人的低饱和'], ['ziyoushi', '🌸 爱的自由诗']].forEach(([val, lbl]) => {
-        const b = cfRow.createEl('button', { cls: 'mr-chip' + ((cfg.commentFont || 'my') === val ? ' on' : ''), text: lbl });
+        const b = cfRow.createEl('button', { cls: 'mr-chip' + (curCf === val ? ' on' : ''), text: lbl });
         b.onclick = async () => {
-          cfg.commentFont = val;
+          if (this.activeBook) this.bookState(this.activeBook.vaultPath).commentFont = val;
+          else cfg.commentFont = val;
           cfRow.querySelectorAll('.mr-chip').forEach(x => x.classList.remove('on'));
           b.classList.add('on');
           if (val !== 'my') { Notice('正在加载字体…'); await this.ensureCommentFont(val); }
@@ -2363,15 +2377,23 @@
     importBooks() {
       const inp = document.createElement('input');
       inp.type = 'file';
-      inp.accept = '.epub,.txt';
+      inp.accept = '.epub,.txt,application/epub+zip,text/plain';
       inp.multiple = true;
+      inp.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+      document.body.appendChild(inp);
+      const cleanup = () => { try { inp.remove(); } catch (_) {} };
       inp.onchange = async () => {
         const files = [...(inp.files || [])];
+        cleanup();
         if (!files.length) return;
         let ok = 0;
         for (const f of files) {
+          if (!/\.(epub|txt)$/i.test(f.name)) {
+            Notice(`暂仅支持 EPUB / TXT：${f.name}`);
+            continue;
+          }
           try {
-            Notice(`正在导入《${f.name}》…`);
+            Notice(`正在上传《${f.name}》到书库…`, 4000);
             const buf = await f.arrayBuffer();
             const repoPath = `books/${f.name}`;
             await gh.uploadBinary(repoPath, buf, `import ${f.name} from PWA`);
@@ -2387,6 +2409,7 @@
         }
         if (ok) { Notice(`已导入 ${ok} 本书 ✓`); this.render(); }
       };
+      inp.oncancel = cleanup;
       inp.click();
     }
 
