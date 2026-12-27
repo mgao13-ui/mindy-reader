@@ -413,6 +413,8 @@ html, body, #app {
   margin: 0 auto;
   font-family: var(--font-text), -apple-system, "PingFang SC", sans-serif;
   line-height: var(--mr-lh, 1.85);
+  font-kerning: none;
+  font-variant-ligatures: none;
   user-select: text;
   -webkit-user-select: text;
 }
