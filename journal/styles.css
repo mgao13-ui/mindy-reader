@@ -93,7 +93,11 @@ body.is-dark .mj-paper-wrap {
 }
 .mj-pill.on { color: var(--accent); border-color: var(--accent); font-weight: 600; }
 .mj-paper-bar {
-  display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;
+  display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center;
+}
+.mj-sel {
+  border: 1px solid var(--border); background: var(--paper); color: var(--ink);
+  border-radius: 999px; padding: 5px 12px; font-size: 12.5px; cursor: pointer;
 }
 .mj-paper-wrap.has-img {
   background-size: 100% auto !important;

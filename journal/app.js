@@ -240,17 +240,36 @@
 
     const paperBar = document.createElement('div');
     paperBar.className = 'mj-paper-bar';
-    PAPERS.forEach(([pid, plbl, src]) => {
-      const pb = document.createElement('button');
-      pb.className = 'mj-pill' + (state.paper === pid ? ' on' : '');
-      pb.textContent = plbl;
-      pb.onclick = async () => {
-        state.paper = pid; localStorage.setItem('mr_journal_paper', pid);
-        if (src === 'gh' && !ghPaperUrls[pid]) await loadGhPaper(pid);
-        render();
-      };
-      paperBar.appendChild(pb);
+    const pSel = document.createElement('select');
+    pSel.className = 'mj-sel';
+    PAPERS.forEach(([pid, plbl]) => {
+      const opt = document.createElement('option');
+      opt.value = pid; opt.textContent = `📄 ${plbl}`;
+      if (state.paper === pid) opt.selected = true;
+      pSel.appendChild(opt);
     });
+    pSel.onchange = async () => {
+      const pid = pSel.value;
+      const item = PAPERS.find(x => x[0] === pid);
+      state.paper = pid; localStorage.setItem('mr_journal_paper', pid);
+      if (item && item[2] === 'gh' && !ghPaperUrls[pid]) await loadGhPaper(pid);
+      render();
+    };
+    paperBar.appendChild(pSel);
+
+    const fSel = document.createElement('select');
+    fSel.className = 'mj-sel';
+    [['weiwandai', '未完待续'], ['my', '默认手写'], ['danren', '淡人'], ['ziyoushi', '自由诗']].forEach(([fid, flbl]) => {
+      const opt = document.createElement('option');
+      opt.value = fid; opt.textContent = `✍️ ${flbl}`;
+      if (state.font === fid) opt.selected = true;
+      fSel.appendChild(opt);
+    });
+    fSel.onchange = async () => {
+      state.font = fSel.value; localStorage.setItem('mr_journal_font', state.font);
+      await ensureFont(state.font); render();
+    };
+    paperBar.appendChild(fSel);
     shell.appendChild(paperBar);
 
     const fullKey = `${state.tab}:${periodKey(state.tab, state.date)}`;
@@ -287,15 +306,6 @@
 
     const foot = document.createElement('div');
     foot.className = 'mj-foot';
-    [['weiwandai', '未完待续'], ['my', '默认手写'], ['danren', '淡人'], ['ziyoushi', '自由诗']].forEach(([fid, flbl]) => {
-      const fb = document.createElement('button');
-      fb.className = 'mj-btn' + (state.font === fid ? ' on' : ''); fb.textContent = flbl;
-      fb.onclick = async () => {
-        state.font = fid; localStorage.setItem('mr_journal_font', fid);
-        await ensureFont(fid); render();
-      };
-      foot.appendChild(fb);
-    });
     const syncB = document.createElement('button'); syncB.className = 'mj-btn'; syncB.textContent = '🔄 立即同步';
     syncB.onclick = () => pushToCloud();
     foot.appendChild(syncB);
