@@ -1162,7 +1162,7 @@ html, body, #app {
 .mr-seg-tab.on { background: var(--background-primary) !important; color: #3E7BFA !important; font-weight: 600; box-shadow: 0 1px 4px rgba(0,0,0,0.08) !important; }
 
 .mr-spine-shelf { margin-top: 8px; padding-top: 10px; }
-.mr-spine-row { display: flex; align-items: flex-end; gap: 18px; padding: 10px 14px 12px; overflow-x: auto; min-height: 180px; }
+.mr-spine-row { display: flex; align-items: flex-end; gap: 20px; padding: 12px 14px 12px; min-height: 162px; }
 .mr-spine {
   width: 106px; height: 150px; flex-shrink: 0; border-radius: 3px 7px 7px 3px;
   box-sizing: border-box; position: relative; cursor: pointer; color: #2B241D;
@@ -1205,7 +1205,7 @@ html, body, #app {
   background: rgba(255,255,255,0.78); color: #3A3126; backdrop-filter: blur(4px);
 }
 .mr-shelf-ledge {
-  height: 12px; border-radius: 4px;
+  height: 12px; border-radius: 4px; margin-bottom: 18px;
   background: linear-gradient(180deg, #CBB597 0%, #A98E6C 65%, #8D7354 100%);
   box-shadow: 0 6px 14px rgba(45, 32, 16, 0.22), inset 0 1px 0 rgba(255,255,255,0.35);
 }

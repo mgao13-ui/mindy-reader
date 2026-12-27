@@ -167,6 +167,18 @@
       });
       if (!res.ok) throw new Error(`上传失败 (${res.status})`);
       await idb.set(repoPath, buf);
+    },
+    async deleteFile(repoPath, msg) {
+      const enc = repoPath.split('/').map(encodeURIComponent).join('/');
+      const chk = await this.api(`contents/${enc}`);
+      if (!chk.ok) throw new Error(`找不到文件 (${chk.status})`);
+      const cj = await chk.json();
+      const res = await this.api(`contents/${enc}`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: msg || `delete ${repoPath}`, sha: cj.sha }),
+      });
+      if (!res.ok) throw new Error(`删除失败 (${res.status})`);
     }
   };
 
@@ -2424,6 +2436,28 @@
         const stBtn = acts.createEl('button', { cls: 'mr-bs-go mr-bs-story', text: isV ? '💬 白话版 ↗' : '🎭 剧场版 ↗' });
         stBtn.onclick = () => { ov.remove(); this.storyMode = true; this.openBook(entry); };
       }
+      const delRow = sheet.createDiv();
+      delRow.style.cssText = 'display:flex;justify-content:flex-end;margin-top:12px;';
+      const delBtn = delRow.createEl('button', { cls: 'mr-btn', text: '🗑 从书库删除' });
+      delBtn.style.color = '#C0392B';
+      delBtn.onclick = async () => {
+        if (!window.confirm(`确定要从书库删除《${entry.title}》吗？`)) return;
+        delBtn.disabled = true; delBtn.textContent = '删除中…';
+        try {
+          await gh.deleteFile(entry.repoPath, `delete ${entry.name} from PWA`);
+          this.bookEntries = this.bookEntries.filter(e => e.repoPath !== entry.repoPath);
+          if (this.data.lastActivePath === entry.vaultPath) {
+            this.data.lastActivePath = this.bookEntries[0]?.vaultPath || null;
+            await this.saveAll();
+          }
+          ov.remove();
+          Notice(`已删除《${entry.title}》`);
+          this.render();
+        } catch (e) {
+          delBtn.disabled = false; delBtn.textContent = '🗑 从书库删除';
+          Notice(`删除失败：${e.message}`);
+        }
+      };
       ov.onclick = e => { if (e.target === ov) ov.remove(); };
     }
 
@@ -2651,35 +2685,38 @@
         return true;
       });
 
-      // Vertical book spines on a shelf ledge
+      // Vertical book covers arranged on multi-row wooden shelves
       const shelfBox = wrap.createDiv('mr-spine-shelf');
       if (!list.length) {
         shelfBox.createDiv({ cls: 'mr-dim', text: '该分类下暂无书籍。' });
       } else {
-        const row = shelfBox.createDiv('mr-spine-row');
-        list.forEach((entry) => {
-          const st = this.bookState(entry.vaultPath);
-          const isCur = entry.vaultPath === this.data.lastActivePath;
-          const cleanTitle = (entry.title || '').replace(/\s*[（(][^）)]*[）)]/g, '').trim() || entry.title;
-          const sp = row.createDiv('mr-spine' + (isCur ? ' is-cur' : ''));
-          sp.title = entry.title;
-          sp.style.background = this.spineColor(entry.title);
-          if (isCur) sp.createDiv('mr-spine-ribbon');
-          const face = sp.createDiv('mr-book-face');
-          face.createDiv({ cls: 'mr-spine-title', text: cleanTitle });
-          const curC = (st.chapterIdx || 0) + 1, totC = st.totalChapters || 0;
-          const pct = totC ? Math.round((curC / totC) * 100) : 0;
-          sp.createDiv({ cls: 'mr-spine-sub', text: `${pct}%` });
-          this.extractCover(entry).then(url => {
-            if (!url || !sp.isConnected) return;
-            sp.classList.add('has-cover');
-            face.empty();
-            const img = face.createEl('img', { attr: { src: url, alt: cleanTitle } });
-            img.className = 'mr-book-cover-img';
+        const perRow = window.innerWidth >= 720 ? 5 : (window.innerWidth >= 480 ? 4 : 3);
+        for (let r = 0; r < list.length; r += perRow) {
+          const row = shelfBox.createDiv('mr-spine-row');
+          list.slice(r, r + perRow).forEach((entry) => {
+            const st = this.bookState(entry.vaultPath);
+            const isCur = entry.vaultPath === this.data.lastActivePath;
+            const cleanTitle = (entry.title || '').replace(/\s*[（(][^）)]*[）)]/g, '').trim() || entry.title;
+            const sp = row.createDiv('mr-spine' + (isCur ? ' is-cur' : ''));
+            sp.title = entry.title;
+            sp.style.background = this.spineColor(entry.title);
+            if (isCur) sp.createDiv('mr-spine-ribbon');
+            const face = sp.createDiv('mr-book-face');
+            face.createDiv({ cls: 'mr-spine-title', text: cleanTitle });
+            const curC = (st.chapterIdx || 0) + 1, totC = st.totalChapters || 0;
+            const pct = totC ? Math.round((curC / totC) * 100) : 0;
+            sp.createDiv({ cls: 'mr-spine-sub', text: `${pct}%` });
+            this.extractCover(entry).then(url => {
+              if (!url || !sp.isConnected) return;
+              sp.classList.add('has-cover');
+              face.empty();
+              const img = face.createEl('img', { attr: { src: url, alt: cleanTitle } });
+              img.className = 'mr-book-cover-img';
+            });
+            sp.onclick = () => this.openBookSheet(root, entry);
           });
-          sp.onclick = () => this.openBookSheet(root, entry);
-        });
-        shelfBox.createDiv('mr-shelf-ledge');
+          shelfBox.createDiv('mr-shelf-ledge');
+        }
       }
 
       const arcs = this.data.webArchives || [];
