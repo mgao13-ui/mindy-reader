@@ -46,6 +46,10 @@ html, body {
   border-radius: 999px; padding: 4px 10px; font-size: 12.5px;
 }
 .mj-paper-wrap {
+  max-width: 580px;
+  margin: 0 auto;
+  resize: both;
+  overflow: auto;
   background-color: var(--paper);
   background-image:
     radial-gradient(rgba(148, 122, 84, 0.18) 1px, transparent 1px),
@@ -92,7 +96,7 @@ body.is-dark .mj-paper-wrap {
   display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;
 }
 .mj-paper-wrap.has-img {
-  background-size: cover !important;
+  background-size: 100% auto !important;
   background-position: center top !important;
   background-repeat: repeat-y !important;
   color: #2E261E;
