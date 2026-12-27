@@ -767,10 +767,12 @@
       if (!this.activeBook) return;
       const st = this.bookState(this.activeBook.vaultPath);
       const wrap = document.querySelector('.mr-body-wrap');
-      if (wrap) {
+      if (wrap && this._lastRenderedChap === this.idx) {
         st.chapterIdx = this.idx;
         const maxS = Math.max(1, wrap.scrollHeight - wrap.clientHeight);
         st.scrollRatio = wrap.scrollTop / maxS;
+      } else {
+        st.chapterIdx = this.idx;
       }
       this.data.lastActivePath = this.activeBook.vaultPath;
       this.data.lastStoryMode = !!this.storyMode;
@@ -1657,9 +1659,8 @@
                 if (!isFirst && !isLast) box.dataset.annId = a.id;
                 const rot = ((annHash(a) + mi * 5) % 13 - 6) / 10;
                 const off = (tgt.offset && typeof tgt.offset.x === 'number') ? tgt.offset : (tgt.offsetCompact && typeof tgt.offsetCompact.x === 'number' ? tgt.offsetCompact : { x: 0, y: (mi > 0 && !isAi) ? mi * 46 : 0 });
-                box.style.transform = `translate(${off.x || 0}px, ${off.y || 0}px) rotate(${rot}deg)`;
+                box.style.transform = `translate(0px, ${off.y || 0}px) rotate(${rot}deg)`;
                 if (tgt.scale) box.style.fontSize = `${(1.08 * tgt.scale).toFixed(2)}em`;
-                if (tgt.width) { box.style.width = `${tgt.width}px`; box.style.maxWidth = `${tgt.width}px`; }
                 const w = box.createDiv('mr-msg-wrap ' + (isAi ? 'ai' : 'me'));
                 if (isAi) w.createDiv({ cls: 'mr-msg-sender', text: '↳' });
                 w.createDiv('mr-msg-bubble').innerHTML = formatCommentHtml(m.text);
@@ -1774,6 +1775,74 @@
         await this.saveAll(true);
         ov.remove();
         Notice('已存到网站书架「批注归档」，随时可点开 Review ✨');
+      };
+
+      const imgBtn = acts.createEl('button', { cls: 'mr-btn', text: '🖼️ 导出高清长图' });
+      imgBtn.onclick = async () => {
+        const idxs = Array.from(selected).sort((a, b) => a - b);
+        if (!idxs.length) { Notice('请至少勾选一章'); return; }
+        imgBtn.disabled = true; imgBtn.textContent = '生成中…';
+        try {
+          if (!window.html2canvas) {
+            await new Promise((res, rej) => {
+              const sc = document.createElement('script');
+              sc.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+              sc.onload = res; sc.onerror = () => rej(new Error('加载截图引擎失败，请检查网络'));
+              document.head.appendChild(sc);
+            });
+          }
+          const results = [];
+          const paperUrl = root.style.backgroundImage;
+          const paperBg = root.style.backgroundColor || (cfg.bgDark ? '#141416' : '#FAF8F4');
+          for (const ci of idxs) {
+            const box = document.createElement('div');
+            box.style.cssText = `position:fixed;left:-99999px;top:0;width:1040px;padding:36px 24px;box-sizing:border-box;background-color:${paperBg};`;
+            if (paperUrl) { box.style.backgroundImage = paperUrl; box.style.backgroundSize = 'cover'; box.style.backgroundPosition = 'center'; }
+            const shell = buildShell([ci]);
+            shell.style.height = 'auto'; shell.style.overflow = 'visible'; shell.style.background = 'transparent';
+            const bEl = shell.querySelector('.mr-body');
+            if (bEl) { bEl.style.maxWidth = '560px'; bEl.style.margin = '0 auto'; }
+            shell.querySelectorAll('.mr-inline-thread:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom)').forEach(tEl => {
+              tEl.style.width = '195px'; tEl.style.maxWidth = '200px';
+              if (tEl.classList.contains('mr-ann-near-left')) tEl.style.left = '-214px';
+              if (tEl.classList.contains('mr-ann-near-right')) tEl.style.right = '-214px';
+            });
+            box.appendChild(shell);
+            document.body.appendChild(box);
+            box.querySelectorAll('.mr-inline-thread[data-ann-id]').forEach(tEl => {
+              const mk = tEl.parentElement && tEl.parentElement.querySelector(`mark[data-ann="${tEl.dataset.annId}"]`);
+              if (mk) tEl.style.top = `${mk.offsetTop}px`;
+            });
+            const canvas = await window.html2canvas(box, { scale: 1.4, useCORS: true, allowTaint: true, backgroundColor: paperBg });
+            box.remove();
+            const chTitle = (chaps[ci]?.title || `第${ci + 1}章`).replace(/[\\/:*?"<>|]/g, '_');
+            results.push({ title: `${book.title}-${chTitle}.png`, url: canvas.toDataURL('image/png') });
+          }
+          ov.remove();
+          const pv = root.createDiv('mr-ov');
+          const pm = pv.createDiv('mr-modal');
+          const ph = pm.createDiv('mr-modal-head');
+          ph.createDiv({ cls: 'mr-modal-quote', text: `🖼️ 已生成 ${results.length} 张长图（长按图片存相册或点下载）` });
+          const pList = pm.createDiv('mr-thread');
+          pList.style.maxHeight = '65vh';
+          results.forEach(item => {
+            const card = pList.createDiv();
+            card.style.marginBottom = '16px';
+            const topR = card.createDiv();
+            topR.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;';
+            topR.createSpan({ cls: 'mr-dim', text: item.title });
+            const dl = topR.createEl('a', { cls: 'mr-btn on', text: '⬇ 下载', attr: { href: item.url, download: item.title } });
+            dl.style.textDecoration = 'none';
+            const im = card.createEl('img', { attr: { src: item.url } });
+            im.style.cssText = 'width:100%;border-radius:10px;border:1px solid var(--background-modifier-border);';
+          });
+          const pFoot = pm.createDiv('mr-modal-foot');
+          pFoot.createEl('button', { cls: 'mr-btn', text: '关闭' }).onclick = () => pv.remove();
+          pv.onclick = e => { if (e.target === pv) pv.remove(); };
+        } catch (err) {
+          Notice(err.message || '长图生成失败');
+          imgBtn.disabled = false; imgBtn.textContent = '🖼️ 导出高清长图';
+        }
       };
 
       acts.createEl('button', { cls: 'mr-btn', text: '取消' }).onclick = () => ov.remove();

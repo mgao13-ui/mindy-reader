@@ -1385,7 +1385,6 @@ html, body, #app {
 }
 
 #mr-print-stage { display: none; }
-@page { size: landscape; margin: 10mm; }
 @media print {
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   html, body {
@@ -1406,14 +1405,14 @@ html, body, #app {
   }
   #mr-print-stage .mr-body::before { display: none !important; }
   #mr-print-stage .mr-ann-resize { display: none !important; }
-  #mr-print-stage .mr-body { max-width: 560px !important; margin: 0 auto !important; }
+  #mr-print-stage .mr-body { max-width: 380px !important; margin: 0 auto !important; font-size: 14.5px !important; }
   #mr-print-stage .mr-inline-thread { break-inside: avoid; page-break-inside: avoid; }
   #mr-print-stage .mr-inline-thread:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) {
-    max-width: 200px !important;
-    width: 195px !important;
+    max-width: 162px !important;
+    width: 160px !important;
   }
-  #mr-print-stage .mr-inline-thread.mr-ann-near-left:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) { left: -214px !important; }
-  #mr-print-stage .mr-inline-thread.mr-ann-near-right:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) { right: -214px !important; }
+  #mr-print-stage .mr-inline-thread.mr-ann-near-left:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) { left: -176px !important; right: auto !important; }
+  #mr-print-stage .mr-inline-thread.mr-ann-near-right:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) { right: -176px !important; left: auto !important; }
   #mr-print-stage .mr-print-chap { padding: 12px 0; break-after: page; page-break-after: always; }
   #mr-print-stage .mr-print-chap:last-child { break-after: auto; page-break-after: auto; }
 }
