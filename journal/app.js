@@ -81,11 +81,25 @@
     } catch (e) {}
   }
 
+  const PAPERS = [
+    ['default', '默认点阵'],
+    ['goldleaf', '金箔宣纸'],
+    ['cream', '暖白水彩'],
+    ['cotton', '素白麻布'],
+    ['spiral-dot', '活页点阵'],
+    ['spiral-grid', '活页方格'],
+    ['spiral-blank', '活页空白'],
+    ['creased', '折痕牛皮'],
+    ['crinkle', '皱纹白纸'],
+    ['ribbed', '竖纹压花'],
+  ];
+
   const state = {
     tab: 'daily',
     date: todayKey(),
     dark: localStorage.getItem('mr_journal_dark') === '1',
     font: localStorage.getItem('mr_journal_font') || 'weiwandai',
+    paper: localStorage.getItem('mr_journal_paper') || 'spiral-dot',
     sha: null,
     data: (() => {
       try { return JSON.parse(localStorage.getItem('mr_journal_local') || '{}'); } catch (e) { return {}; }
@@ -199,11 +213,25 @@
     dbar.append(prev, inp, next, todayB);
     shell.appendChild(dbar);
 
+    const paperBar = document.createElement('div');
+    paperBar.className = 'mj-paper-bar';
+    PAPERS.forEach(([pid, plbl]) => {
+      const pb = document.createElement('button');
+      pb.className = 'mj-pill' + (state.paper === pid ? ' on' : '');
+      pb.textContent = plbl;
+      pb.onclick = () => { state.paper = pid; localStorage.setItem('mr_journal_paper', pid); render(); };
+      paperBar.appendChild(pb);
+    });
+    shell.appendChild(paperBar);
+
     const fullKey = `${state.tab}:${periodKey(state.tab, state.date)}`;
     const curEntry = state.data.entries[fullKey] || { text: '' };
 
     const card = document.createElement('div');
-    card.className = 'mj-paper-wrap';
+    card.className = 'mj-paper-wrap' + (state.paper !== 'default' ? ' has-img' : '') + (state.paper.startsWith('spiral-') ? ' is-spiral' : '');
+    if (state.paper !== 'default') {
+      card.style.backgroundImage = `url('./papers/${state.paper}.jpg')`;
+    }
     const head = document.createElement('div');
     head.className = 'mj-paper-head';
     head.innerHTML = `<span>${periodKey(state.tab, state.date)}</span><span>手帐同步 · 与 Obsidian 互通</span>`;
