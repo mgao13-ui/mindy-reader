@@ -4,7 +4,7 @@
   "description": "Mindy 私人阅读器（支持 EPUB、剧情白话、手写批注与双向同步）",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#FEF1CF",
+  "background_color": "#C46A48",
   "theme_color": "#FAF8F4",
   "icons": [
     {
