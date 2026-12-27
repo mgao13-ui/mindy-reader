@@ -842,6 +842,11 @@
         this.applyPaperBg();
       }
 
+      if (this.activeArchive) {
+        this.renderArchiveView(root);
+        return;
+      }
+
       if (!this.activeBook) {
         this.renderShelf(root);
         return;
@@ -1512,16 +1517,10 @@
       incStickyLabel.appendChild(document.createTextNode('包含章末想法便利贴与贴纸'));
 
       const acts = foot.createDiv('mr-foot-acts');
-      const goBtn = acts.createEl('button', { cls: 'mr-btn on', text: '🖨 生成并导出 PDF' });
-      goBtn.onclick = () => {
-        const idxs = Array.from(selected).sort((a, b) => a - b);
-        if (!idxs.length) { Notice('请至少勾选一章'); return; }
-        const old = document.getElementById('mr-print-stage');
-        if (old) old.remove();
-        const stage = document.createElement('div');
-        stage.id = 'mr-print-stage';
+      const buildShell = (idxs) => {
         const rootCls = Array.from(root.classList).filter(c => c !== 'mr-page-mode').join(' ');
-        const shell = stage.createDiv(rootCls);
+        const shell = document.createElement('div');
+        shell.className = rootCls;
         const origIdx = this.idx;
         idxs.forEach((ci, pos) => {
           this.idx = ci;
@@ -1534,9 +1533,9 @@
           if (cfg.fontFamily === 'songti') body.style.fontFamily = '"Songti SC", "STSong", "Noto Serif SC", serif';
           const curChap = book.chapters[ci] || { title: '', paras: [] };
           const storyChap = this.storyMode ? book.storyByTitle[(curChap.title || '').trim()] : null;
-          const renderChapAnns = (slot, text, pi, totP) => {
+          const renderChapAnns = (slot, text, pi) => {
             const pAnns = (st.annotations || []).filter(a => a.chapterIdx === ci && a.paraIdx === pi && (this.storyMode ? a.mode === 'story' : (!a.mode || a.mode === 'orig')) && ((a.messages && a.messages.length) || a.note));
-            pAnns.forEach((a, ai) => {
+            pAnns.forEach(a => {
               const msgs = Array.isArray(a.messages) ? a.messages : (a.note ? [{ author: 'me', text: a.note }] : []);
               const qPos = (text || '').indexOf(a.quote || '');
               const nearSide = (qPos >= 0 && qPos > (text || '').length / 2) ? 'right' : 'left';
@@ -1573,7 +1572,7 @@
                 bb.innerHTML = this.paraHtml(b.text, bi);
                 if (b.speaker && side === 'right') bw.createSpan({ cls: 'mr-avatar', text: b.speaker.slice(0, 1) });
               }
-              renderChapAnns(slot, b.text, bi, (storyChap.beats || []).length);
+              renderChapAnns(slot, b.text, bi);
             });
           } else {
             if (curChap.title) body.createEl('h2', { cls: 'mr-story-title', text: curChap.title });
@@ -1581,7 +1580,7 @@
               const slot = body.createDiv('mr-para-slot');
               const p = slot.createEl('p');
               p.innerHTML = this.paraHtml(t, pi);
-              renderChapAnns(slot, t, pi, (curChap.paras || []).length);
+              renderChapAnns(slot, t, pi);
             });
           }
           if (incSticky.checked) {
@@ -1607,6 +1606,18 @@
           }
         });
         this.idx = origIdx;
+        return shell;
+      };
+
+      const goBtn = acts.createEl('button', { cls: 'mr-btn on', text: '🖨 存到本机 PDF' });
+      goBtn.onclick = () => {
+        const idxs = Array.from(selected).sort((a, b) => a - b);
+        if (!idxs.length) { Notice('请至少勾选一章'); return; }
+        const old = document.getElementById('mr-print-stage');
+        if (old) old.remove();
+        const stage = document.createElement('div');
+        stage.id = 'mr-print-stage';
+        stage.appendChild(buildShell(idxs));
         document.body.appendChild(stage);
         document.body.classList.add('mr-printing');
         ov.remove();
@@ -1619,8 +1630,58 @@
         window.addEventListener('afterprint', cleanup);
         setTimeout(() => { window.print(); }, 180);
       };
+
+      const webBtn = acts.createEl('button', { cls: 'mr-btn', text: '☁️ 存到网站（随时 Review）' });
+      webBtn.onclick = async () => {
+        const idxs = Array.from(selected).sort((a, b) => a - b);
+        if (!idxs.length) { Notice('请至少勾选一章'); return; }
+        const shell = buildShell(idxs);
+        this.data.webArchives = this.data.webArchives || [];
+        this.data.webArchives.unshift({
+          id: 'arc_' + Date.now(),
+          title: book.title,
+          createdAt: todayKey(),
+          chapSummary: idxs.length === chaps.length ? '全书' : `共 ${idxs.length} 章（第 ${idxs[0] + 1}–${idxs[idxs.length - 1] + 1} 章）`,
+          html: shell.innerHTML,
+        });
+        await this.saveAll(true);
+        ov.remove();
+        Notice('已存到网站书架「批注归档」，随时可点开 Review ✨');
+      };
+
       acts.createEl('button', { cls: 'mr-btn', text: '取消' }).onclick = () => ov.remove();
       ov.onclick = e => { if (e.target === ov) ov.remove(); };
+    }
+
+    renderArchiveView(root) {
+      const arc = this.activeArchive;
+      const top = root.createDiv('mr-topbar');
+      const backBtn = top.createEl('button', { cls: 'mr-icon-btn', text: '‹' });
+      backBtn.onclick = () => { this.activeArchive = null; this.render(); };
+      top.createSpan({ cls: 'mr-title', text: `🗂 ${arc.title}（${arc.chapSummary}）` });
+      top.createSpan('mr-spacer');
+      const prBtn = top.createEl('button', { cls: 'mr-btn on', text: '🖨 存到本机 PDF' });
+      prBtn.onclick = () => {
+        const old = document.getElementById('mr-print-stage');
+        if (old) old.remove();
+        const stage = document.createElement('div');
+        stage.id = 'mr-print-stage';
+        const shell = stage.createDiv(Array.from(root.classList).filter(c => c !== 'mr-page-mode').join(' '));
+        shell.innerHTML = arc.html;
+        document.body.appendChild(stage);
+        document.body.classList.add('mr-printing');
+        const cleanup = () => {
+          document.body.classList.remove('mr-printing');
+          const s = document.getElementById('mr-print-stage');
+          if (s) s.remove();
+          window.removeEventListener('afterprint', cleanup);
+        };
+        window.addEventListener('afterprint', cleanup);
+        setTimeout(() => { window.print(); }, 180);
+      };
+      const wrap = root.createDiv('mr-body-wrap');
+      const holder = wrap.createDiv();
+      holder.innerHTML = arc.html;
     }
 
     openChapterNoteModal(root) {
@@ -2084,6 +2145,26 @@
           sp.onclick = () => this.openBookSheet(root, entry);
         });
         shelfBox.createDiv('mr-shelf-ledge');
+      }
+
+      const arcs = this.data.webArchives || [];
+      if (arcs.length) {
+        const aHead = wrap.createDiv('mr-sec-head');
+        aHead.style.marginTop = '18px';
+        aHead.createSpan({ cls: 'mr-sec-title', text: '🗂 批注归档' });
+        aHead.createSpan({ cls: 'mr-dim', text: `${arcs.length} 份` });
+        arcs.forEach((arc, ai) => {
+          const row = wrap.createDiv('mr-ann-row');
+          row.style.background = 'var(--background-secondary)';
+          row.style.borderRadius = '10px';
+          row.style.padding = '8px 12px';
+          row.style.marginBottom = '6px';
+          row.style.borderBottom = 'none';
+          const link = row.createEl('button', { cls: 'mr-ann-link', text: `📖 《${arc.title}》 · ${arc.chapSummary} · ${arc.createdAt || ''}` });
+          link.onclick = () => { this.activeArchive = arc; this.render(); };
+          const del = row.createEl('button', { cls: 'mr-btn', text: '🗑' });
+          del.onclick = async () => { arcs.splice(ai, 1); await this.saveAll(true); this.render(); };
+        });
       }
     }
   }
