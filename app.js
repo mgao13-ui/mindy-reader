@@ -843,6 +843,12 @@
     }
 
     render() {
+      const oldWrap = this.rootEl && this.rootEl.querySelector('.mr-body-wrap');
+      const keepScrollTop = (oldWrap && this.activeBook && this._lastRenderedBook === this.activeBook.vaultPath && this._lastRenderedChap === this.idx) ? oldWrap.scrollTop : null;
+      if (oldWrap && this.activeBook && !this.activeArchive) {
+        const stCur = this.bookState(this.activeBook.vaultPath);
+        stCur.scrollRatio = oldWrap.scrollTop / Math.max(1, oldWrap.scrollHeight - oldWrap.clientHeight);
+      }
       const cfg = this.data.settings;
       document.body.className = cfg.bgDark ? 'theme-dark' : 'theme-light';
       this.rootEl.empty();
@@ -866,9 +872,12 @@
       }
 
       if (!this.activeBook) {
+        this._lastRenderedBook = null; this._lastRenderedChap = null;
         this.renderShelf(root);
         return;
       }
+      this._lastRenderedBook = this.activeBook.vaultPath;
+      this._lastRenderedChap = this.idx;
 
       // Top bar (clean single-row reader header inspired by modern mobile readers)
       const top = root.createDiv('mr-topbar');
@@ -1223,7 +1232,8 @@
         fp.onclick = async () => { if (this.idx > 0) { this.idx--; st.scrollRatio = 0; await this.persistTime(); this.render(); } };
         fn.onclick = async () => { if (this.idx < this.activeBook.chapters.length - 1) { this.idx++; st.scrollRatio = 0; await this.persistTime(); this.render(); } };
         requestAnimationFrame(() => {
-          if (st.scrollRatio > 0) wrap.scrollTop = st.scrollRatio * Math.max(1, wrap.scrollHeight - wrap.clientHeight);
+          if (keepScrollTop !== null) wrap.scrollTop = keepScrollTop;
+          else if (st.scrollRatio > 0) wrap.scrollTop = st.scrollRatio * Math.max(1, wrap.scrollHeight - wrap.clientHeight);
         });
       }
     }
