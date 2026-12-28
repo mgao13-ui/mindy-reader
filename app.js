@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v100';
+  const APP_VERSION = 'v101';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -600,7 +600,11 @@
       this.storyMode = false;
       this.drawer = '';
       this.annFilter = 'all';
-      this.shelfFilter = 'all';
+      this.homeTab = 'shelf';
+      this.shelfView = 'covers';
+      this.shelfSearch = '';
+      this.statsMonth = null;
+      this.selectedSpinePath = null;
       this.timerPaused = true;
       this.startedAt = Date.now();
       this.syncing = false;
@@ -867,6 +871,9 @@
       if (el > 0) {
         st.readTotalSec = (st.readTotalSec || 0) + el;
         st.readTodaySec = (st.readTodaySec || 0) + el;
+        this.data.dailyLog = this.data.dailyLog || {};
+        const prevD = this.data.dailyLog[today] || { sec: 0, bookPath: this.activeBook.vaultPath };
+        this.data.dailyLog[today] = { sec: (prevD.sec || 0) + el, bookPath: this.activeBook.vaultPath };
       }
       await this.saveAll(syncRemote);
     }
@@ -999,6 +1006,11 @@
       }
       const cfg = this.data.settings;
       document.body.className = cfg.bgDark ? 'theme-dark' : 'theme-light';
+      if (cfg.accentColor) {
+        document.documentElement.style.setProperty('--interactive-accent', cfg.accentColor);
+      } else {
+        document.documentElement.style.removeProperty('--interactive-accent');
+      }
       this.rootEl.empty();
       const root = this.rootEl.createDiv('mr-root');
       if (!this.activeBook && !this.activeArchive) {
@@ -2469,6 +2481,11 @@
     applyLivePrefs() {
       const cfg = this.data.settings;
       document.body.className = cfg.bgDark ? 'theme-dark' : 'theme-light';
+      if (cfg.accentColor) {
+        document.documentElement.style.setProperty('--interactive-accent', cfg.accentColor);
+      } else {
+        document.documentElement.style.removeProperty('--interactive-accent');
+      }
       const root = document.querySelector('.mr-root');
       if (root) {
         root.classList.toggle('mr-is-dark', !!cfg.bgDark);
@@ -2860,8 +2877,9 @@
 
     renderShelf(root) {
       const wrap = root.createDiv('mr-shelf');
+      const tabTitles = { reading: '阅读', shelf: '书库', stats: '统计', theme: '主题' };
       const head = wrap.createDiv('mr-shelf-head');
-      head.createEl('h1', { cls: 'mr-shelf-h1', text: '我的书库' });
+      head.createEl('h1', { cls: 'mr-shelf-h1', text: tabTitles[this.homeTab] || '书库' });
       const headActs = head.createDiv('mr-shelf-head-acts');
       const krBtn = headActs.createEl('button', { cls: 'mr-btn', text: '🇰🇷 韩语' });
       krBtn.title = '切换到韩语学习中心';
@@ -2882,124 +2900,373 @@
       outBtn.title = '设置 Gemini Key / GitHub Token';
       outBtn.onclick = () => this.openKeyModal(root);
 
-      // Hero "最近阅读" card
       const heroEntry = this.bookEntries.find(e => e.vaultPath === this.data.lastActivePath) || this.bookEntries[0];
-      if (heroEntry) {
-        const hst = this.bookState(heroEntry.vaultPath);
-        const curC = (hst.chapterIdx || 0) + 1, totC = hst.totalChapters || 0;
-        const pct = totC ? Math.min(100, Math.round((curC / totC) * 100)) : 0;
-        const hero = wrap.createDiv('mr-hero');
-        const cov = hero.createDiv('mr-hero-cov');
-        cov.style.background = this.spineColor(heroEntry.title);
-        cov.createDiv({ cls: 'mr-hero-cov-t', text: heroEntry.title.slice(0, 10) });
-        this.extractCover(heroEntry).then(url => {
-          if (!url || !cov.isConnected) return;
-          cov.empty(); cov.style.padding = '0';
-          const img = cov.createEl('img', { attr: { src: url, alt: heroEntry.title } });
-          img.className = 'mr-book-cover-img';
-        });
-        const hInfo = hero.createDiv('mr-hero-info');
-        hInfo.createDiv({ cls: 'mr-hero-title', text: heroEntry.title });
-        let todaySec = 0, totalSec = 0;
-        Object.values(this.data.books || {}).forEach(s => {
-          if (s.readTodayDate === todayKey()) todaySec += (s.readTodaySec || 0);
-          totalSec += (s.readTotalSec || 0);
-        });
-        hInfo.createDiv({ cls: 'mr-dim', text: `今日 ${fmtTime(todaySec)} · 累计 ${fmtTime(totalSec)}` });
-        const progRow = hInfo.createDiv('mr-prog-row');
-        const bar = progRow.createDiv('mr-prog-bar');
-        const fill = bar.createDiv('mr-prog-fill');
-        fill.style.width = `${pct}%`;
-        progRow.createSpan({ cls: 'mr-dim', text: `${pct}%` });
-        hero.onclick = () => this.openBookSheet(root, heroEntry);
-      }
-
-      const dq = this.data.dailyQuote;
-      if (dq && dq.text) {
-        const qCard = wrap.createDiv('mr-quote-card');
-        qCard.createDiv({ cls: 'mr-dim', text: `✨ 每日一句 · 《${dq.bookName}》` });
-        qCard.createDiv({ cls: 'mr-quote-text', text: `“${dq.text}”` });
-      }
-
-      // Filter row + count
-      const secHead = wrap.createDiv('mr-sec-head');
-      secHead.createSpan({ cls: 'mr-sec-title', text: '全部藏书' });
-      secHead.createSpan({ cls: 'mr-dim', text: `${this.bookEntries.length} 本` });
-
-      const tabs = wrap.createDiv('mr-seg-tabs');
-      [
-        { id: 'all', label: '全部' },
-        { id: 'story', label: '剧场版' },
-        { id: 'ann', label: '有批注' },
-        { id: 'done', label: '已读完' },
-      ].forEach(t => {
-        const b = tabs.createEl('button', { cls: 'mr-seg-tab' + (this.shelfFilter === t.id ? ' on' : ''), text: t.label });
-        b.onclick = () => { this.shelfFilter = t.id; this.render(); };
+      let todaySec = 0, totalSec = 0;
+      Object.values(this.data.books || {}).forEach(s => {
+        if (s.readTodayDate === todayKey()) todaySec += (s.readTodaySec || 0);
+        totalSec += (s.readTotalSec || 0);
       });
 
-      const list = this.bookEntries.filter(e => {
-        if (this.shelfFilter === 'story') return !!e.storyPath;
-        if (this.shelfFilter === 'ann') return ((this.bookState(e.vaultPath).annotations || []).length > 0);
-        if (this.shelfFilter === 'done') {
-          const st = this.bookState(e.vaultPath);
-          return (st.totalChapters > 0 && (st.chapterIdx || 0) + 1 >= st.totalChapters);
+      if (this.homeTab === 'reading') {
+        if (heroEntry) {
+          const hst = this.bookState(heroEntry.vaultPath);
+          const curC = (hst.chapterIdx || 0) + 1, totC = hst.totalChapters || 0;
+          const pct = totC ? Math.min(100, Math.round((curC / totC) * 100)) : 0;
+          const cleanT = (heroEntry.title || '').replace(/\s*[（(][^）)]*[）)]/g, '').trim() || heroEntry.title;
+
+          const openBook = wrap.createDiv('mr-open-book');
+          const leftP = openBook.createDiv('mr-ob-page left');
+          leftP.createDiv({ cls: 'mr-ob-title', text: cleanT });
+          leftP.createDiv({ cls: 'mr-ob-sep' });
+          leftP.createDiv({ cls: 'mr-dim', text: totC ? `第 ${curC}/${totC} 章 · ${pct}%` : '未开始' });
+
+          const rightP = openBook.createDiv('mr-ob-page right');
+          rightP.createDiv({ cls: 'mr-ob-cap', text: totC ? `当前进度 · ${pct}%` : '点击开始阅读' });
+          const snip = rightP.createDiv({ cls: 'mr-ob-snip', text: '翻开纸页，继续上次的阅读时光…' });
+          if (this.data.dailyQuote && this.data.dailyQuote.bookName && cleanT.includes(this.data.dailyQuote.bookName)) {
+            snip.textContent = `“${this.data.dailyQuote.text}”`;
+          }
+          rightP.createDiv({ cls: 'mr-ob-go', text: '继续阅读 ›' });
+          openBook.onclick = () => this.openBookSheet(root, heroEntry);
+
+          const goalMin = this.data.settings.dailyGoalMin || 15;
+          const todayMin = Math.floor(todaySec / 60);
+          const ringPct = Math.min(1, todaySec / (goalMin * 60));
+          const dash = 100.5;
+          const goalCard = wrap.createDiv('mr-goal-card');
+          const ringSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          ringSvg.setAttribute('viewBox', '0 0 40 40');
+          ringSvg.setAttribute('class', 'mr-goal-ring');
+          ringSvg.innerHTML = `<circle cx="20" cy="20" r="16" fill="none" stroke="var(--background-modifier-border)" stroke-width="3.5"/><circle cx="20" cy="20" r="16" fill="none" stroke="var(--interactive-accent)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${dash}" stroke-dashoffset="${(dash * (1 - ringPct)).toFixed(1)}" transform="rotate(-90 20 20)"/>`;
+          goalCard.appendChild(ringSvg);
+          const gInfo = goalCard.createDiv('mr-goal-info');
+          gInfo.createDiv({ cls: 'mr-goal-t', text: todaySec > 0 ? `今日已读 ${fmtTime(todaySec)}（${todayMin}/${goalMin} 分钟）` : '今日尚未阅读' });
+          gInfo.createDiv({ cls: 'mr-dim', text: `每日目标 ${goalMin} 分钟 · 累计阅读 ${fmtTime(totalSec)}` });
+          goalCard.createSpan({ cls: 'mr-dim', text: '›' });
+          goalCard.onclick = () => {
+            const v = window.prompt('设置每日阅读目标（分钟）：', String(goalMin));
+            const n = parseInt(v || '', 10);
+            if (n > 0 && n <= 600) { this.data.settings.dailyGoalMin = n; this.saveAll(); this.render(); }
+          };
         }
-        return true;
-      });
 
-      // Vertical book covers arranged on multi-row wooden shelves
-      const shelfBox = wrap.createDiv('mr-spine-shelf');
-      if (!list.length) {
-        shelfBox.createDiv({ cls: 'mr-dim', text: '该分类下暂无书籍。' });
-      } else {
-        const perRow = window.innerWidth >= 720 ? 5 : (window.innerWidth >= 480 ? 4 : 3);
-        for (let r = 0; r < list.length; r += perRow) {
-          const row = shelfBox.createDiv('mr-spine-row');
-          list.slice(r, r + perRow).forEach((entry) => {
-            const st = this.bookState(entry.vaultPath);
-            const isCur = entry.vaultPath === this.data.lastActivePath;
-            const cleanTitle = (entry.title || '').replace(/\s*[（(][^）)]*[）)]/g, '').trim() || entry.title;
-            const sp = row.createDiv('mr-spine' + (isCur ? ' is-cur' : ''));
-            sp.title = entry.title;
-            sp.style.background = this.spineColor(entry.title);
-            if (isCur) sp.createDiv('mr-spine-ribbon');
-            const face = sp.createDiv('mr-book-face');
-            face.createDiv({ cls: 'mr-spine-title', text: cleanTitle });
-            const curC = (st.chapterIdx || 0) + 1, totC = st.totalChapters || 0;
-            const pct = totC ? Math.round((curC / totC) * 100) : 0;
-            sp.createDiv({ cls: 'mr-spine-sub', text: `${pct}%` });
-            this.extractCover(entry).then(url => {
-              if (!url || !sp.isConnected) return;
-              sp.classList.add('has-cover');
-              face.empty();
-              const img = face.createEl('img', { attr: { src: url, alt: cleanTitle } });
-              img.className = 'mr-book-cover-img';
-            });
-            sp.onclick = () => this.openBookSheet(root, entry);
+        const dq = this.data.dailyQuote;
+        if (dq && dq.text) {
+          const qCard = wrap.createDiv('mr-quote-card');
+          qCard.createDiv({ cls: 'mr-dim', text: `✨ 每日一句 · 《${dq.bookName}》` });
+          qCard.createDiv({ cls: 'mr-quote-text', text: `“${dq.text}”` });
+        }
+
+        const recHead = wrap.createDiv('mr-sec-head');
+        recHead.createSpan({ cls: 'mr-sec-title', text: '最近读过' });
+        const allLink = recHead.createEl('button', { cls: 'mr-ann-link', text: '全部书库 ›' });
+        allLink.style.cssText = 'text-align:right;font-size:12.5px;color:var(--interactive-accent);';
+        allLink.onclick = () => { this.homeTab = 'shelf'; this.render(); };
+        const recRow = wrap.createDiv('mr-rec-row');
+        this.bookEntries.slice(0, 6).forEach(entry => {
+          const st = this.bookState(entry.vaultPath);
+          const curC = (st.chapterIdx || 0) + 1, totC = st.totalChapters || 0;
+          const pct = totC ? Math.round((curC / totC) * 100) : 0;
+          const cleanTitle = (entry.title || '').replace(/\s*[（(][^）)]*[）)]/g, '').trim() || entry.title;
+          const sp = recRow.createDiv('mr-spine');
+          sp.style.background = this.spineColor(entry.title);
+          const face = sp.createDiv('mr-book-face');
+          face.createDiv({ cls: 'mr-spine-title', text: cleanTitle });
+          sp.createDiv({ cls: 'mr-spine-sub', text: `${pct}%` });
+          this.extractCover(entry).then(url => {
+            if (!url || !sp.isConnected) return;
+            sp.classList.add('has-cover'); face.empty();
+            const img = face.createEl('img', { attr: { src: url, alt: cleanTitle } });
+            img.className = 'mr-book-cover-img';
           });
-          shelfBox.createDiv('mr-shelf-ledge');
+          sp.onclick = () => this.openBookSheet(root, entry);
+        });
+      } else if (this.homeTab === 'stats') {
+        const now = new Date();
+        if (!this.statsMonth) this.statsMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        const [yr, mo] = this.statsMonth.split('-').map(Number);
+        const daily = Object.assign({}, this.data.dailyLog || {});
+        if (todaySec > 0 && heroEntry) {
+          daily[todayKey()] = { sec: Math.max(todaySec, daily[todayKey()]?.sec || 0), bookPath: daily[todayKey()]?.bookPath || heroEntry.vaultPath };
+        }
+
+        const calCard = wrap.createDiv('mr-stat-card');
+        const calHd = calCard.createDiv('mr-cal-hd');
+        const prevM = calHd.createEl('button', { cls: 'mr-btn', text: '‹' });
+        prevM.onclick = () => {
+          const d = new Date(yr, mo - 2, 1);
+          this.statsMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+          this.render();
+        };
+        calHd.createSpan({ cls: 'mr-sec-title', text: `${yr} 年 ${mo} 月` });
+        const nextM = calHd.createEl('button', { cls: 'mr-btn', text: '›' });
+        nextM.onclick = () => {
+          const d = new Date(yr, mo, 1);
+          this.statsMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+          this.render();
+        };
+
+        const wkRow = calCard.createDiv('mr-cal-grid mr-cal-wk');
+        ['一', '二', '三', '四', '五', '六', '日'].forEach(w => wkRow.createDiv({ cls: 'mr-dim', text: w }));
+        const grid = calCard.createDiv('mr-cal-grid');
+        const firstDay = (new Date(yr, mo - 1, 1).getDay() + 6) % 7;
+        const daysInMonth = new Date(yr, mo, 0).getDate();
+        for (let i = 0; i < firstDay; i++) grid.createDiv('mr-cal-cell empty');
+        let monthMaxSec = 60;
+        const daySecs = [];
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dk = `${yr}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const rec = daily[dk];
+          const sec = rec ? (rec.sec || 0) : 0;
+          daySecs.push({ d, dk, sec });
+          if (sec > monthMaxSec) monthMaxSec = sec;
+          const cell = grid.createDiv('mr-cal-cell' + (dk === todayKey() ? ' today' : ''));
+          cell.createDiv({ cls: 'mr-cal-num', text: String(d) });
+          if (rec && rec.bookPath) {
+            const be = this.bookEntries.find(e => e.vaultPath === rec.bookPath) || heroEntry;
+            if (be) {
+              const badge = cell.createDiv('mr-cal-cov');
+              badge.style.background = this.spineColor(be.title);
+              badge.title = `${be.title} · ${fmtTime(sec)}`;
+              this.extractCover(be).then(url => {
+                if (!url || !badge.isConnected) return;
+                badge.empty();
+                const im = badge.createEl('img', { attr: { src: url, alt: be.title } });
+                im.className = 'mr-book-cover-img';
+              });
+            }
+          }
+        }
+
+        const chartCard = wrap.createDiv('mr-stat-card');
+        chartCard.createDiv({ cls: 'mr-sec-title', text: '阅读时间趋势' });
+        chartCard.createDiv({ cls: 'mr-dim', text: `本月累计 ${fmtTime(daySecs.reduce((a, b) => a + b.sec, 0))} · 历史总计 ${fmtTime(totalSec)}` });
+        const bars = chartCard.createDiv('mr-bar-chart');
+        daySecs.forEach(item => {
+          const col = bars.createDiv('mr-bar-col');
+          const fill = col.createDiv('mr-bar-fill');
+          const hPct = item.sec > 0 ? Math.max(8, Math.round((item.sec / monthMaxSec) * 100)) : 2;
+          fill.style.height = `${hPct}%`;
+          if (item.sec === 0) fill.style.opacity = '0.18';
+          col.title = `${item.dk}: ${fmtTime(item.sec)}`;
+          if (item.d === 1 || item.d % 5 === 0 || item.d === daysInMonth) {
+            col.createDiv({ cls: 'mr-bar-lbl', text: String(item.d) });
+          }
+        });
+      } else if (this.homeTab === 'theme') {
+        const prevCard = wrap.createDiv('mr-stat-card');
+        prevCard.createDiv({ cls: 'mr-pref-lbl', text: '深浅模式' });
+        const modeRow = prevCard.createDiv('mr-chip-row');
+        [['浅色', false], ['夜间', true]].forEach(([lbl, val]) => {
+          const b = modeRow.createEl('button', { cls: 'mr-chip' + (!!this.data.settings.bgDark === val ? ' on' : ''), text: lbl });
+          b.onclick = () => { this.data.settings.bgDark = val; this.saveAll(); this.render(); };
+        });
+
+        const colCard = wrap.createDiv('mr-stat-card');
+        colCard.createDiv({ cls: 'mr-pref-lbl', text: '主题强调色' });
+        const accents = [
+          { name: '墨蓝', val: '#3E7BFA' },
+          { name: '黑白', val: '#1D1D1F' },
+          { name: '琥珀橙', val: '#F97316' },
+          { name: '松石青', val: '#0D9488' },
+          { name: '珊瑚红', val: '#E85D4A' },
+          { name: '靛紫', val: '#6366F1' },
+          { name: '深松绿', val: '#166534' },
+          { name: '玫瑰粉', val: '#DB2777' },
+        ];
+        const curAcc = this.data.settings.accentColor || '#3E7BFA';
+        const accGrid = colCard.createDiv('mr-acc-grid');
+        accents.forEach(a => {
+          const item = accGrid.createDiv('mr-acc-item');
+          const dot = item.createEl('button', { cls: 'mr-acc-dot' + (curAcc === a.val ? ' on' : '') });
+          dot.style.background = a.val;
+          dot.onclick = () => { this.data.settings.accentColor = a.val; this.saveAll(); this.render(); };
+          item.createDiv({ cls: 'mr-dim', text: a.name });
+        });
+      } else {
+        // 'shelf' tab
+        if (heroEntry) {
+          const hst = this.bookState(heroEntry.vaultPath);
+          const curC = (hst.chapterIdx || 0) + 1, totC = hst.totalChapters || 0;
+          const pct = totC ? Math.min(100, Math.round((curC / totC) * 100)) : 0;
+          const hero = wrap.createDiv('mr-hero');
+          const cov = hero.createDiv('mr-hero-cov');
+          cov.style.background = this.spineColor(heroEntry.title);
+          cov.createDiv({ cls: 'mr-hero-cov-t', text: heroEntry.title.slice(0, 10) });
+          this.extractCover(heroEntry).then(url => {
+            if (!url || !cov.isConnected) return;
+            cov.empty(); cov.style.padding = '0';
+            const img = cov.createEl('img', { attr: { src: url, alt: heroEntry.title } });
+            img.className = 'mr-book-cover-img';
+          });
+          const hInfo = hero.createDiv('mr-hero-info');
+          hInfo.createDiv({ cls: 'mr-hero-title', text: heroEntry.title });
+          hInfo.createDiv({ cls: 'mr-dim', text: `今日 ${fmtTime(todaySec)} · 累计 ${fmtTime(totalSec)}` });
+          const progRow = hInfo.createDiv('mr-prog-row');
+          const bar = progRow.createDiv('mr-prog-bar');
+          const fill = bar.createDiv('mr-prog-fill');
+          fill.style.width = `${pct}%`;
+          progRow.createSpan({ cls: 'mr-dim', text: `${pct}%` });
+          hero.onclick = () => this.openBookSheet(root, heroEntry);
+        }
+
+        const dq = this.data.dailyQuote;
+        if (dq && dq.text) {
+          const qCard = wrap.createDiv('mr-quote-card');
+          qCard.createDiv({ cls: 'mr-dim', text: `✨ 每日一句 · 《${dq.bookName}》` });
+          qCard.createDiv({ cls: 'mr-quote-text', text: `“${dq.text}”` });
+        }
+
+        const secHead = wrap.createDiv('mr-sec-head');
+        secHead.createSpan({ cls: 'mr-sec-title', text: '全部藏书' });
+        secHead.createSpan({ cls: 'mr-dim', text: `${this.bookEntries.length} 本` });
+        const vSw = secHead.createDiv('mr-seg-tabs');
+        vSw.style.marginLeft = 'auto';
+        vSw.style.marginBottom = '0';
+        [['covers', '⊞ 封面'], ['spines', '📕 书脊']].forEach(([vid, vlbl]) => {
+          const vb = vSw.createEl('button', { cls: 'mr-seg-tab' + (this.shelfView === vid ? ' on' : ''), text: vlbl });
+          vb.onclick = () => { this.shelfView = vid; this.selectedSpinePath = null; this.render(); };
+        });
+
+        const ctrlRow = wrap.createDiv();
+        ctrlRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;';
+        const tabs = ctrlRow.createDiv('mr-seg-tabs');
+        tabs.style.marginBottom = '0';
+        [
+          { id: 'all', label: '全部' },
+          { id: 'story', label: '剧场版' },
+          { id: 'ann', label: '有批注' },
+          { id: 'done', label: '已读完' },
+        ].forEach(t => {
+          const b = tabs.createEl('button', { cls: 'mr-seg-tab' + (this.shelfFilter === t.id ? ' on' : ''), text: t.label });
+          b.onclick = () => { this.shelfFilter = t.id; this.render(); };
+        });
+        const sInp = ctrlRow.createEl('input', { cls: 'mr-shelf-search', attr: { type: 'search', placeholder: '🔍 搜书名…', value: this.shelfSearch || '' } });
+        sInp.oninput = () => { this.shelfSearch = sInp.value; this.render(); };
+
+        const qStr = (this.shelfSearch || '').trim().toLowerCase();
+        const list = this.bookEntries.filter(e => {
+          if (qStr && !(e.title || '').toLowerCase().includes(qStr)) return false;
+          if (this.shelfFilter === 'story') return !!e.storyPath;
+          if (this.shelfFilter === 'ann') return ((this.bookState(e.vaultPath).annotations || []).length > 0);
+          if (this.shelfFilter === 'done') {
+            const st = this.bookState(e.vaultPath);
+            return (st.totalChapters > 0 && (st.chapterIdx || 0) + 1 >= st.totalChapters);
+          }
+          return true;
+        });
+
+        const shelfBox = wrap.createDiv('mr-spine-shelf');
+        if (!list.length) {
+          shelfBox.createDiv({ cls: 'mr-dim', text: '该分类下暂无书籍。' });
+        } else if (this.shelfView === 'spines') {
+          const perRow = window.innerWidth >= 720 ? 8 : (window.innerWidth >= 480 ? 6 : 5);
+          for (let r = 0; r < list.length; r += perRow) {
+            const row = shelfBox.createDiv('mr-spine-row mr-spines-mode');
+            list.slice(r, r + perRow).forEach((entry, idx) => {
+              const cleanTitle = (entry.title || '').replace(/\s*[（(][^）)]*[）)]/g, '').trim() || entry.title;
+              const isSel = this.selectedSpinePath === entry.vaultPath;
+              const sp = row.createDiv('mr-real-spine' + (isSel ? ' is-pulled' : ''));
+              sp.title = entry.title;
+              sp.style.background = this.spineColor(entry.title);
+              sp.style.height = `${152 + ((idx * 7) % 18)}px`;
+              sp.createDiv({ cls: 'mr-real-spine-t', text: cleanTitle });
+              sp.onclick = () => {
+                if (isSel) this.openBookSheet(root, entry);
+                else { this.selectedSpinePath = entry.vaultPath; this.render(); }
+              };
+            });
+            shelfBox.createDiv('mr-shelf-ledge');
+          }
+          if (this.selectedSpinePath) {
+            const selEntry = list.find(e => e.vaultPath === this.selectedSpinePath);
+            if (selEntry) {
+              const pop = wrap.createDiv('mr-spine-pop');
+              const pcov = pop.createDiv('mr-bs-cov');
+              pcov.style.cssText = `width:44px;height:60px;background:${this.spineColor(selEntry.title)};`;
+              pcov.createDiv({ cls: 'mr-bs-cov-t', text: selEntry.title.slice(0, 6) });
+              this.extractCover(selEntry).then(url => {
+                if (!url || !pcov.isConnected) return;
+                pcov.empty(); pcov.style.padding = '0';
+                const im = pcov.createEl('img', { attr: { src: url, alt: selEntry.title } });
+                im.className = 'mr-book-cover-img';
+              });
+              const pInfo = pop.createDiv();
+              pInfo.style.cssText = 'flex:1;min-width:0;';
+              pInfo.createDiv({ cls: 'mr-hero-title', text: selEntry.title });
+              const st = this.bookState(selEntry.vaultPath);
+              const pct = st.totalChapters ? Math.round((((st.chapterIdx || 0) + 1) / st.totalChapters) * 100) : 0;
+              pInfo.createDiv({ cls: 'mr-dim', text: `已读 ${pct}%` });
+              const goB = pop.createEl('button', { cls: 'mr-btn on', text: '打开阅读' });
+              goB.onclick = () => this.openBookSheet(root, selEntry);
+              const xB = pop.createEl('button', { cls: 'mr-sheet-x', text: '✕' });
+              xB.onclick = () => { this.selectedSpinePath = null; this.render(); };
+            }
+          }
+        } else {
+          const perRow = window.innerWidth >= 720 ? 5 : (window.innerWidth >= 480 ? 4 : 3);
+          for (let r = 0; r < list.length; r += perRow) {
+            const row = shelfBox.createDiv('mr-spine-row');
+            list.slice(r, r + perRow).forEach((entry) => {
+              const st = this.bookState(entry.vaultPath);
+              const isCur = entry.vaultPath === this.data.lastActivePath;
+              const cleanTitle = (entry.title || '').replace(/\s*[（(][^）)]*[）)]/g, '').trim() || entry.title;
+              const sp = row.createDiv('mr-spine' + (isCur ? ' is-cur' : ''));
+              sp.title = entry.title;
+              sp.style.background = this.spineColor(entry.title);
+              if (isCur) sp.createDiv('mr-spine-ribbon');
+              const face = sp.createDiv('mr-book-face');
+              face.createDiv({ cls: 'mr-spine-title', text: cleanTitle });
+              const curC = (st.chapterIdx || 0) + 1, totC = st.totalChapters || 0;
+              const pct = totC ? Math.round((curC / totC) * 100) : 0;
+              sp.createDiv({ cls: 'mr-spine-sub', text: `${pct}%` });
+              this.extractCover(entry).then(url => {
+                if (!url || !sp.isConnected) return;
+                sp.classList.add('has-cover');
+                face.empty();
+                const img = face.createEl('img', { attr: { src: url, alt: cleanTitle } });
+                img.className = 'mr-book-cover-img';
+              });
+              sp.onclick = () => this.openBookSheet(root, entry);
+            });
+            shelfBox.createDiv('mr-shelf-ledge');
+          }
+        }
+
+        const arcs = this.data.webArchives || [];
+        if (arcs.length) {
+          const aHead = wrap.createDiv('mr-sec-head');
+          aHead.style.marginTop = '18px';
+          aHead.createSpan({ cls: 'mr-sec-title', text: '🗂 批注归档' });
+          aHead.createSpan({ cls: 'mr-dim', text: `${arcs.length} 份` });
+          arcs.forEach((arc, ai) => {
+            const row = wrap.createDiv('mr-ann-row');
+            row.style.background = 'var(--background-secondary)';
+            row.style.borderRadius = '10px';
+            row.style.padding = '8px 12px';
+            row.style.marginBottom = '6px';
+            row.style.borderBottom = 'none';
+            const link = row.createEl('button', { cls: 'mr-ann-link', text: `📖 《${arc.title}》 · ${arc.chapSummary} · ${arc.createdAt || ''}` });
+            link.onclick = () => { this.activeArchive = arc; this.render(); };
+            const del = row.createEl('button', { cls: 'mr-btn', text: '🗑' });
+            del.onclick = async () => { arcs.splice(ai, 1); await this.saveAll(true); this.render(); };
+          });
         }
       }
 
-      const arcs = this.data.webArchives || [];
-      if (arcs.length) {
-        const aHead = wrap.createDiv('mr-sec-head');
-        aHead.style.marginTop = '18px';
-        aHead.createSpan({ cls: 'mr-sec-title', text: '🗂 批注归档' });
-        aHead.createSpan({ cls: 'mr-dim', text: `${arcs.length} 份` });
-        arcs.forEach((arc, ai) => {
-          const row = wrap.createDiv('mr-ann-row');
-          row.style.background = 'var(--background-secondary)';
-          row.style.borderRadius = '10px';
-          row.style.padding = '8px 12px';
-          row.style.marginBottom = '6px';
-          row.style.borderBottom = 'none';
-          const link = row.createEl('button', { cls: 'mr-ann-link', text: `📖 《${arc.title}》 · ${arc.chapSummary} · ${arc.createdAt || ''}` });
-          link.onclick = () => { this.activeArchive = arc; this.render(); };
-          const del = row.createEl('button', { cls: 'mr-btn', text: '🗑' });
-          del.onclick = async () => { arcs.splice(ai, 1); await this.saveAll(true); this.render(); };
-        });
-      }
+      // Floating glass bottom tab dock
+      const dock = root.createDiv('mr-glass-dock');
+      [
+        { id: 'reading', icon: '📖', label: '阅读' },
+        { id: 'shelf', icon: '📚', label: '书库' },
+        { id: 'stats', icon: '📊', label: '统计' },
+        { id: 'theme', icon: '🎨', label: '主题' },
+      ].forEach(t => {
+        const b = dock.createEl('button', { cls: 'mr-dock-tab' + (this.homeTab === t.id ? ' on' : '') });
+        b.createDiv({ cls: 'mr-dock-ic', text: t.icon });
+        b.createDiv({ cls: 'mr-dock-lb', text: t.label });
+        b.onclick = () => { this.homeTab = t.id; this.render(); };
+      });
     }
   }
 

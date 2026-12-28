@@ -1546,3 +1546,115 @@ html, body, #app {
   white-space: pre-wrap;
   padding: 4px 2px 8px;
 }
+
+/* ===== Apple Books Style Dock, Open Book, Real Spines, Stats Calendar & Theme ===== */
+.mr-glass-dock {
+  position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%); z-index: 80;
+  display: inline-flex; gap: 4px; padding: 5px 8px; border-radius: 999px;
+  background: color-mix(in srgb, var(--background-primary) 76%, transparent);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: 0 10px 28px rgba(0,0,0,0.14);
+}
+.mr-dock-tab {
+  border: none !important; background: transparent !important; box-shadow: none !important;
+  padding: 5px 16px; border-radius: 999px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  color: var(--text-muted);
+}
+.mr-dock-tab.on {
+  background: color-mix(in srgb, var(--interactive-accent) 14%, transparent) !important;
+  color: var(--interactive-accent) !important; font-weight: 650;
+}
+.mr-dock-ic { font-size: 16px; line-height: 1.1; }
+.mr-dock-lb { font-size: 10.5px; line-height: 1.1; }
+
+.mr-open-book {
+  display: flex; border-radius: 12px; overflow: hidden; cursor: pointer;
+  margin: 4px auto 18px; max-width: 440px; min-height: 200px;
+  background: #FAF5E8; color: #2B241D;
+  box-shadow: 0 14px 30px rgba(0,0,0,0.16), 0 2px 6px rgba(0,0,0,0.08);
+  border: 1px solid rgba(120,96,60,0.2);
+}
+.mr-ob-page { flex: 1; padding: 20px 18px; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; }
+.mr-ob-page.left {
+  align-items: center; text-align: center;
+  background: linear-gradient(90deg, #F5EEDB 0%, #FAF5E8 88%, #E5DBC2 100%);
+  border-right: 1px solid rgba(120,96,60,0.18);
+}
+.mr-ob-page.right {
+  justify-content: space-between;
+  background: linear-gradient(90deg, #EAE1CB 0%, #FAF5E8 12%, #F6F0E0 100%);
+}
+.mr-ob-title { font-family: "KingHwaOldSong-GJ", "Songti SC", serif; font-size: 18px; font-weight: 700; line-height: 1.4; }
+.mr-ob-sep { width: 28px; height: 1.5px; background: rgba(120,96,60,0.35); margin: 10px 0; }
+.mr-ob-cap { font-size: 11px; color: #7C6F5C; }
+.mr-ob-snip { font-size: 13.5px; line-height: 1.65; color: #3D352B; margin: 8px 0; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.mr-ob-go { font-size: 12px; color: var(--interactive-accent); text-align: right; font-weight: 600; }
+
+.mr-goal-card {
+  display: flex; align-items: center; gap: 14px; padding: 13px 16px; border-radius: 16px;
+  background: color-mix(in srgb, var(--background-secondary) 84%, transparent);
+  border: 1px solid var(--background-modifier-border); margin-bottom: 16px; cursor: pointer;
+}
+.mr-goal-ring { width: 42px; height: 42px; flex-shrink: 0; }
+.mr-goal-info { flex: 1; min-width: 0; }
+.mr-goal-t { font-size: 14.5px; font-weight: 650; margin-bottom: 2px; }
+
+.mr-rec-row { display: flex; gap: 14px; overflow-x: auto; padding: 6px 2px 14px; }
+.mr-shelf-search {
+  flex: 1; min-width: 120px; padding: 6px 12px; border-radius: 999px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary); color: var(--text-normal); font-size: 13px;
+}
+
+.mr-spine-row.mr-spines-mode { gap: 4px; align-items: flex-end; padding: 12px 14px 0; min-height: 184px; }
+.mr-real-spine {
+  width: 44px; flex-shrink: 0; border-radius: 4px 4px 2px 2px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; padding: 10px 4px; box-sizing: border-box;
+  color: #231E18; position: relative;
+  background-image: linear-gradient(90deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.06) 28%, rgba(0,0,0,0.06) 72%, rgba(0,0,0,0.24) 100%);
+  box-shadow: 0 6px 14px rgba(0,0,0,0.16);
+  transition: transform 0.18s ease;
+}
+.mr-real-spine.is-pulled { transform: translateY(-10px) rotate(-4deg); box-shadow: 0 14px 24px rgba(0,0,0,0.26); z-index: 4; }
+.mr-real-spine-t {
+  writing-mode: vertical-rl; text-orientation: upright;
+  font-family: "KingHwaOldSong-GJ", "Songti SC", serif;
+  font-size: 13px; font-weight: 650; letter-spacing: 0.08em;
+  max-height: 142px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.mr-spine-pop {
+  display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px;
+  background: color-mix(in srgb, var(--background-primary) 86%, transparent);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: 0 10px 26px rgba(0,0,0,0.14); margin-top: 6px;
+}
+
+.mr-stat-card {
+  padding: 16px; border-radius: 18px; margin-bottom: 16px;
+  background: color-mix(in srgb, var(--background-secondary) 82%, transparent);
+  border: 1px solid var(--background-modifier-border);
+}
+.mr-cal-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.mr-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.mr-cal-wk { text-align: center; margin-bottom: 6px; font-size: 11.5px; }
+.mr-cal-cell { min-height: 56px; border-radius: 10px; padding: 3px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.mr-cal-cell.today .mr-cal-num { background: var(--interactive-accent); color: #fff; border-radius: 999px; padding: 1px 6px; }
+.mr-cal-num { font-size: 11px; color: var(--text-muted); }
+.mr-cal-cov { width: 26px; height: 36px; border-radius: 3px; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.18); }
+
+.mr-bar-chart { display: flex; align-items: flex-end; gap: 3px; height: 120px; padding: 16px 2px 18px; }
+.mr-bar-col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; }
+.mr-bar-fill { width: 70%; border-radius: 999px 999px 2px 2px; background: var(--interactive-accent); min-height: 2px; }
+.mr-bar-lbl { position: absolute; bottom: -16px; font-size: 9.5px; color: var(--text-faint); }
+
+.mr-acc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 10px; }
+.mr-acc-item { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.mr-acc-dot {
+  width: 38px; height: 38px; border-radius: 999px; border: 2.5px solid transparent !important;
+  cursor: pointer; box-shadow: 0 3px 8px rgba(0,0,0,0.16);
+}
+.mr-acc-dot.on { border-color: var(--text-normal) !important; transform: scale(1.1); }
