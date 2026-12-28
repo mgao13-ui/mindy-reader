@@ -1284,14 +1284,20 @@
         if (isNote) {
           el.style.background = s.bg || '#FFF6C7';
           el.style.color = '#2B241D';
+          const w = s.width || 190;
+          el.style.width = `${w}px`;
+          el.style.maxWidth = 'none';
         } else {
           el.style.color = s.color || '#B03A2E';
         }
         el.style.left = `calc(50% + ${s.x || 0}px)`;
         el.style.top = `${s.y ?? 16}px`;
-        el.style.transform = `translate(-50%, -50%) rotate(${s.rot || 0}deg) scale(${s.scale || 1})`;
+        el.style.transform = isNote
+          ? `translate(-50%, -50%) rotate(${s.rot || 0}deg)`
+          : `translate(-50%, -50%) rotate(${s.rot || 0}deg) scale(${s.scale || 1})`;
         const inner = el.createDiv('mr-stk-body');
         if (isNote) {
+          inner.style.fontSize = `${(16 * (s.scale || 1)).toFixed(1)}px`;
           inner.innerHTML = formatCommentHtml(s.text || '');
         } else if (def.svg) {
           inner.innerHTML = def.svg;
@@ -1302,13 +1308,89 @@
         if (isNote) {
           tools.createEl('button', { cls: 'mr-stk-act', text: '✎' }).onclick = ev => { ev.stopPropagation(); this.openFloatingNoteModal(root, s); };
         }
-        tools.createEl('button', { cls: 'mr-stk-act', text: '↻' }).onclick = async ev => { ev.stopPropagation(); s.rot = ((s.rot || 0) + 15) % 360; await this.saveAll(); this.render(); };
-        tools.createEl('button', { cls: 'mr-stk-act', text: '＋' }).onclick = async ev => { ev.stopPropagation(); s.scale = Math.min(2.6, Math.round(((s.scale || 1) + 0.18) * 100) / 100); await this.saveAll(); this.render(); };
-        tools.createEl('button', { cls: 'mr-stk-act', text: '－' }).onclick = async ev => { ev.stopPropagation(); s.scale = Math.max(0.5, Math.round(((s.scale || 1) - 0.18) * 100) / 100); await this.saveAll(); this.render(); };
+        const rotBtn = tools.createEl('button', { cls: 'mr-stk-act', text: '↻', attr: { title: '按住拖动自由旋转角度' } });
+        rotBtn.style.touchAction = 'none';
+        let rotDg = false, rotMv = false, rotStartAng = 0, rotBase = s.rot || 0;
+        rotBtn.addEventListener('pointerdown', ev => {
+          ev.stopPropagation();
+          const r = el.getBoundingClientRect();
+          const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+          rotDg = true; rotMv = false; rotBase = s.rot || 0;
+          rotStartAng = Math.atan2(ev.clientY - cy, ev.clientX - cx) * 180 / Math.PI;
+          try { rotBtn.setPointerCapture(ev.pointerId); } catch (e) {}
+        });
+        rotBtn.addEventListener('pointermove', ev => {
+          if (!rotDg) return;
+          ev.stopPropagation();
+          const r = el.getBoundingClientRect();
+          const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+          const ang = Math.atan2(ev.clientY - cy, ev.clientX - cx) * 180 / Math.PI;
+          const delta = ang - rotStartAng;
+          if (!rotMv && Math.abs(delta) > 1.5) rotMv = true;
+          if (rotMv) {
+            s.rot = Math.round((rotBase + delta) * 10) / 10;
+            el.style.transform = isNote
+              ? `translate(-50%, -50%) rotate(${s.rot}deg)`
+              : `translate(-50%, -50%) rotate(${s.rot}deg) scale(${s.scale || 1})`;
+          }
+        });
+        const endRot = async ev => {
+          if (!rotDg) return;
+          ev.stopPropagation(); rotDg = false;
+          if (!rotMv) {
+            s.rot = ((s.rot || 0) + 5) % 360;
+            el.style.transform = isNote
+              ? `translate(-50%, -50%) rotate(${s.rot}deg)`
+              : `translate(-50%, -50%) rotate(${s.rot}deg) scale(${s.scale || 1})`;
+          }
+          await this.saveAll();
+        };
+        rotBtn.addEventListener('pointerup', endRot);
+        rotBtn.addEventListener('pointercancel', endRot);
         tools.createEl('button', { cls: 'mr-stk-act', text: '✕' }).onclick = async ev => { ev.stopPropagation(); st.stickers = (st.stickers || []).filter(k => k.id !== s.id); await this.saveAll(); this.render(); };
+
+        // Bottom-right corner resize handle (same as annotations)
+        const rh = el.createDiv('mr-ann-resize');
+        let rsz = false, rsx = 0, rsy = 0, rsw = s.width || 190, rss = s.scale || 1;
+        const calcStk = ev => {
+          const dx = ev.clientX - rsx, dy = ev.clientY - rsy;
+          const nw = Math.max(100, Math.min(460, Math.round(rsw + dx)));
+          const effDy = Math.abs(dy) > 10 ? (dy > 0 ? dy - 10 : dy + 10) : 0;
+          const ns = Math.max(0.65, Math.min(2.2, Math.round((rss + effDy / 140) * 100) / 100));
+          return { nw, ns };
+        };
+        rh.addEventListener('pointerdown', ev => {
+          ev.stopPropagation();
+          rsz = true; rsx = ev.clientX; rsy = ev.clientY;
+          rsw = el.getBoundingClientRect().width || s.width || 190;
+          rss = s.scale || 1;
+          try { rh.setPointerCapture(ev.pointerId); } catch (e) {}
+        });
+        rh.addEventListener('pointermove', ev => {
+          if (!rsz) return;
+          ev.stopPropagation();
+          const { nw, ns } = calcStk(ev);
+          if (isNote) {
+            el.style.width = `${nw}px`;
+            inner.style.fontSize = `${(16 * ns).toFixed(1)}px`;
+          } else {
+            el.style.transform = `translate(-50%, -50%) rotate(${s.rot || 0}deg) scale(${ns})`;
+          }
+        });
+        const endStkRsz = async ev => {
+          if (!rsz) return;
+          ev.stopPropagation(); rsz = false;
+          const { nw, ns } = calcStk(ev);
+          if (isNote) s.width = nw;
+          s.scale = ns;
+          await this.saveAll();
+        };
+        rh.addEventListener('pointerup', endStkRsz);
+        rh.addEventListener('pointercancel', endStkRsz);
+
         let dg = false, mv = false, sx = 0, sy = 0, ox = s.x || 0, oy = s.y ?? 16;
         el.addEventListener('pointerdown', ev => {
-          if (ev.target.closest('.mr-stk-tools')) return;
+          if (ev.target.closest('.mr-stk-tools') || ev.target.closest('.mr-ann-resize')) return;
           dg = true; mv = false; sx = ev.clientX; sy = ev.clientY; ox = s.x || 0; oy = s.y ?? 16;
           try { el.setPointerCapture(ev.pointerId); } catch (e) {}
         });

@@ -1308,8 +1308,8 @@ html, body, #app {
 }
 .mr-page-sticker.is-note {
   z-index: 18;
-  min-width: 130px;
-  max-width: 240px;
+  min-width: 100px;
+  box-sizing: border-box;
   padding: 12px 14px 10px;
   border-radius: 4px 10px 10px 6px;
   border: 1px solid rgba(110, 90, 60, 0.16);
@@ -1317,6 +1317,10 @@ html, body, #app {
     0 6px 14px rgba(0, 0, 0, 0.14),
     0 2px 4px rgba(0, 0, 0, 0.08),
     inset 0 -10px 18px rgba(0, 0, 0, 0.03);
+}
+.mr-page-sticker:hover .mr-ann-resize,
+.mr-page-sticker.is-sel .mr-ann-resize {
+  opacity: 0.88;
 }
 .mr-page-sticker.is-note::before {
   content: '';
