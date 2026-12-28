@@ -1484,11 +1484,11 @@ html, body, #app {
   #mr-print-stage .mr-body { margin: 0 auto !important; }
   #mr-print-stage .mr-inline-thread { break-inside: avoid; page-break-inside: avoid; }
   #mr-print-stage .mr-inline-thread:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) {
-    max-width: 200px !important;
-    width: 195px !important;
+    max-width: 185px !important;
+    width: 182px !important;
   }
-  #mr-print-stage .mr-inline-thread.mr-ann-near-left:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) { left: -210px !important; right: auto !important; }
-  #mr-print-stage .mr-inline-thread.mr-ann-near-right:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) { right: -210px !important; left: auto !important; }
+  #mr-print-stage .mr-inline-thread.mr-ann-near-left:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) { left: -196px !important; right: auto !important; }
+  #mr-print-stage .mr-inline-thread.mr-ann-near-right:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) { right: -196px !important; left: auto !important; }
   #mr-print-stage .mr-print-chap { padding: 12px 0; break-after: page; page-break-after: always; }
   #mr-print-stage .mr-print-chap:last-child { break-after: auto; page-break-after: auto; }
 }
