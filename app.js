@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v105';
+  const APP_VERSION = 'v106';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -734,8 +734,10 @@
       loadFF('MRHandMy', 'fonts/MindyHand-Full-large.ttf');
       loadFF('MindyReaderHand', 'fonts/MindyHand-Full-large.ttf');
       loadFF('KingHwaOldSong-GJ', 'fonts/京華老宋体-GJ古籍表字形.ttf');
-      const cf = this.data?.settings?.commentFont;
-      if (cf && cf !== 'my') this.ensureCommentFont(cf);
+      // Load custom fonts cleanly so spines & open book always have distinct fonts
+      ['my', 'weiwandai', 'danren', 'ziyoushi'].forEach(id => {
+        if (id !== 'my') this.ensureCommentFont(id);
+      });
     }
 
     async ensureCommentFont(id) {
@@ -2973,12 +2975,27 @@
           const cleanT = (heroEntry.title || '').replace(/\s*[（(][^）)]*[）)]/g, '').trim() || heroEntry.title;
 
           const openBook = wrap.createDiv('mr-open-book');
+          const curPaper = PAPER_WALLPAPERS.find(p => p.id === this.normalizePaperId(this.data.settings.bgPaper)) || PAPER_WALLPAPERS[2];
+          const paperUrl = curPaper.local ? curPaper.file : '';
+          const applyPaper = (el) => {
+            el.style.backgroundColor = curPaper.bg || '#FAF5E8';
+            if (paperUrl) { el.style.backgroundImage = `url("${paperUrl}")`; el.style.backgroundSize = 'cover'; }
+            else if (!curPaper.local && curPaper.file) {
+              gh.fetchRaw(curPaper.file, true).then(b => {
+                if (!el.isConnected) return;
+                const u = URL.createObjectURL(new Blob([b], { type: 'image/jpeg' }));
+                el.style.backgroundImage = `url("${u}")`; el.style.backgroundSize = 'cover';
+              }).catch(() => {});
+            }
+          };
           const leftP = openBook.createDiv('mr-ob-page left');
+          applyPaper(leftP);
           leftP.createDiv({ cls: 'mr-ob-title', text: cleanT });
           leftP.createDiv({ cls: 'mr-ob-sep' });
           leftP.createDiv({ cls: 'mr-dim', text: totC ? `第 ${curC}/${totC} 章 · ${pct}%` : '未开始' });
 
           const rightP = openBook.createDiv('mr-ob-page right');
+          applyPaper(rightP);
           const capEl = rightP.createDiv({ cls: 'mr-ob-cap', text: totC ? `当前进度 · ${pct}%` : '点击开始阅读' });
           const snip = rightP.createDiv({ cls: 'mr-ob-snip', text: '正在翻开书页…' });
           rightP.createDiv({ cls: 'mr-ob-go', text: '继续阅读 ›' });
@@ -3311,10 +3328,12 @@
               sp.style.backgroundColor = this.spineColor(entry.title);
               sp.style.height = `${156 + ((idx * 7) % 18)}px`;
               const spineFonts = [
-                '"KingHwaOldSong-GJ", "Songti SC", serif',
-                '"Songti SC", "STSong", serif',
-                '"KaiTi", "STKaiti", serif',
-                '"PingFang SC", "Hiragino Sans GB", sans-serif',
+                `'KingHwaOldSong-GJ', serif`,
+                `'MRHandMy', 'MindyReaderHand', serif`,
+                `'MRHandDanren', 'MRHandMy', serif`,
+                `'MRHandZiyoushi', 'MRHandMy', serif`,
+                `'MRHandWeiwandai', 'MRHandMy', serif`,
+                `-apple-system, "PingFang SC", sans-serif`,
               ];
               const tEl = sp.createDiv({ cls: 'mr-real-spine-t', text: cleanTitle });
               tEl.style.fontFamily = spineFonts[Math.abs(idx + cleanTitle.length) % spineFonts.length];
