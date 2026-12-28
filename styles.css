@@ -1634,6 +1634,7 @@ html, body, #app {
 .mr-real-spine::before { top: 8px; }
 .mr-real-spine::after { bottom: 8px; }
 .mr-real-spine:active { transform: translateY(-6px); }
+.mr-real-spine.is-pulled { transform: translateY(-10px) rotate(-4deg); box-shadow: 0 14px 24px rgba(0,0,0,0.26); z-index: 4; }
 .mr-theme-prev {
   padding: 12px; border-radius: 12px; background: var(--background-primary);
   border: 1px solid var(--background-modifier-border);

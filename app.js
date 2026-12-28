@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v106';
+  const APP_VERSION = 'v107';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -3323,7 +3323,8 @@
             list.slice(r, r + perRow).forEach((entry, idx) => {
               const cleanTitle = (entry.title || '').replace(/\s*[（(][^）)]*[）)]/g, '').trim() || entry.title;
               const isSel = this.selectedSpinePath === entry.vaultPath;
-              const sp = row.createDiv('mr-real-spine');
+              const isSel = this.selectedSpinePath === entry.vaultPath;
+              const sp = row.createDiv('mr-real-spine' + (isSel ? ' is-pulled' : ''));
               sp.title = entry.title;
               sp.style.backgroundColor = this.spineColor(entry.title);
               sp.style.height = `${156 + ((idx * 7) % 18)}px`;
@@ -3344,9 +3345,39 @@
                 sp.style.backgroundColor = theme.bg;
                 sp.style.color = theme.fg;
               });
-              sp.onclick = () => this.openBookSheet(root, entry);
+              sp.onclick = () => {
+                if (isSel) this.openBookSheet(root, entry);
+                else { this.selectedSpinePath = entry.vaultPath; this.render(); }
+              };
             });
             shelfBox.createDiv('mr-shelf-ledge');
+          }
+          if (this.selectedSpinePath) {
+            const selEntry = list.find(e => e.vaultPath === this.selectedSpinePath);
+            if (selEntry) {
+              const pop = wrap.createDiv('mr-spine-pop');
+              const pcov = pop.createDiv('mr-bs-cov');
+              pcov.style.cssText = `width:44px;height:60px;background:${this.spineColor(selEntry.title)};`;
+              pcov.createDiv({ cls: 'mr-bs-cov-t', text: selEntry.title.slice(0, 6) });
+              this.extractCover(selEntry).then(url => {
+                if (!url || !pcov.isConnected) return;
+                pcov.empty(); pcov.style.padding = '0';
+                const im = pcov.createEl('img', { attr: { src: url, alt: selEntry.title } });
+                im.className = 'mr-book-cover-img';
+              });
+              const pInfo = pop.createDiv();
+              pInfo.style.cssText = 'flex:1;min-width:0;';
+              pInfo.createDiv({ cls: 'mr-hero-title', text: selEntry.title });
+              const st = this.bookState(selEntry.vaultPath);
+              const pct = st.totalChapters ? Math.round((((st.chapterIdx || 0) + 1) / st.totalChapters) * 100) : 0;
+              pInfo.createDiv({ cls: 'mr-dim', text: `已读 ${pct}%` });
+              const goB = pop.createEl('button', { cls: 'mr-btn on', text: '开始阅读' });
+              goB.onclick = () => { this.storyMode = false; this.openBook(selEntry); };
+              const moreB = pop.createEl('button', { cls: 'mr-btn', text: '详情' });
+              moreB.onclick = () => this.openBookSheet(root, selEntry);
+              const xB = pop.createEl('button', { cls: 'mr-sheet-x', text: '✕' });
+              xB.onclick = () => { this.selectedSpinePath = null; this.render(); };
+            }
           }
           if (this.selectedSpinePath) {
             const selEntry = list.find(e => e.vaultPath === this.selectedSpinePath);
