@@ -1477,6 +1477,13 @@ html, body, #app {
     background: color-mix(in srgb, var(--mr-ann, #FFD54F) 15%, #FFFFFF) !important;
     color: #1A1A1A !important;
   }
+  #mr-print-stage .mr-pen-circle::after {
+    background: transparent !important;
+    -webkit-mask: none !important;
+    mask: none !important;
+    border: 2px solid var(--mr-ann, #C0392B);
+    border-radius: 52% 46% 50% 48% / 58% 48% 54% 46%;
+  }
   #mr-print-stage .mr-cm-hl {
     background: #FFF6CC !important;
     color: #1A1A1A !important;
