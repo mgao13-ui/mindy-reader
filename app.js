@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v112';
+  const APP_VERSION = 'v113';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -191,6 +191,12 @@
     out.lastActivePath = local.lastActivePath || remote.lastActivePath || null;
     out.lastStoryMode = local.lastStoryMode ?? remote.lastStoryMode ?? false;
     out.books = out.books || {};
+    out.dailyLog = Object.assign({}, remote.dailyLog || {});
+    Object.entries(local.dailyLog || {}).forEach(([dk, lv]) => {
+      const rv = out.dailyLog[dk];
+      if (!rv || (lv.sec || 0) >= (rv.sec || 0)) out.dailyLog[dk] = Object.assign({}, rv || {}, lv);
+      else if (rv && !rv.timeline && lv.timeline) out.dailyLog[dk].timeline = lv.timeline;
+    });
     const lb = local.books || {};
     const rb = remote.books || {};
     const allPaths = new Set([...Object.keys(lb), ...Object.keys(rb)]);
@@ -3147,7 +3153,7 @@
         if (!this.statsMonth) this.statsMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
         const [yr, mo] = this.statsMonth.split('-').map(Number);
         const daily = Object.assign({}, this.data.dailyLog || {});
-        // Backfill from each book's readTodayDate and annotation timestamps
+        // Backfill calendar day covers from readTodayDate and annotation dates (without inventing fake durations)
         const fmtDate = (ts) => {
           const d = new Date(ts);
           return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -3156,25 +3162,13 @@
           if (st.readTodayDate && (st.readTodaySec || 0) > 0 && !daily[st.readTodayDate]) {
             daily[st.readTodayDate] = { sec: st.readTodaySec, bookPath: bp };
           }
-          const annDays = {};
           (st.annotations || []).forEach(a => {
-            if (a.ts) { const dk = fmtDate(a.ts); annDays[dk] = (annDays[dk] || 0) + 1; }
-            (a.messages || []).forEach(m => { if (m.ts) { const dk = fmtDate(m.ts); annDays[dk] = (annDays[dk] || 0) + 1; } });
+            if (a.ts) { const dk = fmtDate(a.ts); if (!daily[dk]) daily[dk] = { sec: 0, bookPath: bp }; }
+            (a.messages || []).forEach(m => { if (m.ts) { const dk = fmtDate(m.ts); if (!daily[dk]) daily[dk] = { sec: 0, bookPath: bp }; } });
           });
-          const dayKeys = Object.keys(annDays);
-          if (dayKeys.length && (st.readTotalSec || 0) > 0) {
-            const perDay = Math.max(300, Math.round((st.readTotalSec || 0) / dayKeys.length));
-            dayKeys.forEach(dk => {
-              if (!daily[dk]) daily[dk] = { sec: perDay, bookPath: bp };
-            });
-          } else {
-            dayKeys.forEach(dk => {
-              if (!daily[dk]) daily[dk] = { sec: annDays[dk] * 180, bookPath: bp };
-            });
-          }
         });
         if (todaySec > 0 && heroEntry) {
-          daily[todayKey()] = { sec: Math.max(todaySec, daily[todayKey()]?.sec || 0), bookPath: daily[todayKey()]?.bookPath || heroEntry.vaultPath };
+          daily[todayKey()] = Object.assign({}, daily[todayKey()] || {}, { sec: Math.max(todaySec, daily[todayKey()]?.sec || 0), bookPath: daily[todayKey()]?.bookPath || heroEntry.vaultPath });
         }
 
         const calCard = wrap.createDiv('mr-stat-card');
@@ -3235,6 +3229,10 @@
         dayHead.style.cssText = 'display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px;';
         dayHead.createSpan({ cls: 'mr-sec-title', text: `📅 ${selDay} 阅读切片` });
         if (selRec && selRec.sec) dayHead.createSpan({ cls: 'mr-dim', text: `共阅读 ${fmtTime(selRec.sec)}` });
+        if (selRec && Array.isArray(selRec.timeline) && selRec.timeline.length) {
+          const tlRow = daySlice.createDiv('mr-tl-row');
+          selRec.timeline.forEach(seg => tlRow.createSpan({ cls: 'mr-tl-pill', text: `⏱ ${seg}` }));
+        }
 
         const dayAnns = [];
         this.bookEntries.forEach(be => {
