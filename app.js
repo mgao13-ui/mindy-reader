@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v104';
+  const APP_VERSION = 'v105';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -864,6 +864,7 @@
       }
       this.data.lastActivePath = this.activeBook.vaultPath;
       this.data.lastStoryMode = !!this.storyMode;
+      st.lastReadAt = Date.now();
       const today = todayKey();
       if (st.readTodayDate !== today) { st.readTodayDate = today; st.readTodaySec = 0; }
       const el = this.timerPaused ? 0 : Math.floor((Date.now() - this.startedAt) / 1000);
@@ -2869,6 +2870,61 @@
       ov.onclick = e => { if (e.target === ov) ov.remove(); };
     }
 
+    async sampleCoverTheme(url) {
+      this._coverThemeCache = this._coverThemeCache || new Map();
+      if (this._coverThemeCache.has(url)) return this._coverThemeCache.get(url);
+      try {
+        const img = await new Promise((res, rej) => {
+          const im = new Image();
+          im.onload = () => res(im);
+          im.onerror = rej;
+          im.src = url;
+        });
+        const cv = document.createElement('canvas');
+        cv.width = 12; cv.height = 16;
+        const ctx = cv.getContext('2d');
+        ctx.drawImage(img, 0, 0, 12, 16);
+        const data = ctx.getImageData(0, 0, 4, 16).data; // sample left/spine edge of cover
+        let r = 0, g = 0, b = 0, n = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          r += data[i]; g += data[i + 1]; b += data[i + 2]; n++;
+        }
+        r = Math.round(r / n); g = Math.round(g / n); b = Math.round(b / n);
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        const fg = lum < 135 ? '#F6F1E6' : '#241F19';
+        const out = { bg: `rgb(${r}, ${g}, ${b})`, fg, isDark: lum < 135 };
+        this._coverThemeCache.set(url, out);
+        return out;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async getChapterSnippet(entry, chapIdx) {
+      this._heroSnippetCache = this._heroSnippetCache || new Map();
+      const k = `${entry.repoPath}:${chapIdx}`;
+      if (this._heroSnippetCache.has(k)) return this._heroSnippetCache.get(k);
+      try {
+        const buf = await gh.fetchRaw(entry.repoPath, true);
+        let parsed;
+        if (/\.txt$/i.test(entry.name)) {
+          const txt = new TextDecoder('utf-8').decode(new Uint8Array(buf));
+          const paras = txt.split(/\r?\n+/).map(s => s.trim()).filter(Boolean);
+          parsed = { chapters: [{ title: entry.title, paras }] };
+        } else {
+          parsed = await parseEpub(buf, entry.title);
+        }
+        const ch = (parsed.chapters || [])[chapIdx] || (parsed.chapters || [])[0] || { title: '', paras: [] };
+        const bodyParas = (ch.paras || []).filter(p => p && p !== ch.title);
+        const snippet = bodyParas.slice(0, 3).join(' ').slice(0, 150);
+        const res = { chapTitle: ch.title || '', text: snippet };
+        this._heroSnippetCache.set(k, res);
+        return res;
+      } catch (_) {
+        return null;
+      }
+    }
+
     spineColor(title) {
       const palette = ['#C4D1C6', '#C98F62', '#B7C4D4', '#D4B8AE', '#C5BEA8', '#B8B0C8'];
       let h = 0;
@@ -2878,7 +2934,8 @@
 
     renderShelf(root) {
       const wrap = root.createDiv('mr-shelf');
-      const tabTitles = { reading: '阅读', shelf: '书库', stats: '统计', theme: '主题' };
+      const tabTitles = { reading: '阅读', shelf: '书库', stats: '统计' };
+      if (this.homeTab === 'theme') this.homeTab = 'shelf';
       const head = wrap.createDiv('mr-shelf-head');
       head.createEl('h1', { cls: 'mr-shelf-h1', text: tabTitles[this.homeTab] || '书库' });
       const headActs = head.createDiv('mr-shelf-head-acts');
@@ -2922,13 +2979,15 @@
           leftP.createDiv({ cls: 'mr-dim', text: totC ? `第 ${curC}/${totC} 章 · ${pct}%` : '未开始' });
 
           const rightP = openBook.createDiv('mr-ob-page right');
-          rightP.createDiv({ cls: 'mr-ob-cap', text: totC ? `当前进度 · ${pct}%` : '点击开始阅读' });
-          const snip = rightP.createDiv({ cls: 'mr-ob-snip', text: '翻开纸页，继续上次的阅读时光…' });
-          if (this.data.dailyQuote && this.data.dailyQuote.bookName && cleanT.includes(this.data.dailyQuote.bookName)) {
-            snip.textContent = `“${this.data.dailyQuote.text}”`;
-          }
+          const capEl = rightP.createDiv({ cls: 'mr-ob-cap', text: totC ? `当前进度 · ${pct}%` : '点击开始阅读' });
+          const snip = rightP.createDiv({ cls: 'mr-ob-snip', text: '正在翻开书页…' });
           rightP.createDiv({ cls: 'mr-ob-go', text: '继续阅读 ›' });
           openBook.onclick = () => this.openBookSheet(root, heroEntry);
+          this.getChapterSnippet(heroEntry, hst.chapterIdx || 0).then(res => {
+            if (!res || !snip.isConnected) return;
+            if (res.chapTitle) capEl.textContent = res.chapTitle;
+            if (res.text) snip.textContent = res.text;
+          });
 
           const goalMin = this.data.settings.dailyGoalMin || 15;
           const todayMin = Math.floor(todaySec / 60);
@@ -2942,13 +3001,55 @@
           goalCard.appendChild(ringSvg);
           const gInfo = goalCard.createDiv('mr-goal-info');
           gInfo.createDiv({ cls: 'mr-goal-t', text: todaySec > 0 ? `今日已读 ${fmtTime(todaySec)}（${todayMin}/${goalMin} 分钟）` : '今日尚未阅读' });
-          gInfo.createDiv({ cls: 'mr-dim', text: `每日目标 ${goalMin} 分钟 · 累计阅读 ${fmtTime(totalSec)}` });
-          goalCard.createSpan({ cls: 'mr-dim', text: '›' });
-          goalCard.onclick = () => {
+          gInfo.createDiv({ cls: 'mr-dim', text: `每日目标 ${goalMin} 分钟 · 累计 ${fmtTime(totalSec)}` });
+          gInfo.onclick = () => {
             const v = window.prompt('设置每日阅读目标（分钟）：', String(goalMin));
             const n = parseInt(v || '', 10);
             if (n > 0 && n <= 600) { this.data.settings.dailyGoalMin = n; this.saveAll(); this.render(); }
           };
+
+          // Built-in focus reading timer (3x3 style)
+          const tWrap = goalCard.createDiv('mr-home-timer');
+          const fmtClock = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+          const curTimerSec = () => (this._homeTimerAcc || 0) + (this._homeTimerOn ? Math.floor((Date.now() - this._homeTimerStart) / 1000) : 0);
+          const tBtn = tWrap.createEl('button', { cls: 'mr-btn' + (this._homeTimerOn ? ' on' : ''), text: this._homeTimerOn ? `⏸ ${fmtClock(curTimerSec())}` : (curTimerSec() > 0 ? `▶ ${fmtClock(curTimerSec())}` : '⏱ 计时') });
+          if (this._homeTimerTick) clearInterval(this._homeTimerTick);
+          if (this._homeTimerOn) {
+            this._homeTimerTick = setInterval(() => {
+              if (!tBtn.isConnected) { clearInterval(this._homeTimerTick); return; }
+              tBtn.textContent = `⏸ ${fmtClock(curTimerSec())}`;
+            }, 1000);
+          }
+          tBtn.onclick = (ev) => {
+            ev.stopPropagation();
+            if (this._homeTimerOn) {
+              this._homeTimerAcc = curTimerSec();
+              this._homeTimerOn = false;
+            } else {
+              this._homeTimerStart = Date.now();
+              this._homeTimerOn = true;
+            }
+            this.render();
+          };
+          if (curTimerSec() >= 5) {
+            const saveTBtn = tWrap.createEl('button', { cls: 'mr-btn', text: '✓ 记入' });
+            saveTBtn.onclick = async (ev) => {
+              ev.stopPropagation();
+              const addSec = curTimerSec();
+              this._homeTimerOn = false; this._homeTimerAcc = 0;
+              const td = todayKey();
+              if (hst.readTodayDate !== td) { hst.readTodayDate = td; hst.readTodaySec = 0; }
+              hst.readTodaySec = (hst.readTodaySec || 0) + addSec;
+              hst.readTotalSec = (hst.readTotalSec || 0) + addSec;
+              hst.lastReadAt = Date.now();
+              this.data.dailyLog = this.data.dailyLog || {};
+              const pd = this.data.dailyLog[td] || { sec: 0, bookPath: heroEntry.vaultPath };
+              this.data.dailyLog[td] = { sec: (pd.sec || 0) + addSec, bookPath: heroEntry.vaultPath };
+              await this.saveAll();
+              Notice(`已记入今日阅读 ${fmtTime(addSec)} ✓`);
+              this.render();
+            };
+          }
         }
 
         const dq = this.data.dailyQuote;
@@ -2964,7 +3065,19 @@
         allLink.style.cssText = 'text-align:right;font-size:12.5px;color:var(--interactive-accent);';
         allLink.onclick = () => { this.homeTab = 'shelf'; this.render(); };
         const recRow = wrap.createDiv('mr-rec-row');
-        this.bookEntries.slice(0, 6).forEach(entry => {
+        const bookRecency = (e) => {
+          if (e.vaultPath === this.data.lastActivePath) return Number.MAX_SAFE_INTEGER;
+          const st = this.bookState(e.vaultPath);
+          let maxTs = st.lastReadAt || 0;
+          (st.annotations || []).forEach(a => {
+            if ((a.ts || 0) > maxTs) maxTs = a.ts;
+            (a.messages || []).forEach(m => { if ((m.ts || 0) > maxTs) maxTs = m.ts; });
+          });
+          if (!maxTs && (st.readTotalSec || 0) > 0) maxTs = st.readTotalSec;
+          return maxTs;
+        };
+        const sortedRec = [...this.bookEntries].sort((a, b) => bookRecency(b) - bookRecency(a));
+        sortedRec.slice(0, 6).forEach(entry => {
           const st = this.bookState(entry.vaultPath);
           const curC = (st.chapterIdx || 0) + 1, totC = st.totalChapters || 0;
           const pct = totC ? Math.round((curC / totC) * 100) : 0;
@@ -3110,48 +3223,6 @@
             col.createDiv({ cls: 'mr-bar-lbl', text: String(item.d) });
           }
         });
-      } else if (this.homeTab === 'theme') {
-        const curAcc = this.data.settings.accentColor || '#3E7BFA';
-        const previewCard = wrap.createDiv('mr-stat-card');
-        previewCard.createDiv({ cls: 'mr-pref-lbl', text: '实时效果预览' });
-        const mockBox = previewCard.createDiv('mr-theme-prev');
-        const mTop = mockBox.createDiv();
-        mTop.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;';
-        mTop.createDiv({ cls: 'mr-hero-title', text: heroEntry ? heroEntry.title.slice(0, 12) : '阅读示例' });
-        const mBtn = mTop.createEl('button', { cls: 'mr-btn on', text: '继续阅读' });
-        mBtn.style.background = curAcc; mBtn.style.borderColor = curAcc;
-        const mBar = mockBox.createDiv('mr-prog-bar');
-        const mFill = mBar.createDiv('mr-prog-fill');
-        mFill.style.width = '58%'; mFill.style.background = curAcc;
-
-        const prevCard = wrap.createDiv('mr-stat-card');
-        prevCard.createDiv({ cls: 'mr-pref-lbl', text: '深浅模式' });
-        const modeRow = prevCard.createDiv('mr-chip-row');
-        [['浅色', false], ['夜间', true]].forEach(([lbl, val]) => {
-          const b = modeRow.createEl('button', { cls: 'mr-chip' + (!!this.data.settings.bgDark === val ? ' on' : ''), text: lbl });
-          b.onclick = () => { this.data.settings.bgDark = val; this.saveAll(); this.render(); };
-        });
-
-        const colCard = wrap.createDiv('mr-stat-card');
-        colCard.createDiv({ cls: 'mr-pref-lbl', text: '主题强调色' });
-        const accents = [
-          { name: '墨蓝', val: '#3E7BFA' },
-          { name: '黑白', val: '#1D1D1F' },
-          { name: '琥珀橙', val: '#F97316' },
-          { name: '松石青', val: '#0D9488' },
-          { name: '珊瑚红', val: '#E85D4A' },
-          { name: '靛紫', val: '#6366F1' },
-          { name: '深松绿', val: '#166534' },
-          { name: '玫瑰粉', val: '#DB2777' },
-        ];
-        const accGrid = colCard.createDiv('mr-acc-grid');
-        accents.forEach(a => {
-          const item = accGrid.createDiv('mr-acc-item');
-          const dot = item.createEl('button', { cls: 'mr-acc-dot' + (curAcc === a.val ? ' on' : '') });
-          dot.style.background = a.val;
-          dot.onclick = () => { this.data.settings.accentColor = a.val; this.saveAll(); this.render(); };
-          item.createDiv({ cls: 'mr-dim', text: a.name });
-        });
       } else {
         // 'shelf' tab
         if (heroEntry) {
@@ -3235,20 +3306,26 @@
             list.slice(r, r + perRow).forEach((entry, idx) => {
               const cleanTitle = (entry.title || '').replace(/\s*[（(][^）)]*[）)]/g, '').trim() || entry.title;
               const isSel = this.selectedSpinePath === entry.vaultPath;
-              const sp = row.createDiv('mr-real-spine' + (isSel ? ' is-pulled' : ''));
+              const sp = row.createDiv('mr-real-spine');
               sp.title = entry.title;
               sp.style.backgroundColor = this.spineColor(entry.title);
               sp.style.height = `${156 + ((idx * 7) % 18)}px`;
-              sp.createDiv({ cls: 'mr-real-spine-t', text: cleanTitle });
-              this.extractCover(entry).then(url => {
+              const spineFonts = [
+                '"KingHwaOldSong-GJ", "Songti SC", serif',
+                '"Songti SC", "STSong", serif',
+                '"KaiTi", "STKaiti", serif',
+                '"PingFang SC", "Hiragino Sans GB", sans-serif',
+              ];
+              const tEl = sp.createDiv({ cls: 'mr-real-spine-t', text: cleanTitle });
+              tEl.style.fontFamily = spineFonts[Math.abs(idx + cleanTitle.length) % spineFonts.length];
+              this.extractCover(entry).then(async url => {
                 if (!url || !sp.isConnected) return;
-                sp.classList.add('has-art');
-                sp.style.backgroundImage = `linear-gradient(90deg, rgba(255,255,255,0.22) 0%, rgba(0,0,0,0.08) 30%, rgba(0,0,0,0.34) 100%), url("${url}")`;
+                const theme = await this.sampleCoverTheme(url);
+                if (!theme || !sp.isConnected) return;
+                sp.style.backgroundColor = theme.bg;
+                sp.style.color = theme.fg;
               });
-              sp.onclick = () => {
-                if (isSel) this.openBookSheet(root, entry);
-                else { this.selectedSpinePath = entry.vaultPath; this.render(); }
-              };
+              sp.onclick = () => this.openBookSheet(root, entry);
             });
             shelfBox.createDiv('mr-shelf-ledge');
           }
@@ -3334,7 +3411,6 @@
         { id: 'reading', icon: '📖', label: '阅读' },
         { id: 'shelf', icon: '📚', label: '书库' },
         { id: 'stats', icon: '📊', label: '统计' },
-        { id: 'theme', icon: '🎨', label: '主题' },
       ].forEach(t => {
         const b = dock.createEl('button', { cls: 'mr-dock-tab' + (this.homeTab === t.id ? ' on' : '') });
         b.createDiv({ cls: 'mr-dock-ic', text: t.icon });
