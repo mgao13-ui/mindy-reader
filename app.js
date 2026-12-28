@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v109';
+  const APP_VERSION = 'v110';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -3327,16 +3327,8 @@
               sp.title = entry.title;
               sp.style.backgroundColor = this.spineColor(entry.title);
               sp.style.height = `${156 + ((idx * 7) % 18)}px`;
-              const spineFonts = [
-                `'KingHwaOldSong-GJ', serif`,
-                `'MRHandMy', 'MindyReaderHand', serif`,
-                `'MRHandDanren', 'MRHandMy', serif`,
-                `'MRHandZiyoushi', 'MRHandMy', serif`,
-                `'MRHandWeiwandai', 'MRHandMy', serif`,
-                `-apple-system, "PingFang SC", sans-serif`,
-              ];
               const tEl = sp.createDiv({ cls: 'mr-real-spine-t', text: cleanTitle });
-              tEl.style.fontFamily = spineFonts[Math.abs(idx + cleanTitle.length) % spineFonts.length];
+              tEl.style.fontFamily = `'KingHwaOldSong-GJ', "Songti SC", serif`;
               this.extractCover(entry).then(async url => {
                 if (!url || !sp.isConnected) return;
                 const theme = await this.sampleCoverTheme(url);
