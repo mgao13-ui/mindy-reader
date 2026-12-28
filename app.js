@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v102';
+  const APP_VERSION = 'v103';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -2685,42 +2685,41 @@
       const st = this.bookState(entry.vaultPath);
       const curC = (st.chapterIdx || 0) + 1, totC = st.totalChapters || 0;
       const pct = totC ? Math.min(100, Math.round((curC / totC) * 100)) : 0;
-      const ov = root.createDiv('mr-sheet-ov');
-      const sheet = ov.createDiv('mr-sheet');
-      const top = sheet.createDiv('mr-bs-top');
-      const cov = top.createDiv('mr-bs-cov');
+      const ov = root.createDiv('mr-book-pop-ov');
+      const card = ov.createDiv('mr-book-pop-card');
+
+      // Enlarged 3D cover popping out in the center (tap cover directly to read!)
+      const cov = card.createDiv('mr-book-pop-cov');
       cov.style.background = this.spineColor(entry.title);
-      cov.createDiv({ cls: 'mr-bs-cov-t', text: entry.title.slice(0, 8) });
+      cov.createDiv({ cls: 'mr-book-pop-cov-t', text: entry.title });
       this.extractCover(entry).then(url => {
         if (!url || !cov.isConnected) return;
         cov.empty(); cov.style.padding = '0';
         const img = cov.createEl('img', { attr: { src: url, alt: entry.title } });
         img.className = 'mr-book-cover-img';
       });
-      const info = top.createDiv('mr-bs-info');
-      const row1 = info.createDiv('mr-bs-row1');
-      row1.createDiv({ cls: 'mr-bs-title', text: entry.title });
-      const xBtn = row1.createEl('button', { cls: 'mr-sheet-x', text: '✕' });
-      xBtn.onclick = () => ov.remove();
-      const subTxt = `EPUB · ${totC ? `已读 ${pct}% · 第 ${curC}/${totC} 章` : '未开始'}${(st.annotations || []).length ? ` · 🖍 ${st.annotations.length}` : ''}`;
-      info.createDiv({ cls: 'mr-dim', text: subTxt });
-      if (st.readTotalSec) info.createDiv({ cls: 'mr-dim', text: `累计阅读 ${fmtTime(st.readTotalSec)}` });
+      cov.onclick = () => { ov.remove(); this.storyMode = false; this.openBook(entry); };
 
-      const acts = sheet.createDiv('mr-bs-acts');
-      const goBtn = acts.createEl('button', { cls: 'mr-bs-go', text: totC ? '继续阅读 ↗' : '开始阅读 ↗' });
+      const meta = card.createDiv('mr-book-pop-meta');
+      meta.createDiv({ cls: 'mr-bs-title', text: entry.title });
+      const subTxt = `${totC ? `已读 ${pct}% · 第 ${curC}/${totC} 章` : '未开始'}${(st.annotations || []).length ? ` · 🖍 ${st.annotations.length}` : ''}${st.readTotalSec ? ` · ${fmtTime(st.readTotalSec)}` : ''}`;
+      meta.createDiv({ cls: 'mr-dim', text: subTxt });
+
+      // Frosted glass action pill below the enlarged book
+      const bar = card.createDiv('mr-book-pop-bar');
+      const goBtn = bar.createEl('button', { cls: 'mr-btn on', text: totC ? '继续阅读 ↗' : '开始阅读 ↗' });
       goBtn.onclick = () => { ov.remove(); this.storyMode = false; this.openBook(entry); };
       if (entry.storyPath || /红楼梦/.test(entry.title || '')) {
         const isV = /红楼梦/.test(entry.title || '');
-        const stBtn = acts.createEl('button', { cls: 'mr-bs-go mr-bs-story', text: isV ? '💬 白话版 ↗' : '🎭 剧场版 ↗' });
+        const stBtn = bar.createEl('button', { cls: 'mr-btn', text: isV ? '💬 白话版' : '🎭 剧场版' });
         stBtn.onclick = () => { ov.remove(); this.storyMode = true; this.openBook(entry); };
       }
-      const delRow = sheet.createDiv();
-      delRow.style.cssText = 'display:flex;justify-content:flex-end;margin-top:12px;';
-      const delBtn = delRow.createEl('button', { cls: 'mr-btn', text: '🗑 从书库删除' });
+      const delBtn = bar.createEl('button', { cls: 'mr-btn', text: '🗑' });
+      delBtn.title = '从书库删除';
       delBtn.style.color = '#C0392B';
       delBtn.onclick = async () => {
         if (!window.confirm(`确定要从书库删除《${entry.title}》吗？`)) return;
-        delBtn.disabled = true; delBtn.textContent = '删除中…';
+        delBtn.disabled = true;
         try {
           await gh.deleteFile(entry.repoPath, `delete ${entry.name} from PWA`);
           this.bookEntries = this.bookEntries.filter(e => e.repoPath !== entry.repoPath);
@@ -2732,10 +2731,12 @@
           Notice(`已删除《${entry.title}》`);
           this.render();
         } catch (e) {
-          delBtn.disabled = false; delBtn.textContent = '🗑 从书库删除';
+          delBtn.disabled = false;
           Notice(`删除失败：${e.message}`);
         }
       };
+      const xBtn = bar.createEl('button', { cls: 'mr-sheet-x', text: '✕' });
+      xBtn.onclick = () => ov.remove();
       ov.onclick = e => { if (e.target === ov) ov.remove(); };
     }
 
@@ -2981,6 +2982,36 @@
           });
           sp.onclick = () => this.openBookSheet(root, entry);
         });
+
+        // Recent annotations feed to make Reading Home rich & useful
+        const allAnns = [];
+        this.bookEntries.forEach(be => {
+          const bst = this.bookState(be.vaultPath);
+          (bst.annotations || []).forEach(a => {
+            const msgTxt = (a.messages || []).map(m => m.text).filter(Boolean).join(' / ') || a.note || '';
+            if (a.quote || msgTxt) allAnns.push({ entry: be, ann: a, msgTxt, ts: a.ts || 0 });
+          });
+        });
+        allAnns.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+        if (allAnns.length) {
+          const anHead = wrap.createDiv('mr-sec-head');
+          anHead.style.marginTop = '12px';
+          anHead.createSpan({ cls: 'mr-sec-title', text: '🖍 最近批注' });
+          anHead.createSpan({ cls: 'mr-dim', text: `共 ${allAnns.length} 条` });
+          allAnns.slice(0, 5).forEach(item => {
+            const card = wrap.createDiv('mr-recent-ann');
+            const cleanB = (item.entry.title || '').replace(/\s*[（(][^）)]*[）)]/g, '').trim() || item.entry.title;
+            card.createDiv({ cls: 'mr-dim', text: `《${cleanB}》 · 第 ${(item.ann.chapterIdx || 0) + 1} 章` });
+            if (item.ann.quote) card.createDiv({ cls: 'mr-ra-q', text: `“${item.ann.quote.slice(0, 80)}${item.ann.quote.length > 80 ? '…' : ''}”` });
+            if (item.msgTxt) card.createDiv({ cls: 'mr-ra-n', text: item.msgTxt.slice(0, 100) + (item.msgTxt.length > 100 ? '…' : '') });
+            card.onclick = () => {
+              const st = this.bookState(item.entry.vaultPath);
+              st.chapterIdx = item.ann.chapterIdx || 0;
+              this.storyMode = item.ann.mode === 'story';
+              this.openBook(item.entry);
+            };
+          });
+        }
       } else if (this.homeTab === 'stats') {
         const now = new Date();
         if (!this.statsMonth) this.statsMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
