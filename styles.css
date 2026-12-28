@@ -1467,20 +1467,23 @@ html, body, #app {
   }
   #mr-print-stage .mr-body::before { display: none !important; }
   #mr-print-stage .mr-ann-resize { display: none !important; }
+  #mr-print-stage .mr-para-slot { display: block !important; }
   #mr-print-stage .mr-pen-highlight {
-    background: linear-gradient(100deg, transparent 1%, color-mix(in srgb, var(--mr-ann, #FFD54F) 22%, transparent) 6%, color-mix(in srgb, var(--mr-ann, #FFD54F) 18%, transparent) 94%, transparent 99%) !important;
+    background: color-mix(in srgb, var(--mr-ann, #FFD54F) 15%, #FFFFFF) !important;
+    color: #1A1A1A !important;
   }
   #mr-print-stage .mr-cm-hl {
-    background: linear-gradient(100deg, transparent 1%, rgba(255, 213, 79, 0.24) 6%, rgba(255, 213, 79, 0.2) 94%, transparent 99%) !important;
+    background: #FFF6CC !important;
+    color: #1A1A1A !important;
   }
-  #mr-print-stage .mr-body { max-width: 380px !important; margin: 0 auto !important; font-size: 14.5px !important; }
+  #mr-print-stage .mr-body { max-width: 390px !important; margin: 0 auto !important; font-size: 14.5px !important; }
   #mr-print-stage .mr-inline-thread { break-inside: avoid; page-break-inside: avoid; }
   #mr-print-stage .mr-inline-thread:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) {
-    max-width: 162px !important;
-    width: 160px !important;
+    max-width: 146px !important;
+    width: 144px !important;
   }
-  #mr-print-stage .mr-inline-thread.mr-ann-near-left:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) { left: -176px !important; right: auto !important; }
-  #mr-print-stage .mr-inline-thread.mr-ann-near-right:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) { right: -176px !important; left: auto !important; }
+  #mr-print-stage .mr-inline-thread.mr-ann-near-left:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) { left: -150px !important; right: auto !important; }
+  #mr-print-stage .mr-inline-thread.mr-ann-near-right:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) { right: -150px !important; left: auto !important; }
   #mr-print-stage .mr-print-chap { padding: 12px 0; break-after: page; page-break-after: always; }
   #mr-print-stage .mr-print-chap:last-child { break-after: auto; page-break-after: auto; }
 }
