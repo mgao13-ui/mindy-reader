@@ -2506,11 +2506,11 @@
         this.openKeyModal(document.querySelector('.mr-root'));
         throw new Error('请先在设置里填入 Gemini API Key');
       }
-      const models = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-flash-latest'];
+      const models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-flash-latest'];
       let lastErr = '请求失败';
       for (const m of models) {
         const ctrl = new AbortController();
-        const tm = setTimeout(() => ctrl.abort(), 20000);
+        const tm = setTimeout(() => ctrl.abort(), 30000);
         try {
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, {
             method: 'POST',
@@ -2533,7 +2533,8 @@
             if (res.status !== 503 && res.status !== 404) break;
           }
         } catch (e) {
-          lastErr = e && e.name === 'AbortError' ? '请求超时（20秒），请检查网络后重试' : (e?.message || '网络请求失败');
+          lastErr = e && e.name === 'AbortError' ? '请求超时（30秒），请检查网络后重试' : (e?.message || '网络请求失败');
+          if (e && e.name === 'AbortError') continue;
           break;
         } finally {
           clearTimeout(tm);
