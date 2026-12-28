@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v113';
+  const APP_VERSION = 'v114';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -2690,6 +2690,193 @@
       ov.onclick = e => { if (e.target === ov) ov.remove(); };
     }
 
+    async loadPosterImg(url) {
+      if (!url) return null;
+      return new Promise(res => {
+        const im = new Image();
+        im.crossOrigin = 'anonymous';
+        im.onload = () => res(im);
+        im.onerror = () => res(null);
+        im.src = url;
+      });
+    }
+
+    showPosterModal(root, canvas, title, filename) {
+      const dataUrl = canvas.toDataURL('image/png');
+      const ov = root.createDiv('mr-poster-ov');
+      const card = ov.createDiv('mr-poster-card');
+      card.createDiv({ cls: 'mr-sec-title', text: title });
+      card.createEl('img', { cls: 'mr-poster-img', attr: { src: dataUrl, alt: title } });
+      const row = card.createDiv();
+      row.style.cssText = 'display:flex;justify-content:center;gap:10px;';
+      const saveB = row.createEl('button', { cls: 'mr-btn on', text: '💾 保存到相册 / 下载' });
+      saveB.onclick = async () => {
+        try {
+          const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+          if (blob && navigator.canShare) {
+            const file = new File([blob], filename, { type: 'image/png' });
+            if (navigator.canShare({ files: [file] })) {
+              await navigator.share({ files: [file], title });
+              return;
+            }
+          }
+          const a = document.createElement('a');
+          a.href = dataUrl; a.download = filename;
+          document.body.appendChild(a); a.click(); a.remove();
+          Notice('已生成图片');
+        } catch (e) {
+          if (e.name !== 'AbortError') Notice('保存失败：' + e.message);
+        }
+      };
+      const closeB = row.createEl('button', { cls: 'mr-btn', text: '关闭' });
+      closeB.onclick = () => ov.remove();
+      ov.onclick = e => { if (e.target === ov) ov.remove(); };
+    }
+
+    async exportYearPoster(root, yr, monthBooks, totalBooks, totalSec) {
+      const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const W = 760, pad = 34, labelW = 66, covW = 46, covH = 64, gap = 8;
+      const perRow = Math.floor((W - pad * 2 - labelW) / (covW + gap));
+      const rowHeights = MONTHS.map((_, mi) => {
+        const cnt = (monthBooks[mi] || []).length;
+        const lines = Math.max(1, Math.ceil(cnt / perRow));
+        return lines * covH + (lines - 1) * gap + 18;
+      });
+      const H = 110 + rowHeights.reduce((a, b) => a + b, 0) + 56;
+      const dpr = 2;
+      const canvas = document.createElement('canvas');
+      canvas.width = W * dpr; canvas.height = H * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      ctx.fillStyle = '#FAF6EE';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#2B2620';
+      ctx.font = 'bold 26px "PingFang SC", -apple-system, sans-serif';
+      ctx.fillText(`${yr} 阅读记录`, pad, 56);
+      ctx.fillStyle = '#8C7E6D';
+      ctx.font = '13px "PingFang SC", -apple-system, sans-serif';
+      ctx.fillText(`共读 ${totalBooks} 本 · 累计 ${fmtTime(totalSec)}`, pad, 82);
+
+      let y = 104;
+      for (let mi = 0; mi < 12; mi++) {
+        ctx.fillStyle = '#6E6254';
+        ctx.font = 'bold 14px "PingFang SC", -apple-system, sans-serif';
+        ctx.fillText(MONTHS[mi], pad, y + 24);
+        ctx.fillStyle = '#A69A8A';
+        ctx.font = '11px "PingFang SC", -apple-system, sans-serif';
+        ctx.fillText(String(yr), pad, y + 40);
+
+        const list = monthBooks[mi] || [];
+        if (!list.length) {
+          ctx.fillStyle = '#CCC3B5';
+          ctx.fillText('—', pad + labelW, y + 28);
+        } else {
+          for (let i = 0; i < list.length; i++) {
+            const be = list[i];
+            const col = i % perRow, row = Math.floor(i / perRow);
+            const x = pad + labelW + col * (covW + gap);
+            const cy = y + row * (covH + gap);
+            const url = await this.extractCover(be);
+            const img = await this.loadPosterImg(url);
+            ctx.save();
+            ctx.beginPath();
+            ctx.roundRect(x, cy, covW, covH, 5);
+            ctx.clip();
+            if (img) {
+              ctx.drawImage(img, x, cy, covW, covH);
+            } else {
+              ctx.fillStyle = this.spineColor(be.title);
+              ctx.fillRect(x, cy, covW, covH);
+              ctx.fillStyle = '#fff';
+              ctx.font = '9px "PingFang SC", sans-serif';
+              const ct = (be.title || '').slice(0, 6);
+              ctx.fillText(ct, x + 4, cy + 20);
+            }
+            ctx.restore();
+          }
+        }
+        y += rowHeights[mi];
+      }
+      ctx.fillStyle = '#A69A8A';
+      ctx.font = '12px "PingFang SC", sans-serif';
+      ctx.fillText('图片由 Mindy Reader 生成', pad, H - 22);
+      this.showPosterModal(root, canvas, `${yr} 阅读记录`, `reading-${yr}.png`);
+    }
+
+    async exportReviewCard(root, entry, st) {
+      const W = 680, pad = 36;
+      const cleanT = (entry.title || '').replace(/\s*[（(][^）)]*[）)]/g, '').trim() || entry.title;
+      const review = (st.review || '').trim() || '（暂无书评）';
+      const dpr = 2;
+      const tmp = document.createElement('canvas').getContext('2d');
+      tmp.font = '16px "PingFang SC", -apple-system, sans-serif';
+      const maxW = W - pad * 2;
+      const lines = [];
+      let line = '';
+      for (const ch of review) {
+        if (ch === '\n') { lines.push(line); line = ''; continue; }
+        if (tmp.measureText(line + ch).width > maxW) { lines.push(line); line = ch; }
+        else line += ch;
+      }
+      if (line) lines.push(line);
+      const H = Math.max(460, 270 + lines.length * 28 + 64);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = W * dpr; canvas.height = H * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.fillStyle = '#FAF6EE';
+      ctx.fillRect(0, 0, W, H);
+
+      const url = await this.extractCover(entry);
+      const img = await this.loadPosterImg(url);
+      const covW = 92, covH = 130;
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(pad, pad, covW, covH, 8);
+      ctx.clip();
+      if (img) ctx.drawImage(img, pad, pad, covW, covH);
+      else { ctx.fillStyle = this.spineColor(entry.title); ctx.fillRect(pad, pad, covW, covH); }
+      ctx.restore();
+
+      const tx = pad + covW + 22;
+      ctx.fillStyle = '#2B2620';
+      ctx.font = 'bold 22px "PingFang SC", -apple-system, sans-serif';
+      ctx.fillText(cleanT.slice(0, 18), tx, pad + 34);
+
+      const r = Number(st.rating || 0);
+      ctx.fillStyle = '#D9822B';
+      ctx.font = '20px "PingFang SC", sans-serif';
+      const stars = '★'.repeat(Math.round(r)) + '☆'.repeat(5 - Math.round(r));
+      ctx.fillText(`${stars}  ${r ? r.toFixed(1) + '/5' : '未评分'}`, tx, pad + 72);
+
+      ctx.fillStyle = '#8C7E6D';
+      ctx.font = '13px "PingFang SC", sans-serif';
+      const fin = st.finishedDate ? `${st.finishedDate.replace(/-/g, '.')} 读完` : '阅读中';
+      ctx.fillText(`${fin}${st.readTotalSec ? ' · 累计 ' + fmtTime(st.readTotalSec) : ''}`, tx, pad + 104);
+
+      ctx.strokeStyle = '#E6DEC8';
+      ctx.beginPath();
+      ctx.moveTo(pad, pad + covH + 24);
+      ctx.lineTo(W - pad, pad + covH + 24);
+      ctx.stroke();
+
+      ctx.fillStyle = '#6E6254';
+      ctx.font = 'bold 13px "PingFang SC", sans-serif';
+      ctx.fillText('我的书评', pad, pad + covH + 54);
+
+      ctx.fillStyle = '#3A332B';
+      ctx.font = '16px "PingFang SC", -apple-system, sans-serif';
+      let ry = pad + covH + 86;
+      lines.forEach(ln => { ctx.fillText(ln, pad, ry); ry += 28; });
+
+      ctx.fillStyle = '#A69A8A';
+      ctx.font = '12px "PingFang SC", sans-serif';
+      ctx.fillText('Mindy Reader · 书评卡片', pad, H - 24);
+      this.showPosterModal(root, canvas, `书评卡 · ${cleanT}`, `review-${cleanT}.png`);
+    }
+
     openBookSheet(root, entry) {
       const st = this.bookState(entry.vaultPath);
       const curC = (st.chapterIdx || 0) + 1, totC = st.totalChapters || 0;
@@ -2713,6 +2900,54 @@
       meta.createDiv({ cls: 'mr-bs-title', text: entry.title });
       const subTxt = `${totC ? `已读 ${pct}% · 第 ${curC}/${totC} 章` : '未开始'}${(st.annotations || []).length ? ` · 🖍 ${st.annotations.length}` : ''}${st.readTotalSec ? ` · ${fmtTime(st.readTotalSec)}` : ''}`;
       meta.createDiv({ cls: 'mr-dim', text: subTxt });
+
+      // 读档与书评（星级评分 + 读完日期 + 我的书评 + 书评卡片导出）
+      const revBox = card.createDiv('mr-review-box');
+      const revTop = revBox.createDiv();
+      revTop.style.cssText = 'display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;';
+      const starRow = revTop.createDiv('mr-stars');
+      let curRating = Number(st.rating || 0);
+      const starLbl = revTop.createSpan({ cls: 'mr-dim', text: curRating ? `${curRating.toFixed(1)}/5` : '未评分' });
+      const starBtns = [];
+      const paintStars = (val) => {
+        starBtns.forEach((b, idx) => b.classList.toggle('on', idx < val));
+        starLbl.textContent = val ? `${val.toFixed(1)}/5` : '未评分';
+      };
+      for (let s = 1; s <= 5; s++) {
+        const sb = starRow.createEl('button', { cls: 'mr-star', text: '★' });
+        sb.onclick = () => {
+          curRating = curRating === s ? 0 : s;
+          st.rating = curRating;
+          paintStars(curRating);
+          this.saveAll(true);
+        };
+        starBtns.push(sb);
+      }
+      paintStars(curRating);
+      const dateRow = revBox.createDiv();
+      dateRow.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;';
+      dateRow.createSpan({ cls: 'mr-dim', text: '读完日期' });
+      const dateInp = dateRow.createEl('input', { attr: { type: 'date', value: st.finishedDate || '' } });
+      dateInp.style.cssText = 'border:1px solid var(--background-modifier-border);border-radius:8px;padding:3px 8px;background:var(--background-primary);color:var(--text-normal);font-size:12px;';
+      dateInp.onchange = () => { st.finishedDate = dateInp.value; this.saveAll(true); };
+      const revTa = revBox.createEl('textarea', { cls: 'mr-review-ta', attr: { placeholder: '写下你的书评或读后感…' } });
+      revTa.value = st.review || '';
+      const revActs = revBox.createDiv();
+      revActs.style.cssText = 'display:flex;justify-content:flex-end;gap:8px;margin-top:8px;';
+      const saveRevBtn = revActs.createEl('button', { cls: 'mr-btn', text: '💾 保存书评' });
+      saveRevBtn.onclick = async () => {
+        st.review = revTa.value.trim();
+        st.finishedDate = dateInp.value;
+        await this.saveAll(true);
+        Notice('已保存书评与评分');
+      };
+      const cardBtn = revActs.createEl('button', { cls: 'mr-btn on', text: '🖼 生成书评卡' });
+      cardBtn.onclick = async () => {
+        st.review = revTa.value.trim();
+        st.finishedDate = dateInp.value;
+        await this.saveAll(true);
+        await this.exportReviewCard(root, entry, st);
+      };
 
       // Frosted glass action pill below the enlarged book
       const bar = card.createDiv('mr-book-pop-bar');
@@ -3150,128 +3385,286 @@
         }
       } else if (this.homeTab === 'stats') {
         const now = new Date();
+        if (!this.statsScope) this.statsScope = 'month';
+        if (!this.statsMonthMode) this.statsMonthMode = 'cover';
         if (!this.statsMonth) this.statsMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-        const [yr, mo] = this.statsMonth.split('-').map(Number);
+        if (!this.statsYear) this.statsYear = now.getFullYear();
+
+        const scopeSeg = wrap.createDiv('mr-scope-seg');
+        [['month', '月视图'], ['year', '年视图']].forEach(([id, lbl]) => {
+          const b = scopeSeg.createEl('button', { cls: 'mr-scope-btn' + (this.statsScope === id ? ' on' : ''), text: lbl });
+          b.onclick = () => { this.statsScope = id; this.render(); };
+        });
+
         const daily = Object.assign({}, this.data.dailyLog || {});
-        // Backfill calendar day covers from readTodayDate and annotation dates (without inventing fake durations)
+        const dayBooks = {};
+        const addDayBook = (dk, bp) => {
+          if (!dk || !bp) return;
+          if (!dayBooks[dk]) dayBooks[dk] = new Set();
+          dayBooks[dk].add(bp);
+        };
+        Object.entries(daily).forEach(([dk, rec]) => { if (rec?.bookPath) addDayBook(dk, rec.bookPath); });
         const fmtDate = (ts) => {
           const d = new Date(ts);
           return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         };
         Object.entries(this.data.books || {}).forEach(([bp, st]) => {
-          if (st.readTodayDate && (st.readTodaySec || 0) > 0 && !daily[st.readTodayDate]) {
-            daily[st.readTodayDate] = { sec: st.readTodaySec, bookPath: bp };
+          if (st.readTodayDate && (st.readTodaySec || 0) > 0) {
+            addDayBook(st.readTodayDate, bp);
+            if (!daily[st.readTodayDate]) daily[st.readTodayDate] = { sec: st.readTodaySec, bookPath: bp };
           }
+          if (st.finishedDate) addDayBook(st.finishedDate, bp);
           (st.annotations || []).forEach(a => {
-            if (a.ts) { const dk = fmtDate(a.ts); if (!daily[dk]) daily[dk] = { sec: 0, bookPath: bp }; }
-            (a.messages || []).forEach(m => { if (m.ts) { const dk = fmtDate(m.ts); if (!daily[dk]) daily[dk] = { sec: 0, bookPath: bp }; } });
+            if (a.ts) { const dk = fmtDate(a.ts); addDayBook(dk, bp); if (!daily[dk]) daily[dk] = { sec: 0, bookPath: bp }; }
+            (a.messages || []).forEach(m => { if (m.ts) { const dk = fmtDate(m.ts); addDayBook(dk, bp); if (!daily[dk]) daily[dk] = { sec: 0, bookPath: bp }; } });
           });
         });
         if (todaySec > 0 && heroEntry) {
+          addDayBook(todayKey(), heroEntry.vaultPath);
           daily[todayKey()] = Object.assign({}, daily[todayKey()] || {}, { sec: Math.max(todaySec, daily[todayKey()]?.sec || 0), bookPath: daily[todayKey()]?.bookPath || heroEntry.vaultPath });
         }
 
-        const calCard = wrap.createDiv('mr-stat-card');
-        const calHd = calCard.createDiv('mr-cal-hd');
-        const prevM = calHd.createEl('button', { cls: 'mr-btn', text: '‹' });
-        prevM.onclick = () => {
-          const d = new Date(yr, mo - 2, 1);
-          this.statsMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-          this.render();
-        };
-        calHd.createSpan({ cls: 'mr-sec-title', text: `${yr} 年 ${mo} 月` });
-        const nextM = calHd.createEl('button', { cls: 'mr-btn', text: '›' });
-        nextM.onclick = () => {
-          const d = new Date(yr, mo, 1);
-          this.statsMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-          this.render();
-        };
+        if (this.statsScope === 'year') {
+          const yr = this.statsYear;
+          const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+          const monthBooks = Array.from({ length: 12 }, () => []);
+          const yearSeen = new Set();
+          let yearTotalSec = 0;
+          Object.entries(daily).forEach(([dk, rec]) => {
+            if (dk.startsWith(`${yr}-`)) yearTotalSec += (rec.sec || 0);
+          });
+          for (let mi = 0; mi < 12; mi++) {
+            const pfx = `${yr}-${String(mi + 1).padStart(2, '0')}-`;
+            const mSet = new Set();
+            Object.entries(dayBooks).forEach(([dk, set]) => {
+              if (dk.startsWith(pfx)) set.forEach(bp => mSet.add(bp));
+            });
+            mSet.forEach(bp => {
+              const be = this.bookEntries.find(e => e.vaultPath === bp);
+              if (be) { monthBooks[mi].push(be); yearSeen.add(bp); }
+            });
+          }
 
-        const wkRow = calCard.createDiv('mr-cal-grid mr-cal-wk');
-        ['一', '二', '三', '四', '五', '六', '日'].forEach(w => wkRow.createDiv({ cls: 'mr-dim', text: w }));
-        const grid = calCard.createDiv('mr-cal-grid');
-        const firstDay = (new Date(yr, mo - 1, 1).getDay() + 6) % 7;
-        const daysInMonth = new Date(yr, mo, 0).getDate();
-        for (let i = 0; i < firstDay; i++) grid.createDiv('mr-cal-cell empty');
-        let monthMaxSec = 60;
-        const daySecs = [];
-        if (!this.statsSelectedDay) this.statsSelectedDay = todayKey();
-        for (let d = 1; d <= daysInMonth; d++) {
-          const dk = `${yr}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-          const rec = daily[dk];
-          const sec = rec ? (rec.sec || 0) : 0;
-          daySecs.push({ d, dk, sec });
-          if (sec > monthMaxSec) monthMaxSec = sec;
-          const cell = grid.createDiv('mr-cal-cell' + (dk === todayKey() ? ' today' : '') + (dk === this.statsSelectedDay ? ' sel' : ''));
-          cell.style.cursor = 'pointer';
-          cell.onclick = () => { this.statsSelectedDay = dk; this.render(); };
-          cell.createDiv({ cls: 'mr-cal-num', text: String(d) });
-          if (rec && rec.bookPath) {
-            const be = this.bookEntries.find(e => e.vaultPath === rec.bookPath) || heroEntry;
-            if (be) {
-              const badge = cell.createDiv('mr-cal-cov');
-              badge.style.background = this.spineColor(be.title);
-              badge.title = `${be.title} · ${fmtTime(sec)}`;
-              this.extractCover(be).then(url => {
-                if (!url || !badge.isConnected) return;
-                badge.empty();
-                const im = badge.createEl('img', { attr: { src: url, alt: be.title } });
-                im.className = 'mr-book-cover-img';
+          const yrCard = wrap.createDiv('mr-stat-card');
+          const yrHd = yrCard.createDiv('mr-cal-hd');
+          const prevY = yrHd.createEl('button', { cls: 'mr-btn', text: '‹' });
+          prevY.onclick = () => { this.statsYear -= 1; this.render(); };
+          yrHd.createSpan({ cls: 'mr-sec-title', text: `${yr} 年阅读总览` });
+          const nextY = yrHd.createEl('button', { cls: 'mr-btn', text: '›' });
+          nextY.onclick = () => { this.statsYear += 1; this.render(); };
+
+          const wall = yrCard.createDiv('mr-year-wall');
+          MONTHS.forEach((mLbl, mi) => {
+            const row = wall.createDiv('mr-year-row');
+            const lbl = row.createDiv('mr-year-lbl');
+            lbl.innerHTML = `<div>${mLbl}</div><div style="font-size:10px;opacity:0.7;">${yr}</div>`;
+            const covs = row.createDiv('mr-year-covers');
+            const list = monthBooks[mi];
+            if (!list.length) {
+              covs.createSpan({ cls: 'mr-dim', text: '—' });
+            } else {
+              list.forEach(be => {
+                const cleanT = (be.title || '').replace(/\s*[（(][^）)]*[）)]/g, '').trim() || be.title;
+                const box = covs.createDiv('mr-year-cov');
+                box.style.background = this.spineColor(be.title);
+                box.title = cleanT;
+                box.createSpan({ text: cleanT.slice(0, 6) });
+                box.onclick = () => this.openBookSheet(root, be);
+                this.extractCover(be).then(url => {
+                  if (!url || !box.isConnected) return;
+                  box.empty(); box.style.padding = '0';
+                  const im = box.createEl('img', { attr: { src: url, alt: cleanT } });
+                  im.className = 'mr-book-cover-img';
+                });
               });
             }
-          }
-        }
-
-        const selDay = this.statsSelectedDay;
-        const daySlice = wrap.createDiv('mr-stat-card');
-        const selRec = daily[selDay];
-        const dayHead = daySlice.createDiv();
-        dayHead.style.cssText = 'display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px;';
-        dayHead.createSpan({ cls: 'mr-sec-title', text: `📅 ${selDay} 阅读切片` });
-        if (selRec && selRec.sec) dayHead.createSpan({ cls: 'mr-dim', text: `共阅读 ${fmtTime(selRec.sec)}` });
-        if (selRec && Array.isArray(selRec.timeline) && selRec.timeline.length) {
-          const tlRow = daySlice.createDiv('mr-tl-row');
-          selRec.timeline.forEach(seg => tlRow.createSpan({ cls: 'mr-tl-pill', text: `⏱ ${seg}` }));
-        }
-
-        const dayAnns = [];
-        this.bookEntries.forEach(be => {
-          const bst = this.bookState(be.vaultPath);
-          (bst.annotations || []).forEach(a => {
-            const aDate = a.ts ? fmtDate(a.ts) : '';
-            const mDates = (a.messages || []).map(m => (m.ts ? fmtDate(m.ts) : ''));
-            if (aDate === selDay || mDates.includes(selDay)) {
-              const msgs = (a.messages || []).map(m => (m.author && m.author !== 'me' ? `↳ ${m.text}` : m.text)).filter(Boolean);
-              dayAnns.push({ entry: be, ann: a, msgs, ts: a.ts || 0 });
-            }
           });
-        });
-        dayAnns.sort((a, b) => b.ts - a.ts);
 
-        if (!dayAnns.length && !(selRec && selRec.bookPath)) {
-          daySlice.createDiv({ cls: 'mr-dim', text: '这一天暂无阅读与批注记录。' });
+          const expBtn = yrCard.createEl('button', { cls: 'mr-btn on', text: `📸 生成 ${yr} 阅读记录图` });
+          expBtn.style.cssText = 'width:100%;margin-top:14px;padding:10px;';
+          expBtn.onclick = () => this.exportYearPoster(root, yr, monthBooks, yearSeen.size, yearTotalSec);
         } else {
-          if (selRec && selRec.bookPath && !dayAnns.length) {
-            const be = this.bookEntries.find(e => e.vaultPath === selRec.bookPath);
-            if (be) daySlice.createDiv({ cls: 'mr-dim', text: `读过《${be.title}》，暂无划线批注。` });
+          const [yr, mo] = this.statsMonth.split('-').map(Number);
+          const calCard = wrap.createDiv('mr-stat-card');
+          const calHd = calCard.createDiv('mr-cal-hd');
+          const prevM = calHd.createEl('button', { cls: 'mr-btn', text: '‹' });
+          prevM.onclick = () => {
+            const d = new Date(yr, mo - 2, 1);
+            this.statsMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+            this.render();
+          };
+          calHd.createSpan({ cls: 'mr-sec-title', text: `${yr} 年 ${mo} 月` });
+          const hdRight = calHd.createDiv();
+          hdRight.style.cssText = 'display:flex;align-items:center;gap:6px;';
+          const modeBtn = hdRight.createEl('button', { cls: 'mr-btn', text: this.statsMonthMode === 'cover' ? '📊 甘特视图' : '🖼 封面视图' });
+          modeBtn.onclick = () => { this.statsMonthMode = this.statsMonthMode === 'cover' ? 'gantt' : 'cover'; this.render(); };
+          const nextM = hdRight.createEl('button', { cls: 'mr-btn', text: '›' });
+          nextM.onclick = () => {
+            const d = new Date(yr, mo, 1);
+            this.statsMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+            this.render();
+          };
+
+          const wkRow = calCard.createDiv('mr-cal-grid mr-cal-wk');
+          ['一', '二', '三', '四', '五', '六', '日'].forEach(w => wkRow.createDiv({ cls: 'mr-dim', text: w }));
+          const firstDay = (new Date(yr, mo - 1, 1).getDay() + 6) % 7;
+          const daysInMonth = new Date(yr, mo, 0).getDate();
+          if (!this.statsSelectedDay) this.statsSelectedDay = todayKey();
+
+          if (this.statsMonthMode === 'cover') {
+            const grid = calCard.createDiv('mr-cal-grid');
+            for (let i = 0; i < firstDay; i++) grid.createDiv('mr-cal-cell empty');
+            for (let d = 1; d <= daysInMonth; d++) {
+              const dk = `${yr}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+              const rec = daily[dk];
+              const sec = rec ? (rec.sec || 0) : 0;
+              const cell = grid.createDiv('mr-cal-cell' + (dk === todayKey() ? ' today' : '') + (dk === this.statsSelectedDay ? ' sel' : ''));
+              cell.style.cursor = 'pointer';
+              cell.onclick = () => { this.statsSelectedDay = dk; this.render(); };
+              cell.createDiv({ cls: 'mr-cal-num', text: String(d) });
+              const bp = rec?.bookPath || (dayBooks[dk] ? [...dayBooks[dk]][0] : null);
+              if (bp) {
+                const be = this.bookEntries.find(e => e.vaultPath === bp) || heroEntry;
+                if (be) {
+                  const badge = cell.createDiv('mr-cal-cov');
+                  badge.style.background = this.spineColor(be.title);
+                  badge.title = `${be.title} · ${fmtTime(sec)}`;
+                  this.extractCover(be).then(url => {
+                    if (!url || !badge.isConnected) return;
+                    badge.empty();
+                    const im = badge.createEl('img', { attr: { src: url, alt: be.title } });
+                    im.className = 'mr-book-cover-img';
+                  });
+                }
+              }
+            }
+          } else {
+            const ganttWrap = calCard.createDiv('mr-gantt-wrap');
+            const totalSlots = firstDay + daysInMonth;
+            const numWeeks = Math.ceil(totalSlots / 7);
+            for (let w = 0; w < numWeeks; w++) {
+              const wkBox = ganttWrap.createDiv('mr-gantt-wk');
+              const numRow = wkBox.createDiv('mr-gantt-nums');
+              const slotDks = [];
+              for (let c = 0; c < 7; c++) {
+                const dayNum = w * 7 + c - firstDay + 1;
+                if (dayNum < 1 || dayNum > daysInMonth) {
+                  numRow.createDiv('mr-gantt-num');
+                  slotDks.push(null);
+                } else {
+                  const dk = `${yr}-${String(mo).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+                  slotDks.push(dk);
+                  const nb = numRow.createDiv({ cls: 'mr-gantt-num' + (dk === todayKey() ? ' today' : '') + (dk === this.statsSelectedDay ? ' sel' : ''), text: String(dayNum) });
+                  nb.onclick = () => { this.statsSelectedDay = dk; this.render(); };
+                }
+              }
+              const wkBooks = new Set();
+              slotDks.forEach(dk => { if (dk && dayBooks[dk]) dayBooks[dk].forEach(bp => wkBooks.add(bp)); });
+              if (wkBooks.size) {
+                const barsGrid = wkBox.createDiv('mr-gantt-bars');
+                wkBooks.forEach(bp => {
+                  const be = this.bookEntries.find(e => e.vaultPath === bp);
+                  const cleanT = be ? ((be.title || '').replace(/\s*[（(][^）)]*[）)]/g, '').trim() || be.title) : bp;
+                  let runStart = -1;
+                  for (let c = 0; c <= 7; c++) {
+                    const has = c < 7 && slotDks[c] && dayBooks[slotDks[c]]?.has(bp);
+                    if (has && runStart === -1) runStart = c;
+                    if (!has && runStart !== -1) {
+                      const bar = barsGrid.createDiv({ cls: 'mr-gantt-bar', text: cleanT });
+                      bar.style.gridColumn = `${runStart + 1} / ${c + 1}`;
+                      bar.style.background = this.spineColor(be ? be.title : bp);
+                      bar.title = cleanT;
+                      const targetDk = slotDks[runStart];
+                      bar.onclick = () => {
+                        if (targetDk) { this.statsSelectedDay = targetDk; this.render(); }
+                      };
+                      runStart = -1;
+                    }
+                  }
+                });
+              }
+            }
           }
-          dayAnns.forEach(item => {
-            const card = daySlice.createDiv('mr-recent-ann');
-            const cleanB = (item.entry.title || '').replace(/\s*[（(][^）)]*[）)]/g, '').trim() || item.entry.title;
-            const metaRow = card.createDiv();
-            metaRow.style.cssText = 'display:flex;align-items:center;gap:6px;';
-            const dot = metaRow.createSpan();
-            dot.style.cssText = `width:8px;height:8px;border-radius:999px;background:${annCommentColor(item.ann)};display:inline-block;`;
-            metaRow.createSpan({ cls: 'mr-dim', text: `《${cleanB}》 · 第 ${(item.ann.chapterIdx || 0) + 1} 章` });
-            if (item.ann.quote) card.createDiv({ cls: 'mr-ra-q', text: `“${item.ann.quote}”` });
-            item.msgs.forEach(mt => card.createDiv({ cls: 'mr-ra-n', text: mt }));
-            card.onclick = () => {
-              const st = this.bookState(item.entry.vaultPath);
-              st.chapterIdx = item.ann.chapterIdx || 0;
-              this.storyMode = item.ann.mode === 'story';
-              this.openBook(item.entry);
-            };
+
+          // 本月小结
+          const mPfx = `${yr}-${String(mo).padStart(2, '0')}-`;
+          const prevD = new Date(yr, mo - 2, 1);
+          const pmPfx = `${prevD.getFullYear()}-${String(prevD.getMonth() + 1).padStart(2, '0')}-`;
+          let mDays = 0, mSec = 0, pmSec = 0, mAnnCount = 0;
+          const mBookSet = new Set();
+          Object.entries(daily).forEach(([dk, rec]) => {
+            if (dk.startsWith(mPfx)) { if ((rec.sec || 0) > 0 || rec.bookPath) mDays++; mSec += (rec.sec || 0); }
+            if (dk.startsWith(pmPfx)) pmSec += (rec.sec || 0);
           });
+          Object.entries(dayBooks).forEach(([dk, set]) => { if (dk.startsWith(mPfx)) set.forEach(bp => mBookSet.add(bp)); });
+          this.bookEntries.forEach(be => {
+            (this.bookState(be.vaultPath).annotations || []).forEach(a => { if (a.ts && fmtDate(a.ts).startsWith(mPfx)) mAnnCount++; });
+          });
+          const diffSec = mSec - pmSec;
+          const diffTxt = pmSec ? (diffSec >= 0 ? `较上月 +${fmtTime(diffSec)}` : `较上月 -${fmtTime(-diffSec)}`) : '本月累计';
+          const sumBox = calCard.createDiv('mr-month-summary');
+          [
+            ['本月阅读天数', `${mDays} 天`],
+            ['累计阅读时长', `${fmtTime(mSec)} (${diffTxt})`],
+            ['涉猎书目', `${mBookSet.size} 本`],
+            ['新增划线批注', `${mAnnCount} 条`],
+          ].forEach(([k, v]) => {
+            const it = sumBox.createDiv('mr-ms-item');
+            it.createDiv({ cls: 'mr-dim', text: k });
+            it.createDiv({ cls: 'mr-ms-val', text: v });
+          });
+
+          const selDay = this.statsSelectedDay;
+          const daySlice = wrap.createDiv('mr-stat-card');
+          const selRec = daily[selDay];
+          const dayHead = daySlice.createDiv();
+          dayHead.style.cssText = 'display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px;';
+          dayHead.createSpan({ cls: 'mr-sec-title', text: `📅 ${selDay} 阅读切片` });
+          if (selRec && selRec.sec) dayHead.createSpan({ cls: 'mr-dim', text: `共阅读 ${fmtTime(selRec.sec)}` });
+          if (selRec && Array.isArray(selRec.timeline) && selRec.timeline.length) {
+            const tlRow = daySlice.createDiv('mr-tl-row');
+            selRec.timeline.forEach(seg => tlRow.createSpan({ cls: 'mr-tl-pill', text: `⏱ ${seg}` }));
+          }
+
+          const dayAnns = [];
+          this.bookEntries.forEach(be => {
+            const bst = this.bookState(be.vaultPath);
+            (bst.annotations || []).forEach(a => {
+              const aDate = a.ts ? fmtDate(a.ts) : '';
+              const mDates = (a.messages || []).map(m => (m.ts ? fmtDate(m.ts) : ''));
+              if (aDate === selDay || mDates.includes(selDay)) {
+                const msgs = (a.messages || []).map(m => (m.author && m.author !== 'me' ? `↳ ${m.text}` : m.text)).filter(Boolean);
+                dayAnns.push({ entry: be, ann: a, msgs, ts: a.ts || 0 });
+              }
+            });
+          });
+          dayAnns.sort((a, b) => b.ts - a.ts);
+
+          if (!dayAnns.length && !(selRec && selRec.bookPath)) {
+            daySlice.createDiv({ cls: 'mr-dim', text: '这一天暂无阅读与批注记录。' });
+          } else {
+            if (selRec && selRec.bookPath && !dayAnns.length) {
+              const be = this.bookEntries.find(e => e.vaultPath === selRec.bookPath);
+              if (be) daySlice.createDiv({ cls: 'mr-dim', text: `读过《${be.title}》，暂无划线批注。` });
+            }
+            dayAnns.forEach(item => {
+              const card = daySlice.createDiv('mr-recent-ann');
+              const cleanB = (item.entry.title || '').replace(/\s*[（(][^）)]*[）)]/g, '').trim() || item.entry.title;
+              const metaRow = card.createDiv();
+              metaRow.style.cssText = 'display:flex;align-items:center;gap:6px;';
+              const dot = metaRow.createSpan();
+              dot.style.cssText = `width:8px;height:8px;border-radius:999px;background:${annCommentColor(item.ann)};display:inline-block;`;
+              metaRow.createSpan({ cls: 'mr-dim', text: `《${cleanB}》 · 第 ${(item.ann.chapterIdx || 0) + 1} 章` });
+              if (item.ann.quote) card.createDiv({ cls: 'mr-ra-q', text: `“${item.ann.quote}”` });
+              item.msgs.forEach(mt => card.createDiv({ cls: 'mr-ra-n', text: mt }));
+              card.onclick = () => {
+                const st = this.bookState(item.entry.vaultPath);
+                st.chapterIdx = item.ann.chapterIdx || 0;
+                this.storyMode = item.ann.mode === 'story';
+                this.openBook(item.entry);
+              };
+            });
+          }
         }
       } else {
         // 'shelf' tab
