@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v94';
+  const APP_VERSION = 'v95';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1937,16 +1937,33 @@
           if (incSticky.checked) {
             const slots = Array.from(body.querySelectorAll('.mr-para-slot'));
             (st.stickers || []).filter(s => s.chapterIdx === ci && (this.storyMode ? s.mode === 'story' : (!s.mode || s.mode === 'orig'))).forEach(s => {
-              const def = NOTE_STICKERS.find(x => x.id === s.kind);
-              if (!def) return;
+              const isNote = s.kind === 'note';
+              const def = isNote ? null : NOTE_STICKERS.find(x => x.id === s.kind);
+              if (!isNote && !def) return;
               const host = (typeof s.paraIdx === 'number' && slots[s.paraIdx]) ? slots[s.paraIdx] : body;
-              const el = host.createDiv('mr-page-sticker');
-              el.style.color = s.color || '#B03A2E';
+              const el = host.createDiv('mr-page-sticker' + (isNote ? ' is-note' : ''));
+              if (isNote) {
+                el.style.background = s.bg || '#FFF6C7';
+                el.style.color = '#2B241D';
+                el.style.width = `${s.width || 190}px`;
+                el.style.maxWidth = 'none';
+              } else {
+                el.style.color = s.color || '#B03A2E';
+              }
               el.style.left = `calc(50% + ${s.x || 0}px)`;
               el.style.top = `${s.y ?? 16}px`;
-              el.style.transform = `translate(-50%, -50%) rotate(${s.rot || 0}deg) scale(${s.scale || 1})`;
+              el.style.transform = isNote
+                ? `translate(-50%, -50%) rotate(${s.rot || 0}deg)`
+                : `translate(-50%, -50%) rotate(${s.rot || 0}deg) scale(${s.scale || 1})`;
               const inner = el.createDiv('mr-stk-body');
-              if (def.svg) inner.innerHTML = def.svg; else inner.textContent = def.text;
+              if (isNote) {
+                inner.style.fontSize = `${(16 * (s.scale || 1)).toFixed(1)}px`;
+                inner.innerHTML = formatCommentHtml(s.text || '');
+              } else if (def.svg) {
+                inner.innerHTML = def.svg;
+              } else {
+                inner.textContent = def.text;
+              }
             });
             const rawNote = String((st.chapterNotes || {})[ci] || '');
             const splitM = rawNote.match(/^(.*?)(?:\n+|^)\s*(?:奶蛋回|🤖|↳)[:：]?\s*([\s\S]*)$/);
