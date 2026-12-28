@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v93';
+  const APP_VERSION = 'v94';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -980,7 +980,9 @@
       document.body.className = cfg.bgDark ? 'theme-dark' : 'theme-light';
       this.rootEl.empty();
       const root = this.rootEl.createDiv('mr-root');
-      root.createDiv({ cls: 'mr-ver-tag', text: APP_VERSION });
+      if (!this.activeBook && !this.activeArchive) {
+        root.createDiv({ cls: 'mr-ver-tag', text: APP_VERSION });
+      }
       root.classList.toggle('mr-is-dark', !!cfg.bgDark);
       root.classList.toggle('mr-is-light', !cfg.bgDark);
       root.classList.toggle('mr-font-jinghua', cfg.fontFamily === 'jinghua');
