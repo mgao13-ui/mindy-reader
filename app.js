@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v107';
+  const APP_VERSION = 'v108';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -3322,7 +3322,6 @@
             const row = shelfBox.createDiv('mr-spine-row mr-spines-mode');
             list.slice(r, r + perRow).forEach((entry, idx) => {
               const cleanTitle = (entry.title || '').replace(/\s*[（(][^）)]*[）)]/g, '').trim() || entry.title;
-              const isSel = this.selectedSpinePath === entry.vaultPath;
               const isSel = this.selectedSpinePath === entry.vaultPath;
               const sp = row.createDiv('mr-real-spine' + (isSel ? ' is-pulled' : ''));
               sp.title = entry.title;
