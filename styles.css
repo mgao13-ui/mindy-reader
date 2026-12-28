@@ -1464,12 +1464,12 @@ html, body, #app {
   body.mr-printing #mr-print-stage .mr-root {
     display: block !important;
     position: static !important;
-    width: 100% !important;
+    width: 960px !important;
+    margin: 0 auto !important;
     height: auto !important;
     min-height: 0 !important;
     overflow: visible !important;
   }
-  body.mr-printing #mr-print-stage .mr-root { zoom: 0.68; }
   #mr-print-stage .mr-body::before, #mr-print-stage .mr-vern-bar { display: none !important; }
   #mr-print-stage .mr-ann-resize, .mr-ver-tag { display: none !important; }
   #mr-print-stage .mr-para-slot { display: block !important; }
