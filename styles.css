@@ -1306,6 +1306,38 @@ html, body, #app {
   position: absolute; z-index: 15; cursor: grab; user-select: none; touch-action: none;
   padding: 4px; border-radius: 8px;
 }
+.mr-page-sticker.is-note {
+  z-index: 18;
+  min-width: 130px;
+  max-width: 240px;
+  padding: 12px 14px 10px;
+  border-radius: 4px 10px 10px 6px;
+  border: 1px solid rgba(110, 90, 60, 0.16);
+  box-shadow:
+    0 6px 14px rgba(0, 0, 0, 0.14),
+    0 2px 4px rgba(0, 0, 0, 0.08),
+    inset 0 -10px 18px rgba(0, 0, 0, 0.03);
+}
+.mr-page-sticker.is-note::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  width: 38px;
+  height: 11px;
+  transform: translateX(-50%) rotate(-2deg);
+  background: rgba(242, 224, 175, 0.65);
+  border-left: 1px dashed rgba(150, 120, 70, 0.3);
+  border-right: 1px dashed rgba(150, 120, 70, 0.3);
+  pointer-events: none;
+}
+.mr-page-sticker.is-note .mr-stk-body {
+  font-family: var(--mr-hand-me, 'MRHandMy', 'MindyReaderHand', serif);
+  font-size: 16px;
+  line-height: 1.38;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
 .mr-page-sticker .mr-stk-body { font-size: 20px; line-height: 1; }
 .mr-page-sticker .mr-stk-body svg { width: 58px; height: 34px; display: block; }
 .mr-stk-tools {

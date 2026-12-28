@@ -1104,6 +1104,8 @@
           };
         });
         const sRow = dr.createDiv('mr-stk-items');
+        const noteStickBtn = sRow.createEl('button', { cls: 'mr-btn', text: '📝 贴便利贴' });
+        noteStickBtn.onclick = () => this.openFloatingNoteModal(root, null);
         NOTE_STICKERS.forEach(sk => {
           const b = sRow.createEl('button', { cls: 'mr-stk-pick' });
           if (sk.svg) b.innerHTML = sk.svg; else b.textContent = sk.text;
@@ -1274,17 +1276,32 @@
       body.style.position = 'relative';
       const paraSlots = Array.from(body.querySelectorAll('.mr-para-slot'));
       (st.stickers || []).filter(s => s.chapterIdx === this.idx && (this.storyMode ? s.mode === 'story' : (!s.mode || s.mode === 'orig'))).forEach(s => {
-        const def = NOTE_STICKERS.find(x => x.id === s.kind);
-        if (!def) return;
+        const isNote = s.kind === 'note';
+        const def = isNote ? null : NOTE_STICKERS.find(x => x.id === s.kind);
+        if (!isNote && !def) return;
         const host = (typeof s.paraIdx === 'number' && paraSlots[s.paraIdx]) ? paraSlots[s.paraIdx] : body;
-        const el = host.createDiv('mr-page-sticker');
-        el.style.color = s.color || '#B03A2E';
+        const el = host.createDiv('mr-page-sticker' + (isNote ? ' is-note' : ''));
+        if (isNote) {
+          el.style.background = s.bg || '#FFF6C7';
+          el.style.color = '#2B241D';
+        } else {
+          el.style.color = s.color || '#B03A2E';
+        }
         el.style.left = `calc(50% + ${s.x || 0}px)`;
         el.style.top = `${s.y ?? 16}px`;
         el.style.transform = `translate(-50%, -50%) rotate(${s.rot || 0}deg) scale(${s.scale || 1})`;
         const inner = el.createDiv('mr-stk-body');
-        if (def.svg) inner.innerHTML = def.svg; else inner.textContent = def.text;
+        if (isNote) {
+          inner.innerHTML = formatCommentHtml(s.text || '');
+        } else if (def.svg) {
+          inner.innerHTML = def.svg;
+        } else {
+          inner.textContent = def.text;
+        }
         const tools = el.createDiv('mr-stk-tools');
+        if (isNote) {
+          tools.createEl('button', { cls: 'mr-stk-act', text: '✎' }).onclick = ev => { ev.stopPropagation(); this.openFloatingNoteModal(root, s); };
+        }
         tools.createEl('button', { cls: 'mr-stk-act', text: '↻' }).onclick = async ev => { ev.stopPropagation(); s.rot = ((s.rot || 0) + 15) % 360; await this.saveAll(); this.render(); };
         tools.createEl('button', { cls: 'mr-stk-act', text: '＋' }).onclick = async ev => { ev.stopPropagation(); s.scale = Math.min(2.6, Math.round(((s.scale || 1) + 0.18) * 100) / 100); await this.saveAll(); this.render(); };
         tools.createEl('button', { cls: 'mr-stk-act', text: '－' }).onclick = async ev => { ev.stopPropagation(); s.scale = Math.max(0.5, Math.round(((s.scale || 1) - 0.18) * 100) / 100); await this.saveAll(); this.render(); };
@@ -2017,6 +2034,82 @@
       holder.innerHTML = arc.html;
     }
 
+    openFloatingNoteModal(root, existing) {
+      const st = this.bookState(this.activeBook.vaultPath);
+      const ov = (root || document.body).createDiv('mr-ov');
+      const modal = ov.createDiv('mr-modal');
+      const head = modal.createDiv('mr-modal-head');
+      head.createDiv({ cls: 'mr-modal-quote', text: '📝 立体便签贴纸（可拖到字上或原文下）' });
+      let chosenBg = (existing && existing.bg) || '#FFF6C7';
+      const cRow = head.createDiv('mr-color-row');
+      cRow.style.cssText = 'display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap;';
+      cRow.createSpan({ cls: 'mr-dim', text: '底色' });
+      STICKY_COLORS.filter(c => c.value).forEach(c => {
+        const dot = cRow.createEl('button', { cls: 'mr-color-dot' + (chosenBg === c.value ? ' on' : '') });
+        dot.title = c.label;
+        dot.style.background = c.value;
+        dot.onclick = () => {
+          chosenBg = c.value;
+          cRow.querySelectorAll('.mr-color-dot').forEach(x => x.classList.remove('on'));
+          dot.classList.add('on');
+        };
+      });
+      const bodyWrap = modal.createDiv('mr-modal-foot');
+      const ta = bodyWrap.createEl('textarea', { cls: 'mr-ta', attr: { rows: '3', placeholder: '写一句便签，贴到页上可自由拖动盖在字上…' } });
+      ta.value = (existing && existing.text) || '';
+      autoGrowTa(ta, 72, 220);
+      createFmtBar(bodyWrap, ta);
+      const acts = bodyWrap.createDiv('mr-foot-acts');
+      const saveBtn = acts.createEl('button', { cls: 'mr-btn on', text: existing ? '保存修改' : '📌 贴到页上' });
+      saveBtn.onclick = async () => {
+        const txt = ta.value.trim();
+        if (!txt) { Notice('请先写点内容'); return; }
+        st.stickers = st.stickers || [];
+        if (existing) {
+          existing.text = txt;
+          existing.bg = chosenBg;
+        } else {
+          const wrapEl = document.querySelector('.mr-body-wrap');
+          const targetY = wrapEl ? (wrapEl.getBoundingClientRect().top + 180) : 220;
+          const slots = Array.from(document.querySelectorAll('.mr-body .mr-para-slot'));
+          let bestIdx = 0, bestDist = Infinity, relY = 16;
+          slots.forEach((sl, idx) => {
+            const r = sl.getBoundingClientRect();
+            const d = targetY < r.top ? r.top - targetY : (targetY > r.bottom ? targetY - r.bottom : 0);
+            if (d < bestDist) { bestDist = d; bestIdx = idx; relY = Math.round(Math.max(4, Math.min(r.height || 40, targetY - r.top))); }
+          });
+          st.stickers.push({
+            id: 's' + Date.now().toString(36),
+            chapterIdx: this.idx,
+            paraIdx: slots.length ? bestIdx : undefined,
+            mode: this.storyMode ? 'story' : 'orig',
+            kind: 'note',
+            text: txt,
+            bg: chosenBg,
+            x: 0,
+            y: slots.length ? relY : Math.round((wrapEl ? wrapEl.scrollTop : 0) + 180),
+            rot: -1.5,
+            scale: 1
+          });
+        }
+        ov.remove();
+        await this.saveAll();
+        this.render();
+      };
+      if (existing) {
+        const delBtn = acts.createEl('button', { cls: 'mr-btn', text: '🗑 删除' });
+        delBtn.onclick = async () => {
+          st.stickers = (st.stickers || []).filter(k => k.id !== existing.id);
+          ov.remove();
+          await this.saveAll();
+          this.render();
+        };
+      }
+      acts.createEl('button', { cls: 'mr-btn', text: '关闭' }).onclick = () => ov.remove();
+      ov.onclick = e => { if (e.target === ov) ov.remove(); };
+      setTimeout(() => ta.focus(), 40);
+    }
+
     openChapterNoteModal(root) {
       const st = this.bookState(this.activeBook.vaultPath);
       st.chapterNotes = st.chapterNotes || {};
@@ -2560,7 +2653,7 @@
       pTa.value = gh.aiPersona();
       [
         { label: '默认搭子', val: '' },
-        { label: '红学家说书', val: '请用红学家的语气和眼光来回复：点明人物关系、前呼后应的伏笔与典故，但语言要通俗生动不掉书袋。' },
+        { label: '红学家说书', val: '请站在“给零基础读者做读书批注”的角度来回复：1）用干净的现代书面大白话，不要堆四字成语、文言词或红学术语（不要出现“草灰蛇线”“判词”“勘破红尘”这类词）；2）如果原文有典故、佛道话、谐音或伏笔，直接帮我拆成“这句话其实是在说谁/铺垫后面的什么事”；3）顺手点出涉及的人物关系，让完全没背景知识的人一眼就能看懂。' },
         { label: '林黛玉视角', val: '请用《红楼梦》里林黛玉第一人称的口吻来回复，细腻敏感、略带诗意与孤傲，讲讲你自己对这件事和身边人的心境。' },
         { label: '王熙凤视角', val: '请用《红楼梦》里王熙凤第一人称的口吻来回复，爽利泼辣、精明通透，一眼看穿人情世故。' },
         { label: '主角自述生平', val: '请直接化身当前段落提到的核心角色，用第一人称跟我讲你自己的身世、苦衷和这一刻的真实想法。' },
