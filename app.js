@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v97';
+  const APP_VERSION = 'v98';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1913,9 +1913,12 @@
                 box.style.setProperty('--mr-ann', annCommentColor(a));
                 if (!isFirst && !isLast) box.dataset.annId = a.id;
                 const rot = ((annHash(a) + mi * 5) % 13 - 6) / 10;
-                const off = (tgt.offset && typeof tgt.offset.x === 'number') ? tgt.offset : (tgt.offsetCompact && typeof tgt.offsetCompact.x === 'number' ? tgt.offsetCompact : { x: 0, y: (mi > 0 && !isAi) ? mi * 46 : 0 });
-                box.style.transform = `translate(0px, ${off.y || 0}px) rotate(${rot}deg)`;
+                const isWide = window.innerWidth >= 1100;
+                const offObj = isWide ? (tgt.offset || tgt.offsetCompact) : (tgt.offsetCompact || tgt.offset);
+                const off = (offObj && typeof offObj.x === 'number') ? offObj : { x: 0, y: (mi > 0 && !isAi) ? mi * 46 : 0 };
+                box.style.transform = `translate(${off.x || 0}px, ${off.y || 0}px) rotate(${rot}deg)`;
                 if (tgt.scale) box.style.fontSize = `${(1.08 * tgt.scale).toFixed(2)}em`;
+                if (tgt.width) { box.style.width = `${tgt.width}px`; box.style.maxWidth = `${tgt.width}px`; }
                 const w = box.createDiv('mr-msg-wrap ' + (isAi ? 'ai' : 'me'));
                 if (isAi) w.createDiv({ cls: 'mr-msg-sender', text: '↳' });
                 w.createDiv('mr-msg-bubble').innerHTML = formatCommentHtml(m.text);

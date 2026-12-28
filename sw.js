@@ -1,5 +1,5 @@
-const CACHE_NAME = 'mindy-reader-shell-v97';
-const ASSETS = ['./', './index.html', './styles.css?v=97', './app.js?v=97', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const CACHE_NAME = 'mindy-reader-shell-v98';
+const ASSETS = ['./', './index.html', './styles.css?v=98', './app.js?v=98', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', ev => {
   ev.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
