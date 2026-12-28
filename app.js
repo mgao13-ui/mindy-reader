@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v99';
+  const APP_VERSION = 'v100';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -711,6 +711,18 @@
           const ff = new FontFace(fam, buf, { style: 'normal', weight: '400' });
           await ff.load();
           document.fonts.add(ff);
+          // Also register @font-face data URL so iOS Safari Print/PDF embeds the exact same font
+          const dataUrl = await new Promise((res) => {
+            const fr = new FileReader();
+            fr.onload = () => res(fr.result || '');
+            fr.onerror = () => res('');
+            fr.readAsDataURL(new Blob([buf], { type: 'font/ttf' }));
+          });
+          if (dataUrl) {
+            const stEl = document.createElement('style');
+            stEl.textContent = `@font-face { font-family: '${fam}'; src: url('${dataUrl}') format('truetype'); font-weight: 400; font-style: normal; }`;
+            document.head.appendChild(stEl);
+          }
         } catch (e) { this._loadedFonts.delete(fam); }
       };
       this._loadFF = loadFF;
@@ -1879,6 +1891,10 @@
         const rootCls = Array.from(root.classList).filter(c => c !== 'mr-page-mode').join(' ');
         const shell = document.createElement('div');
         shell.className = rootCls;
+        const hm = root.style.getPropertyValue('--mr-hand-me') || document.documentElement.style.getPropertyValue('--mr-hand-me');
+        const ha = root.style.getPropertyValue('--mr-hand-ai') || document.documentElement.style.getPropertyValue('--mr-hand-ai');
+        if (hm) shell.style.setProperty('--mr-hand-me', hm);
+        if (ha) shell.style.setProperty('--mr-hand-ai', ha);
         const origIdx = this.idx;
         idxs.forEach((ci, pos) => {
           this.idx = ci;
