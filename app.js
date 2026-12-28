@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v96';
+  const APP_VERSION = 'v97';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -2021,13 +2021,21 @@
         if (old) old.remove();
         const stage = document.createElement('div');
         stage.id = 'mr-print-stage';
-        stage.appendChild(buildShell(idxs));
+        const shell = buildShell(idxs);
+        const screenBodyW = Math.round(document.querySelector('.mr-body')?.getBoundingClientRect().width || 564);
+        shell.querySelectorAll('.mr-body').forEach(bEl => {
+          bEl.style.width = `${screenBodyW}px`;
+          bEl.style.maxWidth = `${screenBodyW}px`;
+        });
+        stage.appendChild(shell);
+        stage.style.cssText = 'display:block;position:fixed;left:-99999px;top:0;width:1100px;';
         document.body.appendChild(stage);
-        document.body.classList.add('mr-printing');
         stage.querySelectorAll('.mr-inline-thread[data-ann-id]').forEach(box => {
           const mk = box.parentElement && box.parentElement.querySelector(`mark[data-ann="${box.dataset.annId}"]`);
           if (mk) box.style.top = `${mk.offsetTop}px`;
         });
+        stage.style.cssText = '';
+        document.body.classList.add('mr-printing');
         ov.remove();
         const cleanup = () => {
           document.body.classList.remove('mr-printing');
