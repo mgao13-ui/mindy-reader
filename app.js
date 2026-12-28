@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v101';
+  const APP_VERSION = 'v102';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1009,7 +1009,7 @@
       if (cfg.accentColor) {
         document.documentElement.style.setProperty('--interactive-accent', cfg.accentColor);
       } else {
-        document.documentElement.style.removeProperty('--interactive-accent');
+        document.documentElement.style.setProperty('--interactive-accent', '#3E7BFA');
       }
       this.rootEl.empty();
       const root = this.rootEl.createDiv('mr-root');
@@ -2484,7 +2484,7 @@
       if (cfg.accentColor) {
         document.documentElement.style.setProperty('--interactive-accent', cfg.accentColor);
       } else {
-        document.documentElement.style.removeProperty('--interactive-accent');
+        document.documentElement.style.setProperty('--interactive-accent', '#3E7BFA');
       }
       const root = document.querySelector('.mr-root');
       if (root) {
@@ -2986,6 +2986,32 @@
         if (!this.statsMonth) this.statsMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
         const [yr, mo] = this.statsMonth.split('-').map(Number);
         const daily = Object.assign({}, this.data.dailyLog || {});
+        // Backfill from each book's readTodayDate and annotation timestamps
+        const fmtDate = (ts) => {
+          const d = new Date(ts);
+          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        };
+        Object.entries(this.data.books || {}).forEach(([bp, st]) => {
+          if (st.readTodayDate && (st.readTodaySec || 0) > 0 && !daily[st.readTodayDate]) {
+            daily[st.readTodayDate] = { sec: st.readTodaySec, bookPath: bp };
+          }
+          const annDays = {};
+          (st.annotations || []).forEach(a => {
+            if (a.ts) { const dk = fmtDate(a.ts); annDays[dk] = (annDays[dk] || 0) + 1; }
+            (a.messages || []).forEach(m => { if (m.ts) { const dk = fmtDate(m.ts); annDays[dk] = (annDays[dk] || 0) + 1; } });
+          });
+          const dayKeys = Object.keys(annDays);
+          if (dayKeys.length && (st.readTotalSec || 0) > 0) {
+            const perDay = Math.max(300, Math.round((st.readTotalSec || 0) / dayKeys.length));
+            dayKeys.forEach(dk => {
+              if (!daily[dk]) daily[dk] = { sec: perDay, bookPath: bp };
+            });
+          } else {
+            dayKeys.forEach(dk => {
+              if (!daily[dk]) daily[dk] = { sec: annDays[dk] * 180, bookPath: bp };
+            });
+          }
+        });
         if (todaySec > 0 && heroEntry) {
           daily[todayKey()] = { sec: Math.max(todaySec, daily[todayKey()]?.sec || 0), bookPath: daily[todayKey()]?.bookPath || heroEntry.vaultPath };
         }
@@ -3054,6 +3080,19 @@
           }
         });
       } else if (this.homeTab === 'theme') {
+        const curAcc = this.data.settings.accentColor || '#3E7BFA';
+        const previewCard = wrap.createDiv('mr-stat-card');
+        previewCard.createDiv({ cls: 'mr-pref-lbl', text: '实时效果预览' });
+        const mockBox = previewCard.createDiv('mr-theme-prev');
+        const mTop = mockBox.createDiv();
+        mTop.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;';
+        mTop.createDiv({ cls: 'mr-hero-title', text: heroEntry ? heroEntry.title.slice(0, 12) : '阅读示例' });
+        const mBtn = mTop.createEl('button', { cls: 'mr-btn on', text: '继续阅读' });
+        mBtn.style.background = curAcc; mBtn.style.borderColor = curAcc;
+        const mBar = mockBox.createDiv('mr-prog-bar');
+        const mFill = mBar.createDiv('mr-prog-fill');
+        mFill.style.width = '58%'; mFill.style.background = curAcc;
+
         const prevCard = wrap.createDiv('mr-stat-card');
         prevCard.createDiv({ cls: 'mr-pref-lbl', text: '深浅模式' });
         const modeRow = prevCard.createDiv('mr-chip-row');
@@ -3074,7 +3113,6 @@
           { name: '深松绿', val: '#166534' },
           { name: '玫瑰粉', val: '#DB2777' },
         ];
-        const curAcc = this.data.settings.accentColor || '#3E7BFA';
         const accGrid = colCard.createDiv('mr-acc-grid');
         accents.forEach(a => {
           const item = accGrid.createDiv('mr-acc-item');
@@ -3168,9 +3206,14 @@
               const isSel = this.selectedSpinePath === entry.vaultPath;
               const sp = row.createDiv('mr-real-spine' + (isSel ? ' is-pulled' : ''));
               sp.title = entry.title;
-              sp.style.background = this.spineColor(entry.title);
-              sp.style.height = `${152 + ((idx * 7) % 18)}px`;
+              sp.style.backgroundColor = this.spineColor(entry.title);
+              sp.style.height = `${156 + ((idx * 7) % 18)}px`;
               sp.createDiv({ cls: 'mr-real-spine-t', text: cleanTitle });
+              this.extractCover(entry).then(url => {
+                if (!url || !sp.isConnected) return;
+                sp.classList.add('has-art');
+                sp.style.backgroundImage = `linear-gradient(90deg, rgba(255,255,255,0.22) 0%, rgba(0,0,0,0.08) 30%, rgba(0,0,0,0.34) 100%), url("${url}")`;
+              });
               sp.onclick = () => {
                 if (isSel) this.openBookSheet(root, entry);
                 else { this.selectedSpinePath = entry.vaultPath; this.render(); }
