@@ -1526,3 +1526,22 @@ html, body, #app {
   opacity: 0.42; pointer-events: none; user-select: none;
   font-family: -apple-system, BlinkMacSystemFont, sans-serif;
 }
+.mr-fn-ref {
+  font-size: 0.74em;
+  line-height: 1;
+  color: var(--interactive-accent);
+  background: color-mix(in srgb, var(--interactive-accent) 12%, transparent);
+  padding: 1px 4px;
+  border-radius: 4px;
+  cursor: pointer;
+  margin: 0 2px;
+  vertical-align: super;
+  user-select: none;
+}
+.mr-fn-body {
+  font-size: 15.5px;
+  line-height: 1.75;
+  color: var(--text-normal);
+  white-space: pre-wrap;
+  padding: 4px 2px 8px;
+}

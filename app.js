@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v95';
+  const APP_VERSION = 'v96';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -946,7 +946,16 @@
         const rg = findRange(t, a.quote);
         if (rg) spans.push({ start: rg.start, end: rg.end, ann: a });
       }
-      if (!spans.length) return this.data.settings.bionic ? bionicHtml(t) : escHtml(t);
+      const linkifyFootnotes = (htmlStr) => {
+        const fnMap = this._curFootnotes;
+        if (!fnMap || !Object.keys(fnMap).length) return htmlStr;
+        if (/^\s*(?:\[\d+\]|〔[一二三四五六七八九十百千\d]+〕)/.test(t)) return htmlStr;
+        return htmlStr.replace(/(<[^>]+>)|(\[\d+\]|〔[一二三四五六七八九十百千\d]+〕)/g, (m, tag, ref) => {
+          if (tag) return tag;
+          return fnMap[ref] ? `<sup class="mr-fn-ref" data-fn="${escHtml(ref)}">${escHtml(ref)}</sup>` : m;
+        });
+      };
+      if (!spans.length) return linkifyFootnotes(this.data.settings.bionic ? bionicHtml(t) : escHtml(t));
       const pts = new Set([0, t.length]);
       spans.forEach(sp => { pts.add(sp.start); pts.add(sp.end); });
       const bounds = Array.from(pts).sort((a, b) => a - b);
@@ -965,7 +974,7 @@
         }
         out += chunk;
       }
-      return out;
+      return linkifyFootnotes(out);
     }
 
     render() {
@@ -1148,6 +1157,20 @@
       const vParas = (this.activeBook.isVernacular && this.storyMode)
         ? ((storyChap && Array.isArray(storyChap.paras) && storyChap.paras.length ? storyChap.paras : null) || (st.vernacularCache && st.vernacularCache[chapKey]) || null)
         : null;
+      this._curFootnotes = {};
+      [...(curChap.paras || []), ...(vParas || [])].forEach(p => {
+        const m = String(p || '').match(/^\s*(\[\d+\]|〔[一二三四五六七八九十百千\d]+〕)\s*([\s\S]+)$/);
+        if (m) this._curFootnotes[m[1]] = m[0].trim();
+      });
+      body.addEventListener('click', ev => {
+        const fnEl = ev.target && ev.target.closest('.mr-fn-ref');
+        if (!fnEl) return;
+        ev.stopPropagation();
+        const fk = fnEl.dataset.fn;
+        if (fk && this._curFootnotes && this._curFootnotes[fk]) {
+          this.openFootnoteModal(root, fk, this._curFootnotes[fk]);
+        }
+      });
 
       const renderParaAnns = (slot, text, pi, totP) => {
         const pAnns = (st.annotations || []).filter(a => a.chapterIdx === this.idx && a.paraIdx === pi && (this.storyMode ? a.mode === 'story' : (!a.mode || a.mode === 'orig')) && ((a.messages && a.messages.length) || a.note));
@@ -2511,6 +2534,19 @@
       } finally {
         this._translatingKey = '';
       }
+    }
+
+    openFootnoteModal(root, fnKey, text) {
+      const ov = (root || document.body).createDiv('mr-sheet-ov');
+      const sheet = ov.createDiv('mr-sheet');
+      const hd = sheet.createDiv('mr-sheet-hd');
+      hd.createDiv({ cls: 'mr-sheet-title', text: `📖 注释 ${fnKey}` });
+      hd.createEl('button', { cls: 'mr-sheet-x', text: '✕' }).onclick = () => ov.remove();
+      const body = sheet.createDiv('mr-fn-body');
+      body.textContent = text;
+      const done = sheet.createEl('button', { cls: 'mr-sheet-done', text: '知道了' });
+      done.onclick = () => ov.remove();
+      ov.onclick = e => { if (e.target === ov) ov.remove(); };
     }
 
     openRelationsModal(root) {
