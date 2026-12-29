@@ -1616,17 +1616,59 @@ html, body, #app {
   background: transparent !important;
   box-shadow: none !important;
   border: none !important;
+  max-width: min(100%, 960px) !important;
+  width: min(100%, 960px) !important;
   padding: 12px 0 40px !important;
+}
+.mr-root:not(.mr-page-mode) .mr-body.is-a4-paged::before {
+  display: none !important;
 }
 .mr-a4-sheet {
   position: relative;
+  width: 100%;
   background: var(--background-primary, #FAF8F4);
-  border: 1px solid rgba(140, 120, 95, 0.18);
+  border: 1px solid rgba(140, 120, 95, 0.22);
   border-radius: 4px;
   box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
-  padding: 44px clamp(20px, 7vw, 96px) 52px;
+  padding: 44px clamp(16px, 20.8%, 200px) 52px;
   margin: 0 auto 22px;
   box-sizing: border-box;
+}
+.mr-root.mr-bg-paper .mr-a4-sheet,
+.mr-root.mr-bg-image .mr-a4-sheet {
+  background: color-mix(in srgb, var(--background-primary, #FAF8F4) 22%, transparent);
+}
+.mr-root.mr-bg-paper.mr-is-dark .mr-a4-sheet,
+.mr-root.mr-bg-image.mr-is-dark .mr-a4-sheet {
+  background: rgba(18, 18, 22, 0.72);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+.mr-root.mr-bg-paper .mr-body-wrap:has(.mr-body.is-a4-paged),
+.mr-root.mr-bg-image .mr-body-wrap:has(.mr-body.is-a4-paged) {
+  background: rgba(0, 0, 0, 0.12);
+}
+.mr-root.mr-bg-paper.mr-is-dark .mr-body-wrap:has(.mr-body.is-a4-paged),
+.mr-root.mr-bg-image.mr-is-dark .mr-body-wrap:has(.mr-body.is-a4-paged) {
+  background: rgba(0, 0, 0, 0.42);
+}
+@media (max-width: 720px) {
+  .mr-a4-sheet {
+    padding: 28px 18px 42px;
+  }
+}
+@media (min-width: 721px) {
+  .mr-body.is-a4-paged .mr-inline-thread:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) {
+    width: min(185px, 33%) !important;
+    max-width: min(185px, 33%) !important;
+  }
+  .mr-body.is-a4-paged .mr-inline-thread.mr-ann-near-left:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) {
+    left: calc(-1 * min(196px, 35%)) !important;
+    right: auto !important;
+  }
+  .mr-body.is-a4-paged .mr-inline-thread.mr-ann-near-right:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) {
+    right: calc(-1 * min(196px, 35%)) !important;
+    left: auto !important;
+  }
 }
 .mr-sheet-num {
   position: absolute;
