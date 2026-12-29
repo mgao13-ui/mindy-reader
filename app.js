@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v209';
+  const APP_VERSION = 'v210';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -691,6 +691,13 @@
       this.loadFonts();
       this.loadPapers();
 
+      const cleanBookTitle = (raw) => {
+        let s = String(raw || '').replace(/^\s*\(NEW\)\s*/i, '').trim();
+        s = s.split(/\s*[+＋]?\s*[（(]/)[0];
+        s = s.split(/\s*=\s*/)[0];
+        return s.trim() || String(raw || '');
+      };
+      this._cleanBookTitle = cleanBookTitle;
       // List books in private repo
       try {
         const list = await gh.listDir('books');
@@ -701,7 +708,7 @@
             const base = x.name.replace(/\.(epub|txt)$/i, '');
             return {
               name: x.name,
-              title: base,
+              title: cleanBookTitle(base),
               repoPath: `books/${x.name}`,
               vaultPath: `04-兴趣/图书/${x.name}`,
               storyPath: storySet.has(`${base}.story.json`) ? `books/${base}.story.json` : null
@@ -710,7 +717,10 @@
         localStorage.setItem('mr_book_entries', JSON.stringify(this.bookEntries));
       } catch (e) {
         const c = localStorage.getItem('mr_book_entries');
-        if (c) try { this.bookEntries = JSON.parse(c); } catch (e2) {}
+        if (c) try {
+          this.bookEntries = JSON.parse(c);
+          this.bookEntries.forEach(be => { be.title = cleanBookTitle(be.title || (be.name || '').replace(/\.(epub|txt)$/i, '')); });
+        } catch (e2) {}
       }
 
       setInterval(() => this.persistTime(false), 30000);
@@ -3908,7 +3918,7 @@ ${hist}
             const title = f.name.replace(/\.(epub|txt)$/i, '');
             const vaultPath = `04-兴趣/图书/${f.name}`;
             if (!this.bookEntries.some(e => e.repoPath === repoPath)) {
-              this.bookEntries.push({ name: f.name, title, repoPath, vaultPath, storyPath: null });
+              this.bookEntries.push({ name: f.name, title: this._cleanBookTitle ? this._cleanBookTitle(title) : title, repoPath, vaultPath, storyPath: null });
             }
             ok++;
           } catch (e) {
