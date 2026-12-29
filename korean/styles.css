@@ -1438,21 +1438,30 @@
   background: linear-gradient(90deg, #EFE5D0, #F7EFE0); color: #7C654C; font-size: 12.5px;
   box-shadow: 0 2px 6px rgba(90, 65, 35, 0.08);
 }
+.mks-grade-pair {
+  flex: 1 1 100%; width: 100%;
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px;
+}
+.mks-grade-pair > .mks-inline-pen,
+.mks-grade-pair > .mks-rp-inline {
+  flex: 1 1 52%; min-width: 220px; width: auto;
+}
 .mks-red-pen {
-  flex: 1 1 100%; width: 100%; box-sizing: border-box;
-  margin: 4px 0 4px 12px; padding: 3px 10px; border-left: 2px solid rgba(185, 56, 46, 0.45);
+  flex: 1 1 38%; min-width: 180px; box-sizing: border-box;
+  margin: 0; padding: 1px 6px;
+  border-left: 1.5px solid rgba(185, 56, 46, 0.32);
   color: #B9382E;
   font-family: var(--mdl-hand-kr, "MDLHandKR", "MindyKoreanFont"), var(--mdl-hand-cn, "MDLHandCNZiyouBold", sans-serif);
-  font-size: calc(17.5px * var(--kr-scale, 1)); line-height: 1.65;
+  font-size: calc(14px * var(--kr-scale, 1)); line-height: 1.45;
   white-space: normal; word-break: break-word; overflow-wrap: anywhere;
 }
 .mks-red-mark { font-weight: 700; margin-right: 4px; }
 .mks-red-corr { font-weight: 700; text-decoration: underline wavy rgba(185, 56, 46, 0.45); margin-right: 6px; }
 .mks-rp-inline {
-  flex: 1 1 100%; width: 100%; box-sizing: border-box; cursor: pointer;
-  padding: 2px 4px; line-height: 1.75;
+  box-sizing: border-box; cursor: pointer;
+  padding: 2px 4px; line-height: 1.65;
   font-family: var(--mdl-hand-kr, "MDLHandKR", "MindyKoreanFont"), var(--mdl-hand-cn, "MDLHandCNZiyouBold", sans-serif);
-  font-size: calc(16px * var(--kr-scale, 1));
+  font-size: calc(15.5px * var(--kr-scale, 1));
   white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;
 }
 .mks-rp-wrong {

@@ -1132,12 +1132,34 @@ class KoreanCenterView extends ItemView {
     return ta;
   }
 
-  renderRedPenInline(userTxt, corrTxt, penColor, onEdit) {
+  renderRedPenInline(userTxt, corrTxt, penColor, onEdit, edits) {
     const box = $('div', 'mks-rp-inline');
     box.style.color = penColor || '#1D4E89';
     box.title = '点击可继续修改';
     box.onclick = onEdit;
-    const ops = wordDiffHtml(userTxt, corrTxt);
+    const str = String(userTxt || '');
+    if (Array.isArray(edits) && edits.length) {
+      let rest = str;
+      edits.forEach(ed => {
+        const w = String(ed.wrong || '').trim();
+        const r = String(ed.right || '').trim();
+        if (!w) return;
+        const idx = rest.indexOf(w);
+        if (idx >= 0) {
+          if (idx > 0) box.appendChild(document.createTextNode(rest.slice(0, idx)));
+          box.appendChild($('span', 'mks-rp-wrong', w));
+          if (r) box.appendChild($('span', 'mks-rp-fix', r));
+          rest = rest.slice(idx + w.length);
+        }
+      });
+      if (rest) box.appendChild(document.createTextNode(rest));
+      return box;
+    }
+    // Split Korean part vs trailing Chinese/English note so translation isn't marked wrong
+    const m = str.match(/^([\uac00-\ud7af\s,.?!~'"()0-9\-]+)([\s\S]*)$/);
+    const krPart = m ? m[1].trim() : str;
+    const tailPart = m ? m[2] : '';
+    const ops = wordDiffHtml(krPart, corrTxt);
     ops.forEach((op, i) => {
       if (i > 0) box.appendChild(document.createTextNode(' '));
       if (op.kind === 'ok') {
@@ -1151,6 +1173,7 @@ class KoreanCenterView extends ItemView {
         box.appendChild($('span', 'mks-rp-ins', `+${op.right}`));
       }
     });
+    if (tailPart) box.appendChild(document.createTextNode(' ' + tailPart.trim()));
     return box;
   }
 
@@ -1524,9 +1547,9 @@ class KoreanCenterView extends ItemView {
 ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. 词「${x.v.raw}」｜学生写：「${x.v.sentence}」`).join('\n')}\n` : ''}${writtenSents.length ? `【精听听写】\n${writtenSents.map(x => `${x.i}. 原文：「${x.s.kr}」｜学生写：「${x.s.note}」`).join('\n')}\n` : ''}${speakTxt ? `【口头造句】\n学生写：「${speakTxt}」\n` : ''}
 请严格返回 JSON（不要 markdown 代码块），格式如下：
 {
-  "vocab": [${writtenVocab.map(x => `{"idx": ${x.i}, "mark": "✓或△或✗", "correction": "完全正确留空，有误写正确韩语整句", "comment": "1句直接批注，重点用「」括起"}`).join(', ')}],
-  "sentences": [${writtenSents.map(x => `{"idx": ${x.i}, "mark": "✓或△或✗", "correction": "完全正确留空，有误写正确韩语整句", "comment": "1句直接批注，重点用「」括起"}`).join(', ')}],
-  "oral": ${speakTxt ? '{"mark": "✓或△或✗", "correction": "完全正确留空，有误写正确韩语整句", "comment": "1句直接批注，重点用「」括起"}' : 'null'}
+  "vocab": [${writtenVocab.map(x => `{"idx": ${x.i}, "correction": "完全正确留空，有误写正确韩语整句", "edits": [{"wrong": "原句错词", "right": "改后词"}], "comment": "1句简短批注，重点用「」括起"}`).join(', ')}],
+  "sentences": [${writtenSents.map(x => `{"idx": ${x.i}, "correction": "完全正确留空，有误写正确韩语整句", "edits": [{"wrong": "原句错词", "right": "改后词"}], "comment": "1句简短批注，重点用「」括起"}`).join(', ')}],
+  "oral": ${speakTxt ? '{"correction": "完全正确留空，有误写正确韩语整句", "edits": [{"wrong": "原句错词", "right": "改后词"}], "comment": "1句简短批注，重点用「」括起"}' : 'null'}
 }`;
       let raw = '';
       for (const m of ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest']) {
@@ -1545,6 +1568,9 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       const parsed = JSON.parse(cleaned);
       cur.teacherReview = Object.assign({ date: todayIso() }, parsed);
       cur._graded = true;
+      vList.forEach(v => { v._editing = false; });
+      sents.forEach(s => { s._editingNote = false; });
+      cur._editingOral = false;
       await this.plugin.saveData(d);
       new Notice('🧑‍🏫 老师已用红笔批改完这页作业！');
     } catch (e) {
@@ -1784,12 +1810,13 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       main.append(chk, t, writeBtn);
 
       const vg = tRev && Array.isArray(tRev.vocab) ? tRev.vocab.find(x => x.idx === idx) : null;
+      const vPair = $('div', 'mks-grade-pair');
       if ((item.sentence || item._editing)) {
-        if (vg && vg.correction && item.sentence && !item._editing) {
-          main.appendChild(this.renderRedPenInline(item.sentence, vg.correction, item.penColor || curPen, () => {
+        if (vg && (vg.correction || (vg.edits && vg.edits.length)) && item.sentence && !item._editing) {
+          vPair.appendChild(this.renderRedPenInline(item.sentence, vg.correction, item.penColor || curPen, () => {
             item._editing = true;
             this.render();
-          }));
+          }, vg.edits));
         } else {
           const inp = this.makeAutoTextarea('mks-inline-pen', item.sentence || '', item.penColor || curPen, '', (v, el) => {
             item.sentence = v;
@@ -1797,18 +1824,15 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
             el.style.color = item.penColor;
             this.plugin.saveData(d);
           });
-          main.appendChild(inp);
+          vPair.appendChild(inp);
         }
       }
-      if (vg && (item.sentence || '').trim()) {
+      if (vg && (item.sentence || '').trim() && vg.comment) {
         const red = $('div', 'mks-red-pen');
-        red.append($('span', 'mks-red-mark', vg.mark || '✓'));
-        if (vg.comment) {
-          red.appendChild(document.createTextNode(' '));
-          this.appendRedComment(red, vg.comment);
-        }
-        main.appendChild(red);
+        this.appendRedComment(red, vg.comment);
+        vPair.appendChild(red);
       }
+      if (vPair.childNodes.length) main.appendChild(vPair);
       row.appendChild(main);
       pageWrap.appendChild(row);
     });
@@ -2047,12 +2071,13 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       }
 
       const sg = tRev && Array.isArray(tRev.sentences) ? tRev.sentences.find(x => x.idx === idx) : null;
+      const sPair = $('div', 'mks-grade-pair');
       if (s.note || s._showDict) {
-        if (sg && sg.correction && s.note && !s._editingNote) {
-          row.appendChild(this.renderRedPenInline(s.note, sg.correction, s.penColor || curPen, () => {
+        if (sg && (sg.correction || (sg.edits && sg.edits.length)) && s.note && !s._editingNote) {
+          sPair.appendChild(this.renderRedPenInline(s.note, sg.correction, s.penColor || curPen, () => {
             s._editingNote = true;
             this.render();
-          }));
+          }, sg.edits));
         } else {
           const noteInp = this.makeAutoTextarea('mks-inline-pen', s.note || '', s.penColor || curPen, '', (v, el) => {
             s.note = v;
@@ -2060,19 +2085,17 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
             el.style.color = s.penColor;
             this.plugin.saveData(d);
           });
-          row.appendChild(noteInp);
+          sPair.appendChild(noteInp);
         }
       }
 
-      if (sg && (s.note || '').trim()) {
+      if (sg && (s.note || '').trim() && sg.comment) {
         const red = $('div', 'mks-red-pen');
-        red.append($('span', 'mks-red-mark', sg.mark || '✓'));
-        if (sg.comment) {
-          red.appendChild(document.createTextNode(' '));
-          this.appendRedComment(red, sg.comment);
-        }
-        row.appendChild(red);
-      } else if (cur._graded && (String(s.note || '').trim() || !d.blindMode)) {
+        this.appendRedComment(red, sg.comment);
+        sPair.appendChild(red);
+      }
+      if (sPair.childNodes.length) row.appendChild(sPair);
+      if (!sg && cur._graded && (String(s.note || '').trim() || !d.blindMode)) {
         const diffBox = $('div', 'mks-diff');
         const ops = wordDiffHtml(s.note, s.kr);
         if (ops.length === 1 && ops[0].kind === 'empty') diffBox.appendChild($('span', 'mks-hint', `原文：${s.kr}`));
@@ -2095,11 +2118,12 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
     pageWrap.appendChild(sSec);
     if (cur.speakPrompt) pageWrap.appendChild($('div', 'mks-hint', cur.speakPrompt));
     const og = tRev && tRev.oral ? tRev.oral : null;
-    if (og && og.correction && (cur.speakText || '').trim() && !cur._editingOral) {
-      pageWrap.appendChild(this.renderRedPenInline(cur.speakText, og.correction, cur.speakPenColor || curPen, () => {
+    const oPair = $('div', 'mks-grade-pair');
+    if (og && (og.correction || (og.edits && og.edits.length)) && (cur.speakText || '').trim() && !cur._editingOral) {
+      oPair.appendChild(this.renderRedPenInline(cur.speakText, og.correction, cur.speakPenColor || curPen, () => {
         cur._editingOral = true;
         this.render();
-      }));
+      }, og.edits));
     } else {
       const ta = this.makeAutoTextarea('mks-inline-pen mks-inline-ta', cur.speakText || '', cur.speakPenColor || curPen, '', (v, el) => {
         cur.speakText = v;
@@ -2107,17 +2131,14 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
         el.style.color = cur.speakPenColor;
         this.plugin.saveData(d);
       });
-      pageWrap.appendChild(ta);
+      oPair.appendChild(ta);
     }
-    if (og && (cur.speakText || '').trim()) {
+    if (og && (cur.speakText || '').trim() && og.comment) {
       const red = $('div', 'mks-red-pen');
-      red.append($('span', 'mks-red-mark', og.mark || '✓'));
-      if (og.comment) {
-        red.appendChild(document.createTextNode(' '));
-        this.appendRedComment(red, og.comment);
-      }
-      pageWrap.appendChild(red);
+      this.appendRedComment(red, og.comment);
+      oPair.appendChild(red);
     }
+    pageWrap.appendChild(oPair);
     if (cur.speakFeedback) pageWrap.appendChild(renderFeedback($('div', 'mks-zh mks-feedback'), cur.speakFeedback));
 
     const det = $('details', 'mks-details');
