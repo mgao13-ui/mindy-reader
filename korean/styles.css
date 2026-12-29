@@ -1527,32 +1527,25 @@
   padding-top: 22px;
 }
 .mks-stk-binderclip .mks-stk-deco {
-  width: 28px; height: 14px; top: -7px;
-  background: linear-gradient(180deg, #C7A35B, #8E6E32);
-  border-radius: 3px; box-shadow: 0 2px 4px rgba(0,0,0,0.28);
+  width: 32px; height: 24px; top: -15px; background: transparent !important; box-shadow: none !important;
 }
-.mks-stk-binderclip .mks-stk-deco::before {
-  content: ""; position: absolute; left: 7px; top: -9px; width: 12px; height: 10px;
-  border: 2px solid #9E7C3A; border-bottom: none; border-radius: 6px 6px 0 0;
-}
+.mks-stk-binderclip .mks-stk-deco::before { display: none; }
 .mks-stk-tag {
-  background: #F4ECE0; border-radius: 6px; padding-left: 24px;
-  clip-path: polygon(10% 0%, 100% 0%, 100% 100%, 10% 100%, 0% 50%);
+  background: #F4ECE0; border-radius: 4px; padding-left: 34px;
+  clip-path: polygon(12% 0%, 100% 0%, 100% 100%, 12% 100%, 0% 72%, 0% 28%);
+  box-shadow: 0 6px 16px rgba(45, 30, 12, 0.16);
 }
 .mks-stk-tag .mks-stk-deco {
-  left: 16px; top: 50%; transform: translateY(-50%);
-  width: 11px; height: 11px; border-radius: 999px;
-  background: #FAF5EA; border: 2.5px solid #9A7D4A;
+  left: 6px; top: 50%; transform: translateY(-50%);
+  width: 40px; height: 24px; background: transparent !important; border: none !important;
 }
 .mks-stk-envelope {
-  background: #F8F4EC; border: 1px solid rgba(150, 130, 102, 0.25); border-radius: 4px;
-  background-image: linear-gradient(155deg, rgba(220,206,182,0.25) 0%, transparent 45%), linear-gradient(205deg, rgba(220,206,182,0.25) 0%, transparent 45%);
-  padding-top: 24px;
+  background: #F7F2E8; border: 1px solid rgba(150, 130, 102, 0.28); border-radius: 3px;
+  background-image: linear-gradient(152deg, rgba(210,194,168,0.34) 0%, transparent 48%), linear-gradient(208deg, rgba(210,194,168,0.34) 0%, transparent 48%);
+  padding-top: 28px;
 }
 .mks-stk-envelope .mks-stk-deco {
-  width: 20px; height: 20px; top: -8px; border-radius: 999px;
-  background: radial-gradient(circle at 35% 35%, #D9B779, #A68240);
-  box-shadow: 0 2px 5px rgba(0,0,0,0.24);
+  width: 24px; height: 24px; top: 8px; background: transparent !important; box-shadow: none !important;
 }
 .mks-stk-ticket {
   background: #FBF8F0; border: 1.5px solid rgba(139, 83, 38, 0.35);
@@ -1565,20 +1558,20 @@
 }
 .mks-stk-macaron-pink {
   background-color: #FCE6EC;
-  background-image: linear-gradient(rgba(210,120,145,0.18) 1px, transparent 1px), linear-gradient(90deg, rgba(210,120,145,0.18) 1px, transparent 1px);
-  background-size: 14px 14px;
+  background-image: linear-gradient(135deg, rgba(255,255,255,0.45) 12%, rgba(0,0,0,0.04) 28%, rgba(255,255,255,0.35) 54%, rgba(0,0,0,0.05) 78%), linear-gradient(rgba(210,120,145,0.18) 1px, transparent 1px), linear-gradient(90deg, rgba(210,120,145,0.18) 1px, transparent 1px);
+  background-size: 100% 100%, 14px 14px, 14px 14px;
   border-left: 3px dotted rgba(190,100,125,0.35);
 }
 .mks-stk-macaron-blue {
   background-color: #E4F0FC;
-  background-image: linear-gradient(rgba(105,155,205,0.20) 1px, transparent 1px), linear-gradient(90deg, rgba(105,155,205,0.20) 1px, transparent 1px);
-  background-size: 14px 14px;
+  background-image: linear-gradient(125deg, rgba(255,255,255,0.45) 15%, rgba(0,0,0,0.04) 32%, rgba(255,255,255,0.35) 60%, rgba(0,0,0,0.05) 82%), linear-gradient(rgba(105,155,205,0.20) 1px, transparent 1px), linear-gradient(90deg, rgba(105,155,205,0.20) 1px, transparent 1px);
+  background-size: 100% 100%, 14px 14px, 14px 14px;
   border-left: 3px dotted rgba(85,135,185,0.35);
 }
 .mks-stk-macaron-yellow {
   background-color: #FDF5D2;
-  background-image: linear-gradient(rgba(195,165,85,0.20) 1px, transparent 1px), linear-gradient(90deg, rgba(195,165,85,0.20) 1px, transparent 1px);
-  background-size: 14px 14px;
+  background-image: linear-gradient(140deg, rgba(255,255,255,0.45) 10%, rgba(0,0,0,0.04) 30%, rgba(255,255,255,0.35) 58%, rgba(0,0,0,0.05) 80%), linear-gradient(rgba(195,165,85,0.20) 1px, transparent 1px), linear-gradient(90deg, rgba(195,165,85,0.20) 1px, transparent 1px);
+  background-size: 100% 100%, 14px 14px, 14px 14px;
   border-left: 3px dotted rgba(175,145,65,0.35);
 }
 .mks-stk-macaron-pink .mks-stk-deco,

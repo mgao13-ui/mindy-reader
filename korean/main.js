@@ -1613,6 +1613,12 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
       [
         ['washi', '🩹 和纸胶带撕边'],
         ['gridclip', '📎 回形针方格'],
+        ['binderclip', '🗜 长尾夹叠纸'],
+        ['tag', '🏷 麻绳吊牌'],
+        ['envelope', '✉️ 封蜡信封'],
+        ['macaron-pink', '🌸 粉揉皱方格'],
+        ['macaron-blue', '🩵 蓝揉皱方格'],
+        ['macaron-yellow', '🍋 黄揉皱方格'],
         ['kraft-tape', '🩹 斜贴牛皮胶带'],
         ['crayon-oval', '⭕ 油画棒圈'],
         ['crayon-wave', '〰️ 油画棒波浪']
@@ -2121,8 +2127,15 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
       if (stk.h) box.style.minHeight = stk.h + 'px';
       box.style.transform = `rotate(${stk.rot || 0}deg)`;
       const topDeco = $('div', 'mks-stk-deco');
+      if (stk.style === 'binderclip') {
+        topDeco.innerHTML = '<svg viewBox="0 0 36 28" width="32" height="24"><path d="M12 10 C 12 2, 24 2, 24 10" fill="none" stroke="#B6944E" stroke-width="2.2"/><path d="M6 12 L 30 12 L 32 25 L 4 25 Z" fill="url(#bcg)" stroke="#7D602B" stroke-width="1"/><defs><linearGradient id="bcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#DFC07C"/><stop offset="100%" stop-color="#9A7837"/></linearGradient></defs></svg>';
+      } else if (stk.style === 'tag') {
+        topDeco.innerHTML = '<svg viewBox="0 0 44 26" width="40" height="24"><path d="M18 13 C 6 4, 2 18, 12 22 C 18 24, 22 18, 22 13" fill="none" stroke="#9E825E" stroke-width="1.8" stroke-linecap="round"/><circle cx="26" cy="13" r="5" fill="#FAF5EA" stroke="#9E7C44" stroke-width="2.4"/></svg>';
+      } else if (stk.style === 'envelope') {
+        topDeco.innerHTML = '<svg viewBox="0 0 32 32" width="24" height="24"><circle cx="16" cy="16" r="12" fill="#D5B376" stroke="#A68240" stroke-width="1.5"/><circle cx="16" cy="16" r="8" fill="none" stroke="#B99452" stroke-width="1"/></svg>';
+      }
       const tools = $('div', 'mks-stk-tools');
-      const stCycle = ['washi', 'gridclip', 'kraft-tape', 'crayon-oval', 'crayon-wave'];
+      const stCycle = ['washi', 'gridclip', 'binderclip', 'tag', 'envelope', 'macaron-pink', 'macaron-blue', 'macaron-yellow', 'kraft-tape', 'crayon-oval', 'crayon-wave'];
       const chBtn = $('button', 'mks-stk-tbtn', '↻');
       chBtn.title = '切换纸张贴纸样式';
       chBtn.onclick = async (e) => {
