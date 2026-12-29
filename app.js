@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v129';
+  const APP_VERSION = 'v130';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1032,7 +1032,7 @@
       const isPageMode = cfg.pageMode === 'page';
       root.classList.toggle('mr-page-mode', isPageMode);
       if (!cfg.bgMode) cfg.bgMode = 'paper';
-      if (cfg.bgMode === 'paper' || cfg.bgMode === 'paper-random' || /^paper-/.test(cfg.bgMode)) {
+      if ((this.activeBook || this.activeArchive) && (cfg.bgMode === 'paper' || cfg.bgMode === 'paper-random' || /^paper-/.test(cfg.bgMode))) {
         root.classList.add('mr-bg-paper');
         this.applyPaperBg();
       }
