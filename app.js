@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v189';
+  const APP_VERSION = 'v190';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -969,9 +969,8 @@
       if (/活着/.test(this.activeBook?.title || '')) return;
       const kids = Array.from(bodyEl.children).filter(el => !el.classList.contains('mr-a4-sheet'));
       if (!kids.length) return;
-      const firstSlot = bodyEl.querySelector('.mr-para-slot') || kids[0];
-      const textW = Math.max(320, Math.round(firstSlot.getBoundingClientRect().width || bodyEl.getBoundingClientRect().width || 560));
-      const maxContentH = Math.max(520, Math.round(textW * 1.24));
+      const sheetW = Math.min(960, Math.round(bodyEl.parentElement?.getBoundingClientRect().width || 960));
+      const maxContentH = Math.max(760, Math.round(sheetW * 1.18));
       const groups = [[]];
       let curH = 0;
       kids.forEach(el => {

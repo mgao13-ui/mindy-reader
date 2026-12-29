@@ -1612,6 +1612,22 @@ html, body, #app {
 }
 
 #mr-print-stage { display: none; }
+.mr-root:has(.mr-body.is-a4-paged) {
+  background-image: none !important;
+  background-color: var(--background-secondary, #F2F2F7) !important;
+}
+.mr-root.mr-is-dark:has(.mr-body.is-a4-paged) {
+  background-image: none !important;
+  background-color: #141416 !important;
+}
+.mr-root:has(.mr-body.is-a4-paged) .mr-topbar,
+.mr-root:has(.mr-body.is-a4-paged) .mr-foot {
+  background: var(--background-primary) !important;
+  backdrop-filter: none !important;
+}
+.mr-root:has(.mr-body.is-a4-paged) .mr-body-wrap {
+  background: transparent !important;
+}
 .mr-body.is-a4-paged {
   background: transparent !important;
   box-shadow: none !important;
@@ -1626,7 +1642,7 @@ html, body, #app {
 .mr-a4-sheet {
   position: relative;
   width: 100%;
-  background: var(--background-primary, #FAF8F4);
+  background-color: var(--background-primary, #FAF8F4);
   border: 1px solid rgba(140, 120, 95, 0.22);
   border-radius: 4px;
   box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
@@ -1634,22 +1650,18 @@ html, body, #app {
   margin: 0 auto 22px;
   box-sizing: border-box;
 }
-.mr-root.mr-bg-paper .mr-a4-sheet,
-.mr-root.mr-bg-image .mr-a4-sheet {
-  background: color-mix(in srgb, var(--background-primary, #FAF8F4) 22%, transparent);
+.mr-root.mr-bg-paper .mr-a4-sheet {
+  background-color: var(--mr-paper-bg, var(--background-primary, #FAF8F4));
+  background-image: var(--mr-paper-img, none);
+  background-size: cover;
+  background-position: center;
 }
-.mr-root.mr-bg-paper.mr-is-dark .mr-a4-sheet,
-.mr-root.mr-bg-image.mr-is-dark .mr-a4-sheet {
-  background: rgba(18, 18, 22, 0.72);
+.mr-root.mr-bg-paper.mr-is-dark .mr-a4-sheet {
+  background-color: #1C1C1E;
+  background-image: linear-gradient(rgba(18, 18, 22, 0.72), rgba(18, 18, 22, 0.72)), var(--mr-paper-img, none);
+  background-size: cover;
+  background-position: center;
   border-color: rgba(255, 255, 255, 0.12);
-}
-.mr-root.mr-bg-paper .mr-body-wrap:has(.mr-body.is-a4-paged),
-.mr-root.mr-bg-image .mr-body-wrap:has(.mr-body.is-a4-paged) {
-  background: rgba(0, 0, 0, 0.12);
-}
-.mr-root.mr-bg-paper.mr-is-dark .mr-body-wrap:has(.mr-body.is-a4-paged),
-.mr-root.mr-bg-image.mr-is-dark .mr-body-wrap:has(.mr-body.is-a4-paged) {
-  background: rgba(0, 0, 0, 0.42);
 }
 @media (max-width: 720px) {
   .mr-a4-sheet {
@@ -1658,16 +1670,16 @@ html, body, #app {
 }
 @media (min-width: 721px) {
   .mr-body.is-a4-paged .mr-inline-thread:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) {
-    width: min(185px, 33%) !important;
-    max-width: min(185px, 33%) !important;
+    width: min(185px, 33%);
+    max-width: min(185px, 33%);
   }
   .mr-body.is-a4-paged .mr-inline-thread.mr-ann-near-left:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) {
-    left: calc(-1 * min(196px, 35%)) !important;
-    right: auto !important;
+    left: calc(-1 * min(196px, 35%));
+    right: auto;
   }
   .mr-body.is-a4-paged .mr-inline-thread.mr-ann-near-right:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) {
-    right: calc(-1 * min(196px, 35%)) !important;
-    left: auto !important;
+    right: calc(-1 * min(196px, 35%));
+    left: auto;
   }
 }
 .mr-sheet-num {
