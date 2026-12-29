@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v200';
+  const APP_VERSION = 'v201';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1247,12 +1247,12 @@
       const prevTop = top.createEl('button', { cls: 'mr-btn mr-chap-top', text: '上章' });
       prevTop.title = '上一章';
       prevTop.disabled = this.idx <= 0;
-      prevTop.onclick = async () => { if (this.idx > 0) { this.idx--; st.scrollRatio = 0; await this.persistTime(); this.render(); } };
+      prevTop.onclick = async () => { if (this.idx > 0) { this.idx--; st.scrollRatio = 0; st.pageRatio = 0; this._goLastPage = false; await this.persistTime(); this.render(); } };
 
       const nextTop = top.createEl('button', { cls: 'mr-btn mr-chap-top', text: '下章' });
       nextTop.title = '下一章';
       nextTop.disabled = this.idx >= this.activeBook.chapters.length - 1;
-      nextTop.onclick = async () => { if (this.idx < this.activeBook.chapters.length - 1) { this.idx++; st.scrollRatio = 0; await this.persistTime(); this.render(); } };
+      nextTop.onclick = async () => { if (this.idx < this.activeBook.chapters.length - 1) { this.idx++; st.scrollRatio = 0; st.pageRatio = 0; this._goLastPage = false; await this.persistTime(); this.render(); } };
 
       const moreBtn = top.createEl('button', { cls: 'mr-icon-btn' + (this.drawer === 'more' ? ' on' : ''), text: '⋯' });
       moreBtn.title = '更多';
@@ -1436,9 +1436,7 @@
             if (!isFirst && !isLast && (ai > 0 || mi > 0)) box.style.marginTop = `${(ai + mi) * 48}px`;
             box.style.setProperty('--mr-ann', annCommentColor(a));
             const rot = ((annHash(a) + mi * 5) % 13 - 6) / 10;
-            const isPage = cfg.pageMode === 'page';
-            const isWide = window.innerWidth >= 1100;
-            const offObj = isPage ? tgt.offsetPage : (isWide ? tgt.offset : tgt.offsetCompact);
+            const offObj = tgt.offset || tgt.offsetCompact || tgt.offsetPage;
             const off = (offObj && typeof offObj.x === 'number') ? offObj : { x: 0, y: (mi > 0 && !isAi) ? mi * 46 : 0 };
             if (!isFirst && !isLast) {
               const mkEl = slot.querySelector(`mark[data-ann="${a.id}"]`);
@@ -1790,11 +1788,11 @@
       endNav.addEventListener('touchmove', () => clearTimeout(lpTimer));
       if (this.idx > 0) {
         const ep = endNav.createEl('button', { cls: 'mr-btn mr-end-btn', text: `‹ 上一章` });
-        ep.onclick = async () => { this.idx--; st.scrollRatio = 0; await this.persistTime(); this.render(); };
+        ep.onclick = async () => { this.idx--; st.scrollRatio = 0; st.pageRatio = 0; this._goLastPage = false; await this.persistTime(); this.render(); };
       } else endNav.createSpan();
       if (this.idx < this.activeBook.chapters.length - 1) {
         const en = endNav.createEl('button', { cls: 'mr-btn on mr-end-btn', text: `下一章 ›` });
-        en.onclick = async () => { this.idx++; st.scrollRatio = 0; await this.persistTime(); this.render(); };
+        en.onclick = async () => { this.idx++; st.scrollRatio = 0; st.pageRatio = 0; this._goLastPage = false; await this.persistTime(); this.render(); };
       }
 
       // Text selection popup for highlighting & commenting (works reliably with Android/iOS selection handles)
@@ -2037,8 +2035,7 @@
       box.addEventListener('pointerdown', ev => {
         if (ev.button && ev.button !== 0) return;
         dragging = true; moved = false; sx = ev.clientX; sy = ev.clientY;
-        const isPage = this.data.settings?.pageMode === 'page';
-        const curOff = isPage ? a.offsetPage : (window.innerWidth >= 1100 ? a.offset : a.offsetCompact);
+        const curOff = a.offset || a.offsetCompact || a.offsetPage;
         ox = (curOff && typeof curOff.x === 'number') ? curOff.x : 0; oy = (curOff && typeof curOff.y === 'number') ? curOff.y : 0;
         try { box.setPointerCapture(ev.pointerId); } catch (e) {}
       });
@@ -2054,9 +2051,8 @@
         if (moved || Math.abs(ev.clientX - sx) > 4 || Math.abs(ev.clientY - sy) > 4) {
           box._dragAt = Date.now();
           const nv = { x: Math.round(ox + ev.clientX - sx), y: Math.round(oy + ev.clientY - sy) };
-          if (this.data.settings?.pageMode === 'page') a.offsetPage = nv;
-          else if (window.innerWidth >= 1100) a.offset = nv;
-          else a.offsetCompact = nv;
+          a.offset = nv;
+          a.offsetCompact = nv;
           await this.saveAll();
         }
       };
@@ -2379,8 +2375,7 @@ ${hist}
                 box.style.setProperty('--mr-ann', annCommentColor(a));
                 if (!isFirst && !isLast) box.dataset.annId = a.id;
                 const rot = ((annHash(a) + mi * 5) % 13 - 6) / 10;
-                const isWide = window.innerWidth >= 1100;
-                const offObj = isWide ? (tgt.offset || tgt.offsetCompact) : (tgt.offsetCompact || tgt.offset);
+                const offObj = tgt.offset || tgt.offsetCompact || tgt.offsetPage;
                 const off = (offObj && typeof offObj.x === 'number') ? offObj : { x: 0, y: (mi > 0 && !isAi) ? mi * 46 : 0 };
                 box.style.transform = `translate(${off.x || 0}px, ${off.y || 0}px) rotate(${rot}deg)`;
                 if (tgt.scale) box.style.fontSize = `${(1.08 * tgt.scale).toFixed(2)}em`;
