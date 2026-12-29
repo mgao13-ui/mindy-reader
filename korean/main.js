@@ -1517,6 +1517,45 @@ class KoreanCenterView extends ItemView {
     });
   }
 
+  getAvailableGeminiModels() {
+    const base = [
+      'auto',
+      'gemini-flash-latest',
+      'gemini-2.5-flash',
+      'gemini-2.5-flash-lite',
+      'gemini-2.5-pro',
+      'gemini-2.0-flash',
+      'gemini-2.0-flash-lite',
+      'gemini-1.5-flash',
+      'gemini-1.5-pro'
+    ];
+    try {
+      const cached = JSON.parse(localStorage.getItem('mr_gemini_models') || '[]');
+      if (Array.isArray(cached) && cached.length) {
+        return [...new Set(['auto', ...cached, ...base])];
+      }
+    } catch (_) {}
+    return base;
+  }
+
+  async refreshGeminiModels(key) {
+    if (!key) return;
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+      if (!res.ok) return;
+      const j = await res.json();
+      const list = (j.models || [])
+        .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+        .map(m => String(m.name || '').replace(/^models\//, ''))
+        .filter(Boolean);
+      if (list.length) {
+        localStorage.setItem('mr_gemini_models', JSON.stringify(list));
+        this.render();
+        new Notice(`已获取 ${list.length} 个可用 Gemini 模型`);
+      }
+    } catch (_) {}
+  }
+
   async gradeWithTeacher(cur) {
     if (!cur || this._grading) return;
     const d = this.plugin.data;
@@ -1553,7 +1592,10 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
 }`;
       let raw = '';
       let lastErr = '';
-      for (const m of ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash']) {
+      const chosen = localStorage.getItem('mr_gemini_model') || 'auto';
+      const allModels = this.getAvailableGeminiModels().filter(m => m !== 'auto');
+      const tryModels = chosen !== 'auto' ? [chosen] : allModels;
+      for (const m of tryModels) {
         const ac = new AbortController();
         const timer = setTimeout(() => ac.abort(), 25000);
         try {
@@ -1717,7 +1759,29 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
     const gradeBtn = $('button', 'mks-btn mks-teacher-btn' + (cur.teacherReview || cur._graded ? ' on' : ''), this._grading ? '🧑‍🏫 批改中…' : '🧑‍🏫 交给老师批改');
     gradeBtn.disabled = !!this._grading;
     gradeBtn.onclick = () => this.gradeWithTeacher(cur);
-    ctrlRow.append(mkModeSel(), blindBtn, spd, playAllBtn, fullRecBtn, penPick, freeNoteBtn, stickerBtn, pdfBtn, gradeBtn);
+    const modelSel = $('select', 'mks-btn mks-model-sel');
+    modelSel.title = '切换批改使用的 Gemini 模型';
+    const curModel = localStorage.getItem('mr_gemini_model') || 'auto';
+    this.getAvailableGeminiModels().forEach(m => {
+      const op = $('option', '', m === 'auto' ? '模型: 自动' : m);
+      op.value = m;
+      if (m === curModel) op.selected = true;
+      modelSel.appendChild(op);
+    });
+    const refOp = $('option', '', '🔄 刷新模型列表…');
+    refOp.value = '__refresh__';
+    modelSel.appendChild(refOp);
+    modelSel.onchange = async () => {
+      if (modelSel.value === '__refresh__') {
+        const k = window.MindyReaderGH?.geminiKey?.() || localStorage.getItem('mr_gemini_key') || '';
+        if (!k) { new Notice('请先点右上角 🔑 填入 Gemini API Key'); modelSel.value = curModel; return; }
+        await this.refreshGeminiModels(k);
+        return;
+      }
+      localStorage.setItem('mr_gemini_model', modelSel.value);
+      new Notice(`已切换批改模型：${modelSel.value === 'auto' ? '自动轮询' : modelSel.value}`);
+    };
+    ctrlRow.append(mkModeSel(), blindBtn, spd, playAllBtn, fullRecBtn, penPick, freeNoteBtn, stickerBtn, pdfBtn, gradeBtn, modelSel);
     wrap.appendChild(ctrlRow);
     if (this._pdfMenu) {
       const pMenu = $('div', 'mks-stk-picker');

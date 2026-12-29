@@ -311,7 +311,13 @@
   async function askGemini(prompt) {
     const key = gh.geminiKey();
     if (!key) { openKeyModal(); throw new Error('请先在 🔑 设置里填入 Gemini API Key'); }
-    for (const m of ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest']) {
+    const chosen = localStorage.getItem('mr_gemini_model') || 'auto';
+    let cached = [];
+    try { cached = JSON.parse(localStorage.getItem('mr_gemini_models') || '[]'); } catch (_) {}
+    const defaults = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'];
+    const models = chosen !== 'auto' ? [chosen] : [...new Set([...cached, ...defaults])];
+    let lastErr = '请求失败';
+    for (const m of models) {
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }] }),
@@ -320,12 +326,13 @@
         const j = await res.json();
         const txt = j?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
         if (txt) return txt;
-      } else if (res.status !== 503 && res.status !== 404) {
+      } else {
         const e = await res.json().catch(() => ({}));
-        throw new Error(e?.error?.message || `HTTP ${res.status}`);
+        lastErr = `${m}: ${e?.error?.message || ('HTTP ' + res.status)}`;
+        if (res.status !== 503 && res.status !== 404 && chosen !== 'auto') throw new Error(lastErr);
       }
     }
-    throw new Error('Gemini 暂时繁忙，请稍后再试');
+    throw new Error(lastErr);
   }
 
   function openKeyModal() {
@@ -334,12 +341,44 @@
     sh.createDiv({ text: '🔑 韩语中心 · API 与同步设置' }).style.cssText = 'font-weight:700;font-size:16px;margin-bottom:12px;';
     sh.createDiv({ text: 'Gemini API Key（仅存本机，用于“🤖 AI 老师”答疑与批改）' }).style.cssText = 'font-size:12px;color:#786E62;margin:8px 0 6px;';
     const gInp = sh.createEl('input', { cls: 'mdl-inp', type: 'password', placeholder: '粘贴 Gemini API Key…', value: gh.geminiKey() });
+    sh.createDiv({ text: 'Gemini 模型（可随时切换，或点刷新拉取你 Key 下的全部模型）' }).style.cssText = 'font-size:12px;color:#786E62;margin:12px 0 6px;';
+    const mRow = sh.createDiv(); mRow.style.cssText = 'display:flex;gap:8px;align-items:center;';
+    const mSel = mRow.createEl('select', { cls: 'mdl-inp' }); mSel.style.flex = '1';
+    const fillModels = () => {
+      mSel.innerHTML = '';
+      let cached = [];
+      try { cached = JSON.parse(localStorage.getItem('mr_gemini_models') || '[]'); } catch (_) {}
+      const list = [...new Set(['auto', ...cached, 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro', 'gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-1.5-pro'])];
+      const curM = localStorage.getItem('mr_gemini_model') || 'auto';
+      list.forEach(m => {
+        const o = document.createElement('option');
+        o.value = m; o.textContent = m === 'auto' ? '自动轮询' : m;
+        if (m === curM) o.selected = true;
+        mSel.appendChild(o);
+      });
+    };
+    fillModels();
+    const refBtn = mRow.createEl('button', { cls: 'mdl-pwa-btn', text: '🔄 拉取模型' });
+    refBtn.onclick = async () => {
+      const k = gInp.value.trim() || gh.geminiKey();
+      if (!k) { Notice('请先填入 Gemini API Key'); return; }
+      refBtn.disabled = true; refBtn.textContent = '拉取中…';
+      try {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(k)}`);
+        const j = await r.json();
+        const list = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => String(m.name || '').replace(/^models\//, '')).filter(Boolean);
+        if (list.length) { localStorage.setItem('mr_gemini_models', JSON.stringify(list)); fillModels(); Notice(`已获取 ${list.length} 个可用模型`); }
+        else Notice(j?.error?.message || '未获取到可用模型');
+      } catch (e) { Notice('拉取失败：' + e.message); }
+      finally { refBtn.disabled = false; refBtn.textContent = '🔄 拉取模型'; }
+    };
     sh.createDiv({ text: 'GitHub Token（与读书共用，留空保持当前）' }).style.cssText = 'font-size:12px;color:#786E62;margin:12px 0 6px;';
     const tInp = sh.createEl('input', { cls: 'mdl-inp', type: 'password', placeholder: '如需更换可粘贴…' });
     const btn = sh.createEl('button', { cls: 'mdl-pwa-btn on', text: '保存' });
     btn.style.cssText = 'width:100%;margin-top:16px;padding:10px;font-size:14px;';
     btn.onclick = () => {
       gh.setGeminiKey(gInp.value);
+      localStorage.setItem('mr_gemini_model', mSel.value || 'auto');
       if (tInp.value.trim()) gh.setToken(tInp.value);
       ov.remove(); Notice('已保存 ✓');
     };
