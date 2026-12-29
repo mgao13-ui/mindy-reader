@@ -2376,11 +2376,9 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
           this.tab = 'grammar';
           this.render();
         };
-        const writeDictBtn = $('button', 'mks-btn' + (s._showDict ? ' on' : ''), '✍ 听写');
+        const writeDictBtn = $('button', 'mks-btn' + (s._showDict ? ' on' : ''), '✍ 听写 / 笔记');
         writeDictBtn.onclick = () => { s._showDict = !s._showDict; this.render(); };
-        const writeNoteBtn = $('button', 'mks-btn' + (s._showNote ? ' on' : ''), '✎ 旁批');
-        writeNoteBtn.onclick = () => { s._showNote = !s._showNote; this.render(); };
-        pop.append(recBtn, gramBtn, writeDictBtn, writeNoteBtn);
+        pop.append(recBtn, gramBtn, writeDictBtn);
         if (this._recs[idx]) {
           const playRec = $('button', 'mks-btn', '▶ 回放');
           playRec.onclick = () => { const a = new Audio(this._recs[idx]); a.play().catch(() => {}); };
@@ -2390,14 +2388,9 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       }
       row.appendChild(selBar);
 
-      if ((s.userNote || '').trim() || s._showNote) {
-        const unInp = this.makeAutoTextarea('mks-inline-pen mks-margin-pen', s.userNote || '', s.notePenColor || curPen, '旁批…', (v, el) => {
-          s.userNote = v;
-          s.notePenColor = d.penColor || '#1D4E89';
-          el.style.color = s.notePenColor;
-          this.plugin.saveData(d);
-        });
-        row.appendChild(unInp);
+      if ((s.userNote || '').trim() && !(s.note || '').trim()) {
+        s.note = s.userNote;
+        s.userNote = '';
       }
 
       const sg = tRev && Array.isArray(tRev.sentences) ? tRev.sentences.find(x => x.idx === idx) : null;
@@ -2429,19 +2422,9 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
         sPair.appendChild(red);
       }
       if (sPair.childNodes.length) row.appendChild(sPair);
-      if (!sg && cur._graded && (String(s.note || '').trim() || !d.blindMode)) {
+      if (!sg && cur._graded && !(s.note || '').trim() && !d.blindMode) {
         const diffBox = $('div', 'mks-diff');
-        const ops = wordDiffHtml(s.note, s.kr);
-        if (ops.length === 1 && ops[0].kind === 'empty') diffBox.appendChild($('span', 'mks-hint', `原文：${s.kr}`));
-        else if (ops.every(op => op.kind === 'ok')) diffBox.appendChild($('span', 'mks-diff-ok', '✅ 全对！'));
-        else {
-          ops.forEach(op => {
-            if (op.kind === 'ok') diffBox.appendChild(document.createTextNode(op.text + ' '));
-            else if (op.kind === 'sub') { diffBox.appendChild($('span', 'mks-diff-wrong', op.wrong)); diffBox.appendChild($('span', 'mks-diff-right', op.right)); }
-            else if (op.kind === 'del') diffBox.appendChild($('span', 'mks-diff-wrong', op.wrong));
-            else if (op.kind === 'ins') diffBox.appendChild($('span', 'mks-diff-right', '+' + op.right));
-          });
-        }
+        diffBox.appendChild($('span', 'mks-hint', `原文：${s.kr}`));
         row.appendChild(diffBox);
       }
       pageWrap.appendChild(row);
