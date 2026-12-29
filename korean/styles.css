@@ -1337,33 +1337,33 @@
 .mdl-dock-ic { font-size: 16px; line-height: 1; }
 .mdl-dock-lb { font-size: 11px; line-height: 1.1; }
 
-/* 温暖手账纸感主题 + Hero 主课卡 + 每日一句韩语（对标读书页的沉浸邀请感） */
+/* 纯净黑白主题（对齐读书页：浅色纯白 #FFFFFF，深色夜黑 #141416） */
 .mdl-root {
-  background: #FAF6EE !important;
+  background: #FFFFFF !important;
 }
 .theme-dark .mdl-root {
-  background: #1C1916 !important;
+  background: #141416 !important;
 }
 .mdl-card, .mks-cal, .mks-home-row {
-  background: #FFFDF9 !important;
-  border: 1px solid rgba(130, 108, 82, 0.16) !important;
+  background: #FFFFFF !important;
+  border: 1px solid rgba(60, 60, 67, 0.12) !important;
   border-radius: 16px !important;
-  box-shadow: 0 6px 20px rgba(60, 42, 20, 0.05) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04) !important;
 }
 .theme-dark .mdl-card, .theme-dark .mks-cal, .theme-dark .mks-home-row {
-  background: #25211D !important;
-  border-color: rgba(255, 240, 220, 0.1) !important;
+  background: #1C1C1E !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
 }
 .mks-hero-card {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
   padding: 18px 20px; margin-bottom: 12px; border-radius: 20px;
-  background: linear-gradient(135deg, #FFFDF8 0%, #F6EFE2 100%);
-  border: 1px solid rgba(155, 90, 44, 0.22);
-  box-shadow: 0 10px 28px rgba(95, 62, 28, 0.08);
+  background: linear-gradient(135deg, #FFFFFF 0%, #F5F5F7 100%);
+  border: 1px solid rgba(60, 60, 67, 0.12);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
 }
 .theme-dark .mks-hero-card {
-  background: linear-gradient(135deg, #2A241E 0%, #211C18 100%);
-  border-color: rgba(217, 130, 43, 0.25);
+  background: linear-gradient(135deg, #1F1F23 0%, #18181B 100%);
+  border-color: rgba(255, 255, 255, 0.12);
 }
 .mks-hero-left { flex: 1; min-width: 200px; }
 .mks-hero-badges { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
@@ -1382,18 +1382,18 @@
 .mks-momentum-bar {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
   padding: 10px 14px; margin-bottom: 12px; border-radius: 14px;
-  background: rgba(255, 253, 249, 0.8);
-  border: 1px solid rgba(130, 108, 82, 0.14);
+  background: rgba(242, 242, 247, 0.72);
+  border: 1px solid rgba(60, 60, 67, 0.1);
   font-size: 12.5px; color: var(--text-muted);
 }
-.theme-dark .mks-momentum-bar { background: rgba(37, 33, 29, 0.8); }
+.theme-dark .mks-momentum-bar { background: rgba(28, 28, 30, 0.9); border-color: rgba(255, 255, 255, 0.1); }
 .mks-mom-item { font-weight: 600; color: var(--text-normal); }
 .mks-daily-quote {
   padding: 14px 16px; margin-bottom: 14px; border-radius: 16px;
-  background: #FFFDF9; border: 1px solid rgba(130, 108, 82, 0.16);
-  box-shadow: 0 4px 14px rgba(60, 42, 20, 0.04);
+  background: #FFFFFF; border: 1px solid rgba(60, 60, 67, 0.12);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
 }
-.theme-dark .mks-daily-quote { background: #25211D; }
+.theme-dark .mks-daily-quote { background: #1C1C1E; border-color: rgba(255, 255, 255, 0.1); }
 .mks-dq-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
 .mks-dq-lbl { font-size: 11.5px; font-weight: 700; color: #9B5A2C; }
 .mks-dq-spk {
@@ -1410,11 +1410,11 @@
 }
 .mks-home-tile {
   text-align: left; padding: 14px 16px; border-radius: 16px; cursor: pointer;
-  background: #FFFDF9; border: 1px solid rgba(130, 108, 82, 0.16);
-  box-shadow: 0 4px 14px rgba(60, 42, 20, 0.05);
+  background: #FFFFFF; border: 1px solid rgba(60, 60, 67, 0.12);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
   display: flex; flex-direction: column; gap: 4px;
 }
-.theme-dark .mks-home-tile { background: #25211D; border-color: rgba(255, 240, 220, 0.1); }
+.theme-dark .mks-home-tile { background: #1C1C1E; border-color: rgba(255, 255, 255, 0.1); }
 .mks-ht-ic { font-size: 20px; line-height: 1.1; margin-bottom: 2px; }
 .mks-ht-t { font-size: 14.5px; font-weight: 700; color: var(--text-normal); }
 .mks-ht-sub { font-size: 12px; color: var(--text-muted); }
@@ -1804,48 +1804,48 @@
 }
 @media print { .mr-ver-tag { display: none !important; } }
 
-/* 完整修复韩语中心深色模式变量、顶部条与纸面对比度 */
+/* 完整修复韩语中心深色模式变量、顶部条与纸面对比度（对齐读书页黑夜模式） */
 body.theme-dark {
-  --background-primary: #1E1A16;
-  --background-secondary: #28231E;
-  --background-modifier-border: rgba(255, 240, 220, 0.14);
-  --text-normal: #F2EAE0;
-  --text-muted: #B8AD9E;
-  --text-faint: #8C8275;
+  --background-primary: #141416;
+  --background-secondary: #1C1C1E;
+  --background-modifier-border: rgba(255, 255, 255, 0.12);
+  --text-normal: #F2F2F7;
+  --text-muted: #98989F;
+  --text-faint: #6C6C72;
   --interactive-accent: #D9822B;
-  background: #1C1916 !important;
-  color: #F2EAE0 !important;
+  background: #141416 !important;
+  color: #F2F2F7 !important;
 }
 body.theme-dark .mdl-pwa-bar {
-  background: rgba(28, 25, 22, 0.94) !important;
-  color: #F2EAE0 !important;
-  border-bottom-color: rgba(255, 240, 220, 0.12) !important;
+  background: rgba(20, 20, 22, 0.94) !important;
+  color: #F2F2F7 !important;
+  border-bottom-color: rgba(255, 255, 255, 0.1) !important;
 }
 body.theme-dark .mdl-pwa-btn {
-  background: #2C2722 !important; color: #EAE1D2 !important;
-  border-color: rgba(255, 240, 220, 0.16) !important;
+  background: #1C1C1E !important; color: #F2F2F7 !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
 }
 body.theme-dark .mdl-pwa-btn.on {
   background: #8B5A2B !important; color: #fff !important;
 }
 body.theme-dark .mks-paper-sheet.mks-real-paper,
 body.theme-dark .mdl-today-paper {
-  background-color: #24201B !important;
-  color: #F2EAE0 !important;
+  background-color: #1C1C1E !important;
+  color: #F2F2F7 !important;
 }
 body.theme-dark .mks-home-sticky-tape {
   background: rgba(160, 140, 110, 0.35) !important;
 }
 body.theme-dark .mks-bookmark-bar,
 body.theme-dark .mks-stk-picker {
-  background: rgba(37, 33, 29, 0.94) !important;
-  border-color: rgba(255, 240, 220, 0.14) !important;
+  background: rgba(28, 28, 30, 0.94) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
 }
 body.theme-dark .mks-bookmark-bar .mks-mode-sel {
-  background: rgba(217, 130, 43, 0.18) !important; color: #F2EAE0 !important;
+  background: rgba(217, 130, 43, 0.18) !important; color: #F2F2F7 !important;
 }
 body.theme-dark .mdl-util-btn {
-  background: #2A2520 !important; color: #EAE1D2 !important;
+  background: #2C2C2E !important; color: #F2F2F7 !important;
 }
 .mks-stk-tools {
   position: absolute; right: 5px; top: 4px; display: flex; gap: 3px; opacity: 0.45;
