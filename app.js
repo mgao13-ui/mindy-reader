@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v132';
+  const APP_VERSION = 'v133';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -805,6 +805,13 @@
     applyPaperBg() {
       const root = document.querySelector('.mr-root');
       if (!root) return;
+      if (!this.activeBook && !this.activeArchive) {
+        root.style.backgroundImage = '';
+        root.style.backgroundColor = '';
+        root.style.removeProperty('--mr-paper-img');
+        root.style.removeProperty('--mr-paper-bg');
+        return;
+      }
       const cfg = this.data.settings || {};
       const isPaper = !cfg.bgMode || cfg.bgMode === 'paper' || cfg.bgMode === 'paper-random' || /^paper-/.test(cfg.bgMode);
       if (isPaper) {
@@ -1043,6 +1050,8 @@
       if (useBookPaper) {
         this.applyPaperBg();
       } else {
+        root.style.backgroundImage = '';
+        root.style.backgroundColor = '';
         root.style.removeProperty('--mr-paper-img');
         root.style.removeProperty('--mr-paper-bg');
       }
