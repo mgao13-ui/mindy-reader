@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v208';
+  const APP_VERSION = 'v209';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -4151,9 +4151,25 @@ ${hist}
         await this.saveAll(true);
         this.render();
       };
-      const syncBtn = headActs.createEl('button', { cls: 'mr-icon-btn', text: '🔄' });
-      syncBtn.title = '与 Obsidian 双向同步';
-      syncBtn.onclick = () => this.manualSync();
+      const syncBtn = headActs.createEl('button', { cls: 'mr-icon-btn', text: '↻' });
+      syncBtn.title = '刷新网页并拉取最新版本';
+      syncBtn.onclick = async () => {
+        Notice('正在刷新最新版本…');
+        try { await this.saveAll(true); } catch (e) {}
+        try {
+          if ('serviceWorker' in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map(r => r.update().catch(() => {})));
+          }
+          if ('caches' in window) {
+            const ks = await caches.keys();
+            await Promise.all(ks.map(k => caches.delete(k)));
+          }
+        } catch (e) {}
+        const u = new URL(location.href);
+        u.searchParams.set('_r', String(Date.now()));
+        location.replace(u.toString());
+      };
       const outBtn = headActs.createEl('button', { cls: 'mr-icon-btn', text: '🔑' });
       outBtn.title = '设置 Gemini Key / GitHub Token';
       outBtn.onclick = () => this.openKeyModal(root);
