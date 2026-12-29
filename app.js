@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v186';
+  const APP_VERSION = 'v187';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -2357,14 +2357,31 @@ ${hist}
             });
           }
           if (incSticky.checked) {
+            const SKETCH_PAPERS_P = {
+              cream: 'journal/papers/cream.jpg',
+              ribbed: 'journal/papers/ribbed.jpg',
+              creased: 'journal/papers/creased.jpg',
+              crinkle: 'journal/papers/crinkle.jpg',
+              paperclip: 'journal/papers/paperclip.jpg',
+              vellum: 'journal/papers/folded-vellum.jpg',
+              spiral: 'journal/papers/spiral-grid.jpg'
+            };
             const slots = Array.from(body.querySelectorAll('.mr-para-slot'));
             (st.stickers || []).filter(s => s.chapterIdx === ci && (this.storyMode ? s.mode === 'story' : (!s.mode || s.mode === 'orig'))).forEach(s => {
               const isNote = s.kind === 'note';
-              const def = isNote ? null : NOTE_STICKERS.find(x => x.id === s.kind);
-              if (!isNote && !def) return;
+              const isSketch = s.kind === 'sketch' && s.img;
+              const def = (isNote || isSketch) ? null : NOTE_STICKERS.find(x => x.id === s.kind);
+              if (!isNote && !isSketch && !def) return;
               const host = (typeof s.paraIdx === 'number' && slots[s.paraIdx]) ? slots[s.paraIdx] : body;
-              const el = host.createDiv('mr-page-sticker' + (isNote ? ' is-note' : ''));
-              if (isNote) {
+              const el = host.createDiv('mr-page-sticker' + (isNote ? ' is-note' : '') + (isSketch ? ' is-sketch' : ''));
+              if (isSketch) {
+                if (s.bg && SKETCH_PAPERS_P[s.bg]) {
+                  el.style.backgroundImage = `url("${SKETCH_PAPERS_P[s.bg]}")`;
+                  el.style.backgroundSize = 'cover';
+                  el.style.backgroundPosition = 'center';
+                  el.style.borderRadius = '4px';
+                }
+              } else if (isNote) {
                 el.style.background = s.bg || '#FFF6C7';
                 if ((s.bg || '').includes('linear-gradient')) el.style.backgroundSize = '14px 14px';
                 el.style.color = '#2B241D';
@@ -2379,7 +2396,12 @@ ${hist}
                 ? `translate(-50%, -50%) rotate(${s.rot || 0}deg)`
                 : `translate(-50%, -50%) rotate(${s.rot || 0}deg) scale(${s.scale || 1})`;
               const inner = el.createDiv('mr-stk-body');
-              if (isNote) {
+              if (isSketch) {
+                const im = document.createElement('img');
+                im.src = s.img;
+                im.style.cssText = 'width:190px;height:auto;display:block;border-radius:4px;';
+                inner.appendChild(im);
+              } else if (isNote) {
                 inner.style.fontSize = `${(16 * (s.scale || 1)).toFixed(1)}px`;
                 inner.innerHTML = formatCommentHtml(s.text || '');
               } else if (def.svg) {
