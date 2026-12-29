@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v202';
+  const APP_VERSION = 'v203';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1061,7 +1061,7 @@
         const mk = box.parentElement && box.parentElement.querySelector(`mark[data-ann="${box.dataset.annId}"]`);
         if (mk) box.style.top = `${mk.offsetTop}px`;
       });
-      if (!inPrint && bodyEl.parentElement) {
+      if (!inPrint && bodyEl.parentElement && this.data?.settings?.pageMode !== 'page') {
         const applyZoom = () => {
           if (!bodyEl.isConnected) return;
           const wrapW = Math.max(280, (bodyEl.parentElement.clientWidth || window.innerWidth) - 16);
@@ -1964,16 +1964,20 @@
     }
 
     setupPagination(root, wrap, vp, body, st, footInfo, fp, fn, curChap) {
-      let pageIdx = 0, totalPages = 1, sheets = [];
+      let pageIdx = 0, totalPages = 1, sheets = [], isTwo = false;
       const applyPage = async (save = true) => {
         if (!sheets.length) return;
         pageIdx = Math.max(0, Math.min(totalPages - 1, pageIdx));
+        if (isTwo && pageIdx % 2 === 1 && pageIdx > 0) pageIdx--;
         sheets.forEach((s, i) => {
-          s.style.display = i === pageIdx ? '' : 'none';
-          s.style.marginBottom = '16px';
+          const vis = i === pageIdx || (isTwo && i === pageIdx + 1);
+          s.style.display = vis ? '' : 'none';
+          if (!isTwo) s.style.marginBottom = '16px';
         });
         wrap.scrollTop = 0;
-        footInfo.textContent = `第 ${pageIdx + 1}/${totalPages} 页 · ${(curChap.title || '').slice(0, 10)}`;
+        const endP = isTwo ? Math.min(totalPages, pageIdx + 2) : (pageIdx + 1);
+        const pTxt = isTwo && endP > pageIdx + 1 ? `${pageIdx + 1}-${endP}` : `${pageIdx + 1}`;
+        footInfo.textContent = `第 ${pTxt}/${totalPages} 页 · ${(curChap.title || '').slice(0, 10)}`;
         st.pageRatio = pageIdx / Math.max(1, totalPages - 1);
         requestAnimationFrame(() => this.renderIndexTabRail(root, body, st));
         if (save) await this.saveAll();
@@ -1983,9 +1987,16 @@
         if (!body.classList.contains('is-a4-paged')) this.paginateBodyIntoSheets(body);
         sheets = Array.from(body.querySelectorAll('.mr-a4-sheet'));
         totalPages = Math.max(1, sheets.length);
+        const W = wrap.clientWidth || window.innerWidth;
+        const H = wrap.clientHeight || (window.innerHeight - 100);
+        isTwo = (W >= 820 && W > H);
+        body.classList.toggle('is-two-spread', isTwo);
+        const targetW = isTwo ? 1944 : 960;
+        const wrapW = Math.max(280, W - 16);
+        body.style.zoom = wrapW < targetW ? String(Math.floor((wrapW / targetW) * 1000) / 1000) : '';
         if (this._goLastPage) {
           this._goLastPage = false;
-          pageIdx = Math.max(0, totalPages - 1);
+          pageIdx = Math.max(0, totalPages - (isTwo ? 2 : 1));
         } else if (keepRatio && typeof st.pageRatio === 'number') {
           pageIdx = Math.min(Math.max(0, totalPages - 1), Math.round(st.pageRatio * Math.max(1, totalPages - 1)));
         }
@@ -1998,12 +2009,14 @@
         if (ti >= 0) { pageIdx = ti; applyPage(true); }
       };
       const goPrev = async () => {
-        if (pageIdx > 0) { pageIdx--; await applyPage(true); }
+        const delta = isTwo ? 2 : 1;
+        if (pageIdx > 0) { pageIdx = Math.max(0, pageIdx - delta); await applyPage(true); }
         else if (this.idx > 0) { this.idx--; st.pageRatio = 1; this._goLastPage = true; await this.persistTime(); this.render(); }
       };
       const goNext = async () => {
-        if (pageIdx + 1 < totalPages) { pageIdx++; await applyPage(true); }
-        else if (this.idx < this.activeBook.chapters.length - 1) { this.idx++; st.pageRatio = 0; await this.persistTime(); this.render(); }
+        const delta = isTwo ? 2 : 1;
+        if (pageIdx + delta < totalPages) { pageIdx += delta; await applyPage(true); }
+        else if (this.idx < this.activeBook.chapters.length - 1) { this.idx++; st.pageRatio = 0; st.scrollRatio = 0; await this.persistTime(); this.render(); }
       };
       fp.onclick = goPrev;
       fn.onclick = goNext;

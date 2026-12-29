@@ -1545,6 +1545,20 @@ html, body, #app {
 .mr-root.mr-page-mode .mr-body {
   margin: 0 auto !important;
 }
+.mr-body.is-a4-paged.is-two-spread {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  gap: 24px !important;
+  width: 1944px !important;
+  max-width: 1944px !important;
+  align-items: flex-start;
+  justify-content: center;
+}
+.mr-body.is-a4-paged.is-two-spread .mr-a4-sheet {
+  width: 960px !important;
+  flex: 0 0 960px !important;
+  margin: 0 !important;
+}
 
 /* 批注/回复内文字标注（高光、下划线、波浪线、加粗） */
 .mr-cm-hl {
