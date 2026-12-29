@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v181';
+  const APP_VERSION = 'v182';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -968,13 +968,14 @@
       const st = this.bookState(this.activeBook.vaultPath);
       const findRange = (str, q, occ = 0) => {
         if (!str || !q) return null;
-        let pos = 0, s = -1;
+        let pos = 0, s = -1, lastS = -1;
         for (let k = 0; k <= (occ || 0); k++) {
           s = str.indexOf(q, pos);
           if (s < 0) break;
+          lastS = s;
           pos = s + 1;
         }
-        if (s >= 0) return { start: s, end: s + q.length };
+        if (lastS >= 0) return { start: lastS, end: lastS + q.length };
         const nq = q.replace(/\s+/g, '');
         if (!nq) return null;
         let nt = '';
@@ -982,14 +983,15 @@
         for (let i = 0; i < str.length; i++) {
           if (!/\s/.test(str[i])) { nt += str[i]; idxMap.push(i); }
         }
-        let npos = 0, ns = -1;
+        let npos = 0, ns = -1, lastNs = -1;
         for (let k = 0; k <= (occ || 0); k++) {
           ns = nt.indexOf(nq, npos);
           if (ns < 0) break;
+          lastNs = ns;
           npos = ns + 1;
         }
-        if (ns < 0) return null;
-        return { start: idxMap[ns], end: idxMap[ns + nq.length - 1] + 1 };
+        if (lastNs < 0) return null;
+        return { start: idxMap[lastNs], end: idxMap[lastNs + nq.length - 1] + 1 };
       };
       const anns = (st.annotations || []).filter(a => a.chapterIdx === this.idx && a.paraIdx === paraIdx && a.quote && (this.storyMode ? a.mode === 'story' : (!a.mode || a.mode === 'orig')));
       const spans = [];
@@ -1205,7 +1207,29 @@
         dr.createDiv({ cls: 'mr-drawer-head', text: `全部批注（${(st.annotations || []).length}）` });
         (st.annotations || []).slice().reverse().forEach(a => {
           const it = dr.createDiv('mr-ann-item');
-          it.createDiv({ cls: 'mr-ann-q', text: `第 ${a.chapterIdx + 1} 章 · 「${a.quote}」` });
+          const rowTop = it.createDiv();
+          rowTop.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;';
+          rowTop.createDiv({ cls: 'mr-ann-q', text: `第 ${a.chapterIdx + 1} 章 · 「${a.quote}」` }).style.flex = '1';
+          const btns = rowTop.createDiv();
+          btns.style.cssText = 'display:flex;gap:4px;flex-shrink:0;';
+          const edB = btns.createEl('button', { cls: 'mr-btn', text: '✎' });
+          edB.title = '打开这条批注';
+          edB.onclick = ev => {
+            ev.stopPropagation();
+            this.idx = a.chapterIdx;
+            this.storyMode = (a.mode === 'story');
+            this.drawer = '';
+            this.render();
+            this.openBubbleModal(document.querySelector('.mr-root'), a, false);
+          };
+          const delB = btns.createEl('button', { cls: 'mr-btn', text: '🗑' });
+          delB.title = '删除这条批注';
+          delB.onclick = async ev => {
+            ev.stopPropagation();
+            st.annotations = (st.annotations || []).filter(x => x.id !== a.id);
+            await this.saveAll();
+            this.render();
+          };
           const txt = (a.messages || []).map(m => m.text).join(' / ');
           if (txt) it.createDiv({ cls: 'mr-ann-n', text: txt });
           it.onclick = () => { this.idx = a.chapterIdx; this.storyMode = (a.mode === 'story'); this.drawer = ''; this.render(); };
@@ -2007,8 +2031,9 @@
       const paraIdx = Number(node.dataset.para);
       let occ = 0;
       try {
+        const textRoot = node.querySelector('p') || node;
         const pre = range.cloneRange();
-        pre.selectNodeContents(node);
+        pre.selectNodeContents(textRoot);
         pre.setEnd(range.startContainer, range.startOffset);
         const beforeTxt = pre.toString();
         let p = 0;
