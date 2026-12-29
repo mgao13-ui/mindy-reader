@@ -509,6 +509,21 @@ html, body, #app {
   text-decoration: none !important;
 }
 .mr-pen-textcolor { background: transparent; color: var(--mr-ann, #B03A2E); font-weight: 600; }
+.mr-toc-item { display: flex; align-items: center; gap: 6px; }
+.mr-toc-add-flag {
+  border: none; background: transparent; cursor: pointer; font-size: 12px; opacity: 0.45; padding: 2px 4px; flex-shrink: 0;
+}
+.mr-toc-item:hover .mr-toc-add-flag { opacity: 1; }
+.mr-toc-tab-sub {
+  display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 22px; margin: 2px 0;
+  font-size: 12px; cursor: pointer; border-radius: 6px;
+  background: color-mix(in srgb, var(--tab-c, #5CE176) 14%, transparent);
+}
+.mr-toc-tab-sub:hover {
+  background: color-mix(in srgb, var(--tab-c, #5CE176) 24%, transparent);
+}
+.mr-toc-tab-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mr-toc-tab-del { border: none; background: transparent; color: var(--text-muted); cursor: pointer; font-size: 13px; padding: 0 2px; }
 .mr-tab-rail {
   position: fixed;
   right: 0;

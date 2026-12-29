@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v164';
+  const APP_VERSION = 'v165';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1168,8 +1168,38 @@
           const lv = hasTree ? Math.min(3, c.level || 0) : 0;
           const it = dr.createDiv({ cls: `mr-toc-item lv-${lv}` + (hasTree && lv === 0 ? ' is-parent' : '') + (ci === this.idx ? ' on' : '') });
           if (lv > 0) it.style.paddingLeft = `${10 + lv * 16}px`;
-          it.textContent = (lv > 0 ? '· ' : '') + c.title;
+          const tSpan = it.createSpan({ text: (lv > 0 ? '· ' : '') + c.title });
+          tSpan.style.flex = '1';
+          const addFlag = it.createEl('button', { cls: 'mr-toc-add-flag', text: '🔖' });
+          addFlag.title = '在此章贴一个透明书签';
+          addFlag.onclick = ev => { ev.stopPropagation(); this.openIndexTabModal(root, 0, '', ci); };
           it.onclick = async () => { this.idx = ci; this.drawer = ''; st.scrollRatio = 0; await this.persistTime(); this.render(); };
+
+          const chapTabs = (st.indexTabs || []).filter(t => t.chapterIdx === ci);
+          chapTabs.forEach((tb, cti) => {
+            const sub = dr.createDiv('mr-toc-tab-sub');
+            sub.style.paddingLeft = `${22 + lv * 16}px`;
+            sub.style.setProperty('--tab-c', tb.color || '#5CE176');
+            sub.createSpan({ cls: 'mr-index-tip' });
+            const subTitle = tb.customLabel && tb.label ? tb.label : (`第 ${cti + 1} 个` + (tb.quote ? ` · ${tb.quote.slice(0, 12)}` : ''));
+            sub.createSpan({ cls: 'mr-toc-tab-title', text: subTitle });
+            const subDel = sub.createEl('button', { cls: 'mr-toc-tab-del', text: '×' });
+            subDel.onclick = async ev => {
+              ev.stopPropagation();
+              const gi = (st.indexTabs || []).indexOf(tb);
+              if (gi >= 0) st.indexTabs.splice(gi, 1);
+              await this.saveAll();
+              this.render();
+            };
+            sub.onclick = async () => {
+              this.idx = ci;
+              this.drawer = '';
+              this._jumpToPara = tb.paraIdx || 0;
+              st.scrollRatio = 0;
+              await this.persistTime();
+              this.render();
+            };
+          });
         });
       } else if (this.drawer === 'anns') {
         const dr = main.createDiv('mr-drawer');
@@ -1661,12 +1691,13 @@
       });
     }
 
-    openIndexTabModal(root, paraIdx, quote) {
+    openIndexTabModal(root, paraIdx, quote, targetChapIdx) {
+      const chapI = targetChapIdx !== undefined ? targetChapIdx : this.idx;
       const st = this.bookState(this.activeBook.vaultPath);
       const ov = root.createDiv('mr-ov');
       const modal = ov.createDiv('mr-modal');
       modal.style.maxWidth = '360px';
-      modal.createDiv({ cls: 'mr-modal-quote', text: quote ? `🔖「${quote.slice(0, 26)}」` : `🔖 添加侧面透明索引书签（第 ${this.idx + 1} 章）` });
+      modal.createDiv({ cls: 'mr-modal-quote', text: quote ? `🔖「${quote.slice(0, 26)}」` : `🔖 添加侧面透明索引书签（第 ${chapI + 1} 章）` });
       const colors = [
         { c: '#38B6FF', n: '天蓝' },
         { c: '#5CE176', n: '荧光绿' },
@@ -1688,19 +1719,22 @@
           b.classList.add('on');
         };
       });
-      const inp = modal.createEl('input', { cls: 'mr-inp', attr: { type: 'text', placeholder: '写个短标签（如：重读 / 伏笔 / 这段）', value: (quote || '').slice(0, 6) } });
+      const inp = modal.createEl('input', { cls: 'mr-inp', attr: { type: 'text', placeholder: '写个小标题（不写则显示 第1个/第2个）', value: (quote || '').slice(0, 6) } });
       inp.style.width = '100%';
       const fRow = modal.createDiv('mr-foot-acts');
       fRow.style.marginTop = '12px';
       const okBtn = fRow.createEl('button', { cls: 'mr-btn on', text: '📌 贴到侧面' });
       okBtn.onclick = async () => {
         st.indexTabs = st.indexTabs || [];
+        const chapCount = st.indexTabs.filter(t => t.chapterIdx === chapI).length + 1;
+        const typed = inp.value.trim();
         st.indexTabs.push({
           id: 'it' + Date.now().toString(36),
-          chapterIdx: this.idx,
+          chapterIdx: chapI,
           paraIdx: paraIdx ?? 0,
           quote: quote || '',
-          label: inp.value.trim() || (quote || '').slice(0, 6) || `第${this.idx + 1}章`,
+          customLabel: !!typed,
+          label: typed || `第${chapCount}个`,
           color: chosen,
           ts: Date.now()
         });
