@@ -1552,25 +1552,40 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
   "oral": ${speakTxt ? '{"correction": "完全正确留空，有误写正确韩语整句", "edits": [{"wrong": "原句错词", "right": "改后词"}], "comment": "1句简短批注，重点用「」括起"}' : 'null'}
 }`;
       let raw = '';
-      for (const m of ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest']) {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.4 } })
-        });
-        if (res.ok) {
-          const j = await res.json();
-          raw = j?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          if (raw) break;
+      let lastErr = '';
+      for (const m of ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest']) {
+        const ac = new AbortController();
+        const timer = setTimeout(() => ac.abort(), 15000);
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: ac.signal,
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { temperature: 0.3, responseMimeType: 'application/json' }
+            })
+          });
+          clearTimeout(timer);
+          if (res.ok) {
+            const j = await res.json();
+            raw = j?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            if (raw) break;
+          } else {
+            lastErr = `${m}: HTTP ${res.status}`;
+          }
+        } catch (err) {
+          clearTimeout(timer);
+          lastErr = `${m}: ${err?.name === 'AbortError' ? '超时' : (err?.message || err)}`;
         }
       }
+      if (!raw) throw new Error(lastErr || '模型未返回内容');
       const cleaned = raw.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-      const parsed = JSON.parse(cleaned);
+      const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+      const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : cleaned);
       cur.teacherReview = Object.assign({ date: todayIso() }, parsed);
       cur._graded = true;
-      vList.forEach(v => { v._editing = false; });
-      sents.forEach(s => { s._editingNote = false; });
-      cur._editingOral = false;
+      this._activeEditKey = null;
       await this.plugin.saveData(d);
       new Notice('🧑‍🏫 老师已用红笔批改完这页作业！');
     } catch (e) {
@@ -1810,11 +1825,13 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       main.append(chk, t, writeBtn);
 
       const vg = tRev && Array.isArray(tRev.vocab) ? tRev.vocab.find(x => x.idx === idx) : null;
-      const vPair = $('div', 'mks-grade-pair');
-      if ((item.sentence || item._editing)) {
-        if (vg && (vg.correction || (vg.edits && vg.edits.length)) && item.sentence && !item._editing) {
+      const vKey = `v-${cur.id}-${idx}`;
+      const isVShort = String(item.sentence || '').trim().length > 0 && String(item.sentence || '').trim().length < 24;
+      const vPair = $('div', 'mks-grade-pair' + (isVShort ? ' is-short' : ''));
+      if (item.sentence || this._activeEditKey === vKey || item._editing) {
+        if (vg && (vg.correction || (vg.edits && vg.edits.length)) && item.sentence && this._activeEditKey !== vKey) {
           vPair.appendChild(this.renderRedPenInline(item.sentence, vg.correction, item.penColor || curPen, () => {
-            item._editing = true;
+            this._activeEditKey = vKey;
             this.render();
           }, vg.edits));
         } else {
@@ -1824,6 +1841,7 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
             el.style.color = item.penColor;
             this.plugin.saveData(d);
           });
+          inp.onblur = () => { if (this._activeEditKey === vKey) { this._activeEditKey = null; this.render(); } };
           vPair.appendChild(inp);
         }
       }
@@ -2073,11 +2091,13 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       }
 
       const sg = tRev && Array.isArray(tRev.sentences) ? tRev.sentences.find(x => x.idx === idx) : null;
-      const sPair = $('div', 'mks-grade-pair');
-      if ((s.note || '').trim() || s._showDict) {
-        if (sg && (sg.correction || (sg.edits && sg.edits.length)) && s.note && !s._editingNote) {
+      const sKey = `s-${cur.id}-${idx}`;
+      const isSShort = String(s.note || '').trim().length > 0 && String(s.note || '').trim().length < 24;
+      const sPair = $('div', 'mks-grade-pair' + (isSShort ? ' is-short' : ''));
+      if ((s.note || '').trim() || s._showDict || this._activeEditKey === sKey) {
+        if (sg && (sg.correction || (sg.edits && sg.edits.length)) && s.note && this._activeEditKey !== sKey) {
           sPair.appendChild(this.renderRedPenInline(s.note, sg.correction, s.penColor || curPen, () => {
-            s._editingNote = true;
+            this._activeEditKey = sKey;
             this.render();
           }, sg.edits));
         } else {
@@ -2087,6 +2107,7 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
             el.style.color = s.penColor;
             this.plugin.saveData(d);
           });
+          noteInp.onblur = () => { if (this._activeEditKey === sKey) { this._activeEditKey = null; this.render(); } };
           sPair.appendChild(noteInp);
         }
       }
@@ -2120,10 +2141,12 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
     pageWrap.appendChild(sSec);
     if (cur.speakPrompt) pageWrap.appendChild($('div', 'mks-hint', cur.speakPrompt));
     const og = tRev && tRev.oral ? tRev.oral : null;
-    const oPair = $('div', 'mks-grade-pair');
-    if (og && (og.correction || (og.edits && og.edits.length)) && (cur.speakText || '').trim() && !cur._editingOral) {
+    const oKey = `o-${cur.id}`;
+    const isOShort = String(cur.speakText || '').trim().length > 0 && String(cur.speakText || '').trim().length < 24;
+    const oPair = $('div', 'mks-grade-pair' + (isOShort ? ' is-short' : ''));
+    if (og && (og.correction || (og.edits && og.edits.length)) && (cur.speakText || '').trim() && this._activeEditKey !== oKey) {
       oPair.appendChild(this.renderRedPenInline(cur.speakText, og.correction, cur.speakPenColor || curPen, () => {
-        cur._editingOral = true;
+        this._activeEditKey = oKey;
         this.render();
       }, og.edits));
     } else {
@@ -2133,6 +2156,7 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
         el.style.color = cur.speakPenColor;
         this.plugin.saveData(d);
       });
+      ta.onblur = () => { if (this._activeEditKey === oKey) { this._activeEditKey = null; this.render(); } };
       oPair.appendChild(ta);
     }
     if (og && (cur.speakText || '').trim() && og.comment) {
