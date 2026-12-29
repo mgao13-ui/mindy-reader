@@ -469,9 +469,32 @@ html, body, #app {
   mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='64' viewBox='0 0 320 64' preserveAspectRatio='none'><path d='M294 41C270 55 200 62 148 60C96 58 40 52 22 43C8 35 14 22 40 15C84 4 178 3 236 9C276 13 298 25 292 44C289 52 280 55 272 55' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' vector-effect='non-scaling-stroke'/></svg>") center / 100% 100% no-repeat;
 }
 .mr-pen-frame { background: transparent; box-shadow: 0 0 0 1.6px var(--mr-ann, #2E7D6B); border-radius: 4px; }
-.mr-pen-wave { background: transparent; text-decoration: underline wavy var(--mr-ann, #7D4FA6) 2px; text-underline-offset: 4px; }
-.mr-pen-underline { background: transparent; text-decoration: underline var(--mr-ann, #2C5F9E) 2px; text-underline-offset: 3px; }
-.mr-pen-strike { background: transparent; text-decoration: line-through var(--mr-ann, #C0392B) 2px; }
+.mr-pen-wave {
+  background-color: transparent !important;
+  background-image: var(--mr-svg, url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='11' viewBox='0 0 140 11'><path d='M1 6.5C4.5 4 7.5 4 11 6.5C14.5 9 17.5 9 21 6.5C24.5 4 27.5 4 31 6.5C34.5 9 37.5 9 41 6.5C44.5 4 47.5 4 51 6.5C54.5 9 57.5 9 61 6.5C64.5 4 67.5 4 71 6.5C74.5 9 77.5 9 81 6.5C84.5 4 87.5 4 91 6.5C94.5 9 97.5 9 101 6.5C104.5 4 107.5 4 111 6.5C114.5 9 117.5 9 121 6.5C124.5 4 127.5 4 131 6.5C134.5 9 137.5 9 139 7' fill='none' stroke='%237D4FA6' stroke-width='1.7' stroke-linecap='round'/></svg>"));
+  background-size: 140px 11px;
+  background-position: 0 100%;
+  background-repeat: repeat-x;
+  padding-bottom: 0.25em !important;
+  text-decoration: none !important;
+}
+.mr-pen-underline {
+  background-color: transparent !important;
+  background-image: var(--mr-svg, url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='9' viewBox='0 0 140 9'><path d='M2 5.8C14 4.6 26 6.8 40 5.2C54 3.8 70 6.6 84 5C98 3.6 112 6.4 124 5C130 4.4 136 5.6 138 5.2' fill='none' stroke='%232C5F9E' stroke-width='1.8' stroke-linecap='round'/></svg>"));
+  background-size: 140px 9px;
+  background-position: 0 100%;
+  background-repeat: repeat-x;
+  padding-bottom: 0.2em !important;
+  text-decoration: none !important;
+}
+.mr-pen-strike {
+  background-color: transparent !important;
+  background-image: var(--mr-svg, url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='10' viewBox='0 0 140 10'><path d='M2 5C22 4.4 46 5.6 70 4.8C94 4 116 5.6 138 4.6' fill='none' stroke='%23C0392B' stroke-width='1.8' stroke-linecap='round'/></svg>"));
+  background-size: 140px 10px;
+  background-position: 0 54%;
+  background-repeat: repeat-x;
+  text-decoration: none !important;
+}
 .mr-pen-textcolor { background: transparent; color: var(--mr-ann, #B03A2E); font-weight: 600; }
 .mr-flash { animation: mrPulse 1.4s ease; }
 @keyframes mrPulse { 0%,100% { box-shadow: none; } 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--interactive-accent) 40%, transparent); } }
@@ -1432,16 +1455,14 @@ html, body, #app {
   -webkit-box-decoration-break: clone;
 }
 .mr-cm-ul {
-  text-decoration: underline;
-  text-decoration-color: currentColor;
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 3px;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='9' viewBox='0 0 140 9'><path d='M2 5.8C14 4.6 26 6.8 40 5.2C54 3.8 70 6.6 84 5C98 3.6 112 6.4 124 5C130 4.4 136 5.6 138 5.2' fill='none' stroke='%232C5F9E' stroke-width='1.7' stroke-linecap='round'/></svg>");
+  background-size: 140px 9px; background-position: 0 100%; background-repeat: repeat-x;
+  padding-bottom: 0.18em; text-decoration: none;
 }
 .mr-cm-wave {
-  text-decoration: underline wavy;
-  text-decoration-color: currentColor;
-  text-decoration-thickness: 1.4px;
-  text-underline-offset: 3px;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='11' viewBox='0 0 140 11'><path d='M1 6.5C4.5 4 7.5 4 11 6.5C14.5 9 17.5 9 21 6.5C24.5 4 27.5 4 31 6.5C34.5 9 37.5 9 41 6.5C44.5 4 47.5 4 51 6.5C54.5 9 57.5 9 61 6.5C64.5 4 67.5 4 71 6.5C74.5 9 77.5 9 81 6.5C84.5 4 87.5 4 91 6.5C94.5 9 97.5 9 101 6.5C104.5 4 107.5 4 111 6.5C114.5 9 117.5 9 121 6.5C124.5 4 127.5 4 131 6.5C134.5 9 137.5 9 139 7' fill='none' stroke='%237D4FA6' stroke-width='1.6' stroke-linecap='round'/></svg>");
+  background-size: 140px 11px; background-position: 0 100%; background-repeat: repeat-x;
+  padding-bottom: 0.22em; text-decoration: none;
 }
 .mr-cm-b { font-weight: 700; }
 .mr-fmt-bar {

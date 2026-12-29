@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v161';
+  const APP_VERSION = 'v162';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1011,7 +1011,17 @@
           const col = annCommentColor(sp.ann);
           const rawPen = sp.ann.pen || 'highlight';
           const pen = rawPen === 'hl' ? 'highlight' : rawPen === 'under' ? 'underline' : rawPen;
-          chunk = `<mark class="mr-pen mr-pen-${pen}" data-ann="${escHtml(sp.ann.id)}" style="--mr-ann:${col}">${chunk}</mark>`;
+          let svgStyle = '';
+          if (pen === 'underline' || pen === 'wave' || pen === 'strike') {
+            const sc = encodeURIComponent(col);
+            const svg = pen === 'wave'
+              ? `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='11' viewBox='0 0 140 11'><path d='M1 6.5C4.5 4 7.5 4 11 6.5C14.5 9 17.5 9 21 6.5C24.5 4 27.5 4 31 6.5C34.5 9 37.5 9 41 6.5C44.5 4 47.5 4 51 6.5C54.5 9 57.5 9 61 6.5C64.5 4 67.5 4 71 6.5C74.5 9 77.5 9 81 6.5C84.5 4 87.5 4 91 6.5C94.5 9 97.5 9 101 6.5C104.5 4 107.5 4 111 6.5C114.5 9 117.5 9 121 6.5C124.5 4 127.5 4 131 6.5C134.5 9 137.5 9 139 7' fill='none' stroke='${sc}' stroke-width='1.7' stroke-linecap='round'/></svg>`
+              : pen === 'underline'
+              ? `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='9' viewBox='0 0 140 9'><path d='M2 5.8C14 4.6 26 6.8 40 5.2C54 3.8 70 6.6 84 5C98 3.6 112 6.4 124 5C130 4.4 136 5.6 138 5.2' fill='none' stroke='${sc}' stroke-width='1.8' stroke-linecap='round'/></svg>`
+              : `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='10' viewBox='0 0 140 10'><path d='M2 5C22 4.4 46 5.6 70 4.8C94 4 116 5.6 138 4.6' fill='none' stroke='${sc}' stroke-width='1.8' stroke-linecap='round'/></svg>`;
+            svgStyle = `;--mr-svg:url("${svg}")`;
+          }
+          chunk = `<mark class="mr-pen mr-pen-${pen}" data-ann="${escHtml(sp.ann.id)}" style="--mr-ann:${col}${svgStyle}">${chunk}</mark>`;
         }
         out += chunk;
       }
