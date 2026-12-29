@@ -434,6 +434,95 @@ const GRAMMAR_TOPICS = [
   }
 ];
 
+const CONJUGATION_RULES = [
+  {
+    id: 'ha-rule',
+    title: '하다 变形与连接词尾 -고（高频易错）',
+    rule: '하다 接 -아/어 时一律变 해（해요 / 했어요）；但接 -고 / -지만 / -면 等辅音开头词尾时，直接去掉 다 接在词干 하 后！',
+    examples: ['사용하다 → 사용해요（现在）/ 사용했어요（过去）', '连接：사용하다 + -고 → 사용하고（✗ 不能写成 사용해고）', '하다 形容词：편하다 → 편해요 / 편하고 / 편하면'],
+    topicId: 'irregular', itemMatch: '하다'
+  },
+  {
+    id: 'ao-eo-jida',
+    title: '状态变化 -아/어지다 + -(으)ㄹ 수 있다',
+    rule: '① 先把形容词按阴阳元音（ㅏ/ㅗ→아，하다→해，其余→어）变成 -아/어지다；② 再把 지다 当动词去掉 다 接 -ㄹ 수 있어요。',
+    examples: ['편하다 → 편해지다 → 편해질 수 있어요（可以变得自在）', '따뜻하다 → 따뜻해지다 → 따뜻해져요（变得温暖）', '좋다 → 좋아지다 → 좋아질 수 있어요（可以变好）'],
+    topicId: 'patterns', itemMatch: '수 있다'
+  },
+  {
+    id: 'bieup-irreg',
+    title: 'ㅂ 不规则变形（形容词高频）',
+    rule: '词干收音 ㅂ 遇元音（-아/어、-(으)면、-(으)ㄴ）时，ㅂ 脱落变成 우（仅 돕다/곱다 变 오），再接 -어요/-면/-ㄴ。',
+    examples: ['어렵다 → 어려우 + 어요 = 어려워요 / 어려우면 / 어려운', '쉽다 → 쉬워요 / 쉬우면 / 쉬운 / 쉬울 수 있어요', '덥다 → 더워요 / 더우면（例外规则：입다→입어요，잡다→잡아요）'],
+    topicId: 'irregular', itemMatch: 'ㅂ'
+  },
+  {
+    id: 'digeut-irreg',
+    title: 'ㄷ 不规则变形',
+    rule: '词干收音 ㄷ 遇元音开头词尾时，ㄷ 变成 ㄹ；遇辅音词尾（-고 / -지만）时保持 ㄷ 不变。',
+    examples: ['듣다 → 들어요 / 들었어요 / 들으면（听）', '걷다 → 걸어요 / 걸었어요 / 걸으면（走）', '例外规则不变：닫다→닫아요，받다→받아요，믿다→믿어요'],
+    topicId: 'irregular', itemMatch: 'ㄷ'
+  },
+  {
+    id: 'reu-irreg',
+    title: '르 不规则变形',
+    rule: '词干以 르 结尾遇 -아/어 时：ㅡ 脱落，同时在前一个字下面补一个收音 ㄹ，变成「ㄹ라 / ㄹ러」。',
+    examples: ['모르다 → 몰 + 라요 = 몰라요 / 몰랐어요（不知道）', '빠르다 → 빨 + 라요 = 빨라요（快）', '부르다 → 불 + 러요 = 불러요（叫/唱）'],
+    topicId: 'irregular', itemMatch: '르'
+  },
+  {
+    id: 'eu-drop',
+    title: 'ㅡ 脱落规则',
+    rule: '词干以 ㅡ 结尾遇 -아/어 时，ㅡ 直接脱落；看前一个音节决定接 아（ㅏ/ㅗ）还是 어（其余或单音节）。',
+    examples: ['들르다 → 들렀어요（顺道去，前字 들 非 ㅏ/ㅗ → 接 었）', '바쁘다 → 바빠요（忙，前字 바 是 ㅏ → 接 아）', '쓰다 → 써요 / 썼어요（写/用，单音节 → 接 어）'],
+    topicId: 'irregular', itemMatch: 'ㅡ'
+  },
+  {
+    id: 'rieul-drop',
+    title: 'ㄹ 脱落规则',
+    rule: '词干收音 ㄹ 遇「ㄴ / ㅂ / ㅅ」开头词尾（-는 / -(으)ㄴ / -ㅂ니다 / -(으)세요）时，ㄹ 直接脱落。',
+    examples: ['살다 → 삽니다 / 사세요 / 사는 곳（住）', '알다 → 압니다 / 아세요 / 아는 사람（知道）', '만들다 → 만듭니다 / 만드세요 / 만든（做）'],
+    topicId: 'irregular', itemMatch: 'ㄹ'
+  },
+  {
+    id: 'siot-irreg',
+    title: 'ㅅ 不规则变形',
+    rule: '词干收音 ㅅ 遇元音时，ㅅ 脱落，且前后元音不合并（分开读）。',
+    examples: ['낫다（变好/痊愈）→ 나아요 / 나을 거예요', '짓다（建/做饭）→ 지어요 / 지었어요', '例外规则不变：웃다→웃어요，씻다→씻어요，벗다→벗어요'],
+    topicId: 'irregular', itemMatch: 'ㅅ'
+  },
+  {
+    id: 'hieut-irreg',
+    title: 'ㅎ 不规则变形（状态/颜色词）',
+    rule: '词干收音 ㅎ 遇 -아/어 时，ㅎ 脱落并与元音融合为 애/얘；遇 -(으)ㄴ 时 ㅎ 脱落直接加 ㄴ。',
+    examples: ['어떻다 → 어때요 / 어떤（怎么样/怎样的）', '그렇다 → 그래요 / 그런（那样）', '파랗다 → 파래요 / 파란（蓝）'],
+    topicId: 'irregular', itemMatch: 'ㅎ'
+  },
+  {
+    id: 'noun-mod',
+    title: '定语修饰名词：现在 -는 / 过去 -(으)ㄴ / 将来 -(으)ㄹ',
+    rule: '修饰后面的名词时：动词用 -는（现在）、-(으)ㄴ（过去）、-(으)ㄹ（将来）；形容词一律用 -(으)ㄴ。',
+    examples: ['动词现在：먹는 음식（吃的食物）/ 가는 길（去的路）', '动词过去：찍은 사진（拍的照片）/ 옮긴 짐（搬的行李）', '形容词：편한 자리（舒服的座位）/ 새로운 취미（新爱好）'],
+    topicId: 'patterns', itemMatch: '定语'
+  }
+];
+
+function getDailyConjugationRule(cur) {
+  if (cur && cur.conjugationRule) return cur.conjugationRule;
+  const txt = `${(cur && cur.title) || ''} ${(cur && cur.targetPattern) || ''} ${((cur && cur.grammar) || []).join(' ')} ${((cur && cur.sentences) || []).map(s => s.kr).join(' ')}`;
+  if (/아\/어지다|해질|해져/.test(txt)) return CONJUGATION_RULES[1];
+  if (/ㅂ불규칙|어렵|쉽|덥|춥|반갑|고맙/.test(txt)) return CONJUGATION_RULES[2];
+  if (/ㄷ불규칙|들어|걸어|물어/.test(txt)) return CONJUGATION_RULES[3];
+  if (/르불규칙|몰라|빨라|달라|불러/.test(txt)) return CONJUGATION_RULES[4];
+  if (/ㅡ탈락|들르|바쁘|아프|예쁘/.test(txt)) return CONJUGATION_RULES[5];
+  if (/ㄹ탈락|살다|알다|만들|길다/.test(txt)) return CONJUGATION_RULES[6];
+  if (/ㅅ불규칙|나아|지어요/.test(txt)) return CONJUGATION_RULES[7];
+  if (/ㅎ불규칙|어떻|그렇|이렇|파랗/.test(txt)) return CONJUGATION_RULES[8];
+  if (/-\(으\)ㄴ|-\(으\)ㄹ|-는\s/.test(txt)) return CONJUGATION_RULES[9];
+  const seed = String((cur && cur.id) || '').split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+  return CONJUGATION_RULES[seed % CONJUGATION_RULES.length];
+}
+
 function detectLessonPitfalls(cur) {
   const out = [];
   if (Array.isArray(cur && cur.pitfalls)) cur.pitfalls.forEach(p => { if (p) out.push(p); });
@@ -1521,6 +1610,8 @@ class KoreanCenterView extends ItemView {
     const base = [
       'auto',
       'gemini-flash-latest',
+      'gemini-3.5-flash',
+      'gemini-3.5-flash-lite',
       'gemini-2.5-flash',
       'gemini-2.5-flash-lite',
       'gemini-2.5-pro',
@@ -1949,6 +2040,28 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       chips.appendChild(b);
     });
     pageWrap.appendChild(chips);
+
+    const conj = getDailyConjugationRule(cur);
+    if (conj) {
+      const cBox = $('div', 'mks-conj-card');
+      const cHead = $('div', 'mks-conj-head');
+      cHead.append($('span', 'mks-conj-title', `🔄 今日变形规则：${conj.title}`));
+      const cLink = $('button', 'mks-btn', '🗺 语法详情 →');
+      cLink.onclick = () => {
+        this.grammarTopic = conj.topicId || 'irregular';
+        this._grammarFocus = conj.itemMatch || '';
+        this._grammarReturn = { tab: 'study', studyPage: 'day', label: `${cur.dayLabel || cur.id} 精听` };
+        this.tab = 'grammar';
+        this.render();
+      };
+      cHead.appendChild(cLink);
+      cBox.appendChild(cHead);
+      if (conj.rule) cBox.appendChild($('div', 'mks-conj-rule', conj.rule));
+      if (Array.isArray(conj.examples)) {
+        conj.examples.forEach(ex => cBox.appendChild($('div', 'mks-conj-ex', '• ' + ex)));
+      }
+      pageWrap.appendChild(cBox);
+    }
 
     const pitfalls = detectLessonPitfalls(cur);
     if (pitfalls.length) {
