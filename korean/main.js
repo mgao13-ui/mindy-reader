@@ -2404,12 +2404,13 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       const sKey = `s-${cur.id}-${idx}`;
       const isSShort = String(s.note || '').trim().length > 0 && String(s.note || '').trim().length < 24;
       const sPair = $('div', 'mks-grade-pair' + (isSShort ? ' is-short' : ''));
+      const inlineTarget = sg && (sg.correction || (sg.edits && sg.edits.length)) ? sg.correction : (cur._graded && (s.note || '').trim() ? s.kr : '');
       if ((s.note || '').trim() || s._showDict || this._activeEditKey === sKey) {
-        if (sg && (sg.correction || (sg.edits && sg.edits.length)) && s.note && this._activeEditKey !== sKey) {
-          sPair.appendChild(this.renderRedPenInline(s.note, sg.correction, s.penColor || curPen, () => {
+        if ((inlineTarget || (sg && sg.edits && sg.edits.length)) && s.note && this._activeEditKey !== sKey) {
+          sPair.appendChild(this.renderRedPenInline(s.note, inlineTarget, s.penColor || curPen, () => {
             this._activeEditKey = sKey;
             this.render();
-          }, sg.edits));
+          }, sg ? sg.edits : null));
         } else {
           const noteInp = this.makeAutoTextarea('mks-inline-pen', s.note || '', s.penColor || curPen, '', (v, el) => {
             s.note = v;

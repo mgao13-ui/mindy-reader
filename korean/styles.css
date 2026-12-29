@@ -1476,13 +1476,13 @@
   background: transparent !important; padding: 2px 4px !important;
   font-family: var(--mdl-hand-kr, "MDLHandKR", "MindyKoreanFont"), var(--mdl-hand-cn, "MDLHandCNZiyouBold", sans-serif);
   font-size: calc(16px * var(--kr-scale, 1)); line-height: 1.65;
-  resize: none; overflow: hidden; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;
+  resize: none; overflow: hidden; white-space: pre-wrap; word-break: keep-all; overflow-wrap: break-word;
   box-sizing: border-box;
 }
 .mks-inline-pen::placeholder { color: rgba(140, 126, 109, 0.55); font-size: 13px; }
 .mks-inline-ta { width: 100%; resize: vertical; }
 .mks-paper-sent {
-  padding: 8px 0 10px; border-bottom: 1px dashed rgba(150, 128, 98, 0.22);
+  padding: 6px 0 8px; border-bottom: none;
 }
 .mks-paper-num {
   width: 22px; height: 22px; border-radius: 999px; border: 1px solid rgba(155, 90, 44, 0.38);
@@ -1529,7 +1529,7 @@
   padding: 2px 4px; line-height: 1.65;
   font-family: var(--mdl-hand-kr, "MDLHandKR", "MindyKoreanFont"), var(--mdl-hand-cn, "MDLHandCNZiyouBold", sans-serif);
   font-size: calc(15.5px * var(--kr-scale, 1));
-  white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;
+  white-space: pre-wrap; word-break: keep-all; overflow-wrap: break-word;
 }
 .mks-rp-wrong {
   text-decoration: line-through rgba(185, 56, 46, 0.85) 2px;
