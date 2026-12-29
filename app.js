@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v219';
+  const APP_VERSION = 'v220';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -2340,9 +2340,9 @@
           } else {
             wrap.createDiv('mr-msg-bubble').innerHTML = formatCommentHtml(m.text);
             const ma = wrap.createDiv('mr-msg-acts');
-            ma.createEl('button', { cls: 'mr-msg-act', text: m.hideOnPage ? '👁 上页' : '🙈 仅弹窗' }).onclick = async () => { m.hideOnPage = !m.hideOnPage; await this.saveAll(); renderMsgs(); this.render(); };
+            ma.createEl('button', { cls: 'mr-msg-act', text: m.hideOnPage ? '👁 上页' : '🙈 仅弹窗' }).onclick = async () => { m.hideOnPage = !m.hideOnPage; await this.saveAll(); renderMsgs(); };
             ma.createEl('button', { cls: 'mr-msg-act', text: '✎ 修改' }).onclick = () => { m._editing = true; renderMsgs(); };
-            ma.createEl('button', { cls: 'mr-msg-act', text: '🗑 删除' }).onclick = async () => { ann.messages.splice(mi, 1); await this.saveAll(); renderMsgs(); this.render(); };
+            ma.createEl('button', { cls: 'mr-msg-act', text: '🗑 删除' }).onclick = async () => { ann.messages.splice(mi, 1); await this.saveAll(); renderMsgs(); };
           }
         });
       };
@@ -2356,12 +2356,14 @@
       const sendBtn = acts.createEl('button', { cls: 'mr-btn on', text: '保存' });
       sendBtn.onclick = async () => {
         const v = ta.value.trim();
+        if (!ann.pen || ann.pen === 'none') ann.pen = 'underline';
         if (isNew && !st.annotations.some(x => x.id === ann.id)) st.annotations.push(ann);
         if (v) { ann.messages.push({ author: 'me', text: v, ts: Date.now() }); ta.value = ''; }
         await this.saveAll(); ov.remove(); this.render();
       };
       const askAiWithMode = async (hideQuestionOnPage) => {
         const v = ta.value.trim();
+        if (!ann.pen || ann.pen === 'none') ann.pen = 'underline';
         if (isNew && !st.annotations.some(x => x.id === ann.id)) st.annotations.push(ann);
         if (v) { ann.messages.push({ author: 'me', text: v, ts: Date.now(), ...(hideQuestionOnPage ? { hideOnPage: true } : {}) }); ta.value = ''; renderMsgs(); }
         if (!ann.messages.length) { Notice('先写一句你的想法吧～'); return; }
@@ -2389,7 +2391,7 @@ ${hist}
 请直接给出下一句回复（不要加前缀）：`;
           const reply = await this.askGemini(prompt);
           ann.messages.push({ author: '🤖', text: reply, ts: Date.now(), hideOnPage: true });
-          await this.saveAll(); renderMsgs(); this.render();
+          await this.saveAll(); renderMsgs();
         } catch (e) {
           Notice(e.message || 'AI 回复失败');
         } finally {
