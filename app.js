@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v160';
+  const APP_VERSION = 'v161';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1804,9 +1804,10 @@
           const wrap = thread.createDiv('mr-msg-wrap ' + (isAi ? 'ai' : 'me'));
           if (isAi) wrap.createDiv({ cls: 'mr-msg-sender', text: '↳' });
           if (m._editing) {
-            const edTa = wrap.createEl('textarea', { cls: 'mr-ta', attr: { rows: '3' } });
+            wrap.classList.add('is-editing');
+            const edTa = wrap.createEl('textarea', { cls: 'mr-ta', attr: { rows: '5' } });
             edTa.value = m.text || '';
-            autoGrowTa(edTa, 64, 240);
+            autoGrowTa(edTa, 120, 360);
             activeTa = edTa;
             edTa.onfocus = () => { activeTa = edTa; };
             const ea = wrap.createDiv('mr-msg-acts');

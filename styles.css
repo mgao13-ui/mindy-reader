@@ -821,6 +821,15 @@ html, body, #app {
   gap: 8px;
   background: var(--background-secondary);
 }
+.mr-msg.is-editing {
+  max-width: 100% !important;
+  width: 100% !important;
+  align-self: stretch !important;
+}
+.mr-msg.is-editing .mr-ta {
+  width: 100% !important;
+  min-height: 120px;
+}
 .mr-ta,
 .mr-ta:hover,
 .mr-ta:focus,
@@ -836,7 +845,16 @@ html, body, #app {
   resize: vertical;
   box-sizing: border-box;
 }
-.theme-light .mr-modal .mr-ta,
+.theme-light .mr-modal .mr-msg.is-editing {
+  max-width: 100% !important;
+  width: 100% !important;
+  align-self: stretch !important;
+}
+.mr-msg.is-editing .mr-ta {
+  width: 100% !important;
+  min-height: 120px;
+}
+.mr-ta,
 .theme-light .mr-modal .mr-ta:focus {
   background: #ffffff !important;
   color: #222222 !important;
