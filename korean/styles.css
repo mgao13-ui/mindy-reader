@@ -1088,3 +1088,53 @@
 .mks-ana-inp:focus {
   border-bottom-color: color-mix(in srgb, var(--mdl-ink-blue, #1d4e89) 55%, transparent) !important;
 }
+
+/* 精听课页顶部导航与控制栏分层排版 */
+.mks-nav-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 0 10px; margin-bottom: 10px;
+  border-bottom: 1px dashed var(--background-modifier-border);
+}
+.mks-home-btn {
+  flex-shrink: 0; white-space: nowrap;
+  padding: 5px 10px !important; border-radius: 999px !important;
+  border: 1px solid var(--background-modifier-border) !important;
+  border-bottom: 1px solid var(--background-modifier-border) !important;
+  font-size: 12.5px !important;
+}
+.mks-day-strip {
+  display: flex; align-items: center; gap: 6px;
+  overflow-x: auto; scrollbar-width: none; flex: 1; padding: 2px 0;
+}
+.mks-day-strip::-webkit-scrollbar { display: none; }
+.mks-day-strip .mks-daytab {
+  flex-shrink: 0; white-space: nowrap;
+  padding: 5px 11px !important; border-radius: 999px !important;
+  border: 1px solid transparent !important; border-bottom: none !important;
+  font-size: 12.5px !important; line-height: 1.2 !important;
+}
+.mks-day-strip .mks-daytab.on {
+  background: color-mix(in srgb, var(--mdl-ink-blue, #1d4e89) 12%, transparent) !important;
+  border-color: color-mix(in srgb, var(--mdl-ink-blue, #1d4e89) 35%, transparent) !important;
+  color: var(--mdl-ink-blue, #1d4e89) !important; font-weight: 600;
+}
+.mks-ctrl-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  margin: 10px 0 14px; padding: 8px 10px; border-radius: 12px;
+  background: color-mix(in srgb, var(--background-secondary) 72%, transparent);
+  border: 1px solid var(--background-modifier-border);
+}
+.mks-ctrl-row .mks-btn,
+.mks-ctrl-row .mks-mode-sel {
+  height: 30px; line-height: 1; padding: 0 10px !important;
+  border-radius: 8px !important; font-size: 12.5px !important;
+  border: 1px solid var(--background-modifier-border) !important;
+  border-bottom: 1px solid var(--background-modifier-border) !important;
+  background: var(--background-primary) !important;
+  display: inline-flex; align-items: center; margin: 0;
+}
+.mks-ctrl-row .mks-btn.on {
+  background: color-mix(in srgb, var(--mdl-ink-blue, #1d4e89) 12%, var(--background-primary)) !important;
+  border-color: color-mix(in srgb, var(--mdl-ink-blue, #1d4e89) 45%, transparent) !important;
+  color: var(--mdl-ink-blue, #1d4e89) !important; font-weight: 600;
+}

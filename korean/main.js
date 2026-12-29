@@ -1232,16 +1232,23 @@ class KoreanCenterView extends ItemView {
     const cur = lessons.find(l => l.id === d.activeDayId) || lessons[0];
     if (!cur) { wrap.appendChild($('p', 'mks-sub', '暂无课程')); return; }
 
-    const top = $('div', 'mks-topbar');
-    const homeBtn = $('button', 'mks-btn', '← 首页');
+    const topNav = $('div', 'mks-nav-row');
+    const homeBtn = $('button', 'mks-btn mks-home-btn', '← 首页');
     homeBtn.onclick = () => { this.stopAudio(); this.studyPage = 'home'; this.render(); };
-    top.appendChild(homeBtn);
+    topNav.appendChild(homeBtn);
+    const dayStrip = $('div', 'mks-day-strip');
     lessons.filter(l => l.week === cur.week).forEach(l => {
       const b = $('button', 'mks-daytab' + (l.id === cur.id ? ' on' : ''), l.dayLabel);
       b.onclick = async () => { this.stopAudio(); d.activeDayId = l.id; await this.ensureDailyVocab(l.id); await this.plugin.saveData(d); this.render(); };
-      top.appendChild(b);
+      dayStrip.appendChild(b);
     });
-    top.appendChild($('span', 'mks-spacer'));
+    topNav.appendChild(dayStrip);
+    wrap.appendChild(topNav);
+
+    wrap.appendChild($('h1', 'mks-h1', cur.title));
+    wrap.appendChild($('div', 'mks-sub', `${cur.week} · ${cur.id}`));
+
+    const ctrlRow = $('div', 'mks-ctrl-row');
     const blindBtn = $('button', 'mks-btn' + (d.blindMode ? ' on' : ''), d.blindMode ? '🙈 盲听开' : '👁 整篇原文');
     blindBtn.onclick = async () => { d.blindMode = !d.blindMode; await this.plugin.saveData(d); this.render(); };
     const gradeBtn = $('button', 'mks-btn' + (cur._graded ? ' on' : ''), cur._graded ? '✅ 收起批改' : '✅ 一键批改');
@@ -1268,11 +1275,8 @@ class KoreanCenterView extends ItemView {
       sel.onchange = () => { this.studyMode = sel.value; this.render(); };
       return sel;
     };
-    top.append(mkModeSel(), blindBtn, gradeBtn, spd);
-    wrap.appendChild(top);
-
-    wrap.appendChild($('h1', 'mks-h1', cur.title));
-    wrap.appendChild($('div', 'mks-sub', `${cur.week} · ${cur.id}`));
+    ctrlRow.append(mkModeSel(), blindBtn, gradeBtn, spd);
+    wrap.appendChild(ctrlRow);
 
     const vSec = $('div', 'mks-sec');
     vSec.append('📌 今日随机 3 词');
