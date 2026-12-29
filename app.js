@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v178';
+  const APP_VERSION = 'v179';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1472,7 +1472,11 @@
             const rc = el.getBoundingClientRect();
             const rx = (ev.clientX - rc.left) / Math.max(1, rc.width);
             const ry = (ev.clientY - rc.top) / Math.max(1, rc.height);
-            if (rx < 0.22 || rx > 0.78 || ry < 0.22 || ry > 0.78) return;
+            if (rx < 0.22 || rx > 0.78 || ry < 0.22 || ry > 0.78) {
+              document.querySelectorAll('.mr-page-sticker.is-sel').forEach(x => { if (x !== el) x.classList.remove('is-sel'); });
+              el.classList.toggle('is-sel');
+              return;
+            }
             this.openSketchZoomModal(root, s, SKETCH_PAPERS);
           });
         } else if (isNote) {
@@ -2635,7 +2639,20 @@
         im.onload = () => {
           const sc = Math.min(cv.width / im.width, cv.height / im.height, 1);
           const dw = im.width * sc, dh = im.height * sc;
-          ctx.drawImage(im, (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
+          const dx = (cv.width - dw) / 2, dy = (cv.height - dh) / 2;
+          ctx.drawImage(im, dx, dy, dw, dh);
+          // 若旧版贴纸把米黄/方格底色烘进图片里，自动剥离浅色底只保留笔迹，方便随时换任何纸底
+          const p0 = ctx.getImageData(Math.round(dx + 2), Math.round(dy + 2), 1, 1).data;
+          if (p0[3] > 200 && p0[0] > 220 && p0[1] > 210 && p0[2] > 180) {
+            const id = ctx.getImageData(0, 0, cv.width, cv.height);
+            const a = id.data;
+            for (let i = 0; i < a.length; i += 4) {
+              if (a[i + 3] > 0 && a[i] > 215 && a[i + 1] > 205 && a[i + 2] > 175) {
+                a[i + 3] = 0;
+              }
+            }
+            ctx.putImageData(id, 0, 0);
+          }
         };
         im.src = existing.img;
       }

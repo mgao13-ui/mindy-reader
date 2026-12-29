@@ -1486,8 +1486,13 @@ html, body, #app {
   border-radius: 999px; padding: 2px 6px; gap: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.16);
   white-space: nowrap;
 }
-.mr-page-sticker:hover .mr-stk-tools,
+.mr-page-sticker .mr-ann-resize { display: none; }
 .mr-page-sticker.is-sel .mr-stk-tools { display: flex; }
+.mr-page-sticker.is-sel .mr-ann-resize { display: block; }
+@media (hover: hover) {
+  .mr-page-sticker:hover .mr-stk-tools { display: flex; }
+  .mr-page-sticker:hover .mr-ann-resize { display: block; }
+}
 .mr-stk-act {
   border: none !important; background: transparent !important; color: var(--text-normal);
   font-size: 12px; padding: 2px 5px; cursor: pointer;
