@@ -1520,52 +1520,19 @@ html, body, #app {
   font-size: 12px; padding: 2px 5px; cursor: pointer;
 }
 
-/* ===== 分页模式（竖屏单页 / 横屏并排双页，单页宽高一致） ===== */
+/* ===== 分页模式（直接复用 A4 纸页，一页一屏，左右滑动翻页） ===== */
 .mr-root.mr-page-mode .mr-body-wrap {
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--mr-pady, 20px) var(--mr-padx, 28px);
+  overflow-y: auto;
+  overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch;
 }
 .mr-page-vp {
   position: relative;
-  overflow: hidden;
-  height: 100%;
+  overflow: visible;
   margin: 0 auto;
-  box-sizing: content-box;
-  border: 1px dashed color-mix(in srgb, var(--text-faint) 26%, transparent);
-  border-radius: 8px;
-}
-.mr-page-vp.is-two::after {
-  content: '';
-  position: absolute;
-  top: 2%;
-  bottom: 2%;
-  left: 50%;
-  width: 24px;
-  transform: translateX(-50%);
-  border-left: 1px dashed color-mix(in srgb, var(--text-faint) 24%, transparent);
-  border-right: 1px dashed color-mix(in srgb, var(--text-faint) 24%, transparent);
-  background: color-mix(in srgb, var(--background-primary) 16%, transparent);
-  pointer-events: none;
 }
 .mr-root.mr-page-mode .mr-body {
-  max-width: none !important;
-  margin: 0 !important;
-  column-fill: auto;
-  transition: transform 0.24s cubic-bezier(0.22, 0.61, 0.36, 1);
-}
-.mr-root.mr-page-mode .mr-body p,
-.mr-root.mr-page-mode .mr-para-slot {
-  break-inside: auto;
-}
-.mr-root.mr-page-mode .mr-inline-thread:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) {
-  left: auto !important;
-  right: 6px !important;
-  max-width: 175px;
-  background: transparent;
-  padding: 1px 4px;
+  margin: 0 auto !important;
 }
 
 /* 批注/回复内文字标注（高光、下划线、波浪线、加粗） */
@@ -1627,6 +1594,8 @@ html, body, #app {
 }
 .mr-root:has(.mr-body.is-a4-paged) .mr-body-wrap {
   background: transparent !important;
+  overflow-x: hidden !important;
+  touch-action: pan-y;
 }
 .mr-body.is-a4-paged {
   background: transparent !important;

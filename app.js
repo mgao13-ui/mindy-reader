@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v197';
+  const APP_VERSION = 'v198';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -968,7 +968,7 @@
       if (!bodyEl || !bodyEl.isConnected) return;
       if (/活着/.test(this.activeBook?.title || '')) return;
       const inPrint = !!bodyEl.closest('#mr-print-stage');
-      if (!inPrint && this.data?.settings?.mobileFitMode) return;
+      if (!inPrint && this.data?.settings?.mobileFitMode && this.data?.settings?.pageMode !== 'page') return;
       const kids = Array.from(bodyEl.children).filter(el => !el.classList.contains('mr-a4-sheet'));
       if (!kids.length) return;
       const prevW = bodyEl.style.width, prevMW = bodyEl.style.maxWidth;
@@ -1008,8 +1008,8 @@
       if (!inPrint && bodyEl.parentElement) {
         const applyZoom = () => {
           if (!bodyEl.isConnected) return;
-          const wrapW = Math.max(280, (bodyEl.parentElement.clientWidth || window.innerWidth) - 12);
-          bodyEl.style.zoom = wrapW < 960 ? (wrapW / 960).toFixed(4) : '';
+          const wrapW = Math.max(280, (bodyEl.parentElement.clientWidth || window.innerWidth) - 16);
+          bodyEl.style.zoom = wrapW < 960 ? String(Math.floor((wrapW / 960) * 1000) / 1000) : '';
         };
         applyZoom();
         if (this._a4ZoomHandler) window.removeEventListener('resize', this._a4ZoomHandler);
@@ -1927,83 +1927,72 @@
     }
 
     setupPagination(root, wrap, vp, body, st, footInfo, fp, fn, curChap) {
-      let pageIdx = 0, totalPages = 1, step = 1, isTwo = false;
-      const layout = (keepRatio = true) => {
-        if (!body.isConnected) return;
-        const cfg = this.data.settings || {};
-        const W = wrap.clientWidth || window.innerWidth;
-        const H_raw = wrap.clientHeight || (window.innerHeight - 100);
-        const padX = cfg.padX ?? 28;
-        const padY = cfg.padY ?? 20;
-        const H = Math.max(240, H_raw - padY * 2);
-        isTwo = (W >= 900) || (W >= 660 && W >= H_raw * 0.85);
-        const gap = isTwo ? (W < 920 ? 44 : 76) : 48;
-        const availW = Math.max(260, W - padX * 2);
-        const pageW = Math.min(480, isTwo ? Math.floor((availW - gap) / 2) : availW);
-        step = pageW + gap;
-        vp.style.width = `${isTwo ? pageW * 2 + gap : pageW}px`;
-        vp.style.height = `${H}px`;
-        vp.classList.toggle('is-two', isTwo);
-        body.style.height = `${H}px`;
-        body.style.columnWidth = `${pageW}px`;
-        body.style.columnGap = `${gap}px`;
-        totalPages = Math.max(1, Math.round((body.scrollWidth + gap) / step));
-        if (this._goLastPage) {
-          this._goLastPage = false;
-          pageIdx = Math.max(0, totalPages - (isTwo ? 2 : 1));
-        } else if (keepRatio && typeof st.pageRatio === 'number') {
-          pageIdx = Math.min(Math.max(0, totalPages - 1), Math.round(st.pageRatio * Math.max(1, totalPages - 1)));
-        }
-        if (isTwo && pageIdx % 2 === 1 && pageIdx > 0) pageIdx--;
-        applyPage(false);
-      };
+      let pageIdx = 0, totalPages = 1, sheets = [];
       const applyPage = async (save = true) => {
+        if (!sheets.length) return;
         pageIdx = Math.max(0, Math.min(totalPages - 1, pageIdx));
-        body.style.transform = `translateX(-${pageIdx * step}px)`;
-        const endP = isTwo ? Math.min(totalPages, pageIdx + 2) : (pageIdx + 1);
-        const pTxt = isTwo && endP > pageIdx + 1 ? `${pageIdx + 1}-${endP}` : `${pageIdx + 1}`;
-        footInfo.textContent = `第 ${pTxt}/${totalPages} 页 · ${(curChap.title || '').slice(0, 10)}`;
+        sheets.forEach((s, i) => {
+          s.style.display = i === pageIdx ? '' : 'none';
+          s.style.marginBottom = '16px';
+        });
+        wrap.scrollTop = 0;
+        footInfo.textContent = `第 ${pageIdx + 1}/${totalPages} 页 · ${(curChap.title || '').slice(0, 10)}`;
         st.pageRatio = pageIdx / Math.max(1, totalPages - 1);
         requestAnimationFrame(() => this.renderIndexTabRail(root, body, st));
         if (save) await this.saveAll();
       };
+      const layout = (keepRatio = true) => {
+        if (!body.isConnected) return;
+        if (!body.classList.contains('is-a4-paged')) this.paginateBodyIntoSheets(body);
+        sheets = Array.from(body.querySelectorAll('.mr-a4-sheet'));
+        totalPages = Math.max(1, sheets.length);
+        if (this._goLastPage) {
+          this._goLastPage = false;
+          pageIdx = Math.max(0, totalPages - 1);
+        } else if (keepRatio && typeof st.pageRatio === 'number') {
+          pageIdx = Math.min(Math.max(0, totalPages - 1), Math.round(st.pageRatio * Math.max(1, totalPages - 1)));
+        }
+        applyPage(false);
+      };
       this._jumpPageToPara = pEl => {
-        if (!pEl || !step) return;
-        const r = pEl.getBoundingClientRect();
-        const br = body.getBoundingClientRect();
-        const relLeft = r.left - br.left;
-        let targetPage = Math.floor(relLeft / step);
-        if (isTwo && targetPage % 2 === 1 && targetPage > 0) targetPage--;
-        pageIdx = Math.max(0, Math.min(totalPages - 1, targetPage));
-        applyPage(true);
+        if (!pEl || !sheets.length) return;
+        const sh = pEl.closest('.mr-a4-sheet');
+        const ti = sheets.indexOf(sh);
+        if (ti >= 0) { pageIdx = ti; applyPage(true); }
       };
       const goPrev = async () => {
-        const delta = isTwo ? 2 : 1;
-        if (pageIdx > 0) { pageIdx = Math.max(0, pageIdx - delta); await applyPage(true); }
+        if (pageIdx > 0) { pageIdx--; await applyPage(true); }
         else if (this.idx > 0) { this.idx--; st.pageRatio = 1; this._goLastPage = true; await this.persistTime(); this.render(); }
       };
       const goNext = async () => {
-        const delta = isTwo ? 2 : 1;
-        if (pageIdx + delta < totalPages) { pageIdx += delta; await applyPage(true); }
+        if (pageIdx + 1 < totalPages) { pageIdx++; await applyPage(true); }
         else if (this.idx < this.activeBook.chapters.length - 1) { this.idx++; st.pageRatio = 0; await this.persistTime(); this.render(); }
       };
       fp.onclick = goPrev;
       fn.onclick = goNext;
 
       let sx = 0, sy = 0, swiping = false;
-      vp.addEventListener('pointerdown', ev => {
-        if (ev.target.closest('.mr-inline-thread, .mr-page-sticker, mark, button, a')) return;
-        sx = ev.clientX; sy = ev.clientY; swiping = true;
-      });
-      vp.addEventListener('pointerup', ev => {
+      const onStart = (x, y, target) => {
+        if (target.closest('.mr-inline-thread, .mr-page-sticker, mark, button, a')) return;
+        sx = x; sy = y; swiping = true;
+      };
+      const onEnd = (x, y) => {
         if (!swiping) return; swiping = false;
         const sel = window.getSelection()?.toString()?.trim();
         if (sel) return;
-        const dx = ev.clientX - sx, dy = ev.clientY - sy;
-        if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+        const dx = x - sx, dy = y - sy;
+        if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
           if (dx < 0) goNext(); else goPrev();
         }
-      });
+      };
+      wrap.addEventListener('pointerdown', ev => onStart(ev.clientX, ev.clientY, ev.target));
+      wrap.addEventListener('pointerup', ev => onEnd(ev.clientX, ev.clientY));
+      wrap.addEventListener('touchstart', ev => {
+        if (ev.touches.length === 1) onStart(ev.touches[0].clientX, ev.touches[0].clientY, ev.target);
+      }, { passive: true });
+      wrap.addEventListener('touchend', ev => {
+        if (ev.changedTouches.length === 1) onEnd(ev.changedTouches[0].clientX, ev.changedTouches[0].clientY);
+      }, { passive: true });
       if (this._resizeHandler) window.removeEventListener('resize', this._resizeHandler);
       this._resizeHandler = () => layout(true);
       window.addEventListener('resize', this._resizeHandler);
