@@ -2074,13 +2074,21 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       ribbed: '../journal/papers/ribbed.jpg'
     };
     const paperKey = d.paperBg || 'cream';
-    const sheet = $('div', 'mks-paper-sheet mks-real-paper');
-    sheet.style.backgroundImage = `url("${PAPER_MAP[paperKey] || PAPER_MAP.cream}")`;
+    const isDarkNow = document.body.classList.contains('theme-dark');
+    const sheet = $('div', 'mks-paper-sheet' + (paperKey === 'plain' ? ' is-plain' : ' mks-real-paper'));
+    if (paperKey === 'plain') {
+      sheet.style.backgroundImage = 'none';
+    } else {
+      const pUrl = PAPER_MAP[paperKey] || PAPER_MAP.cream;
+      sheet.style.backgroundImage = isDarkNow
+        ? `linear-gradient(rgba(22, 19, 16, 0.80), rgba(22, 19, 16, 0.84)), url("${pUrl}")`
+        : `url("${pUrl}")`;
+    }
     wrap.appendChild(sheet);
     const pageWrap = sheet;
 
     const pPick = $('div', 'mks-paper-pick');
-    [['cream', '暖白'], ['ribbed', '竖纹'], ['creased', '牛皮'], ['crinkle', '皱纹']].forEach(([pk, pl]) => {
+    [['cream', '暖白'], ['ribbed', '竖纹'], ['creased', '牛皮'], ['crinkle', '皱纹'], ['plain', '纯色']].forEach(([pk, pl]) => {
       const pb = $('button', 'mks-paper-chip' + (paperKey === pk ? ' on' : ''), pl);
       pb.onclick = async () => { d.paperBg = pk; await this.plugin.saveData(d); this.render(); };
       pPick.appendChild(pb);

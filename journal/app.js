@@ -118,7 +118,7 @@
   const state = {
     tab: 'daily',
     date: todayKey(),
-    darkMode: localStorage.getItem('mr_global_theme') || localStorage.getItem('mr_journal_theme') || (localStorage.getItem('mr_journal_dark') === '1' ? 'dark' : 'auto'),
+    darkMode: localStorage.getItem('mr_journal_theme') || localStorage.getItem('mr_global_theme') || (localStorage.getItem('mr_journal_dark') === '1' ? 'dark' : 'auto'),
     font: localStorage.getItem('mr_journal_font') || 'weiwandai',
     paper: localStorage.getItem('mr_journal_paper') || 'paper-cream',
     sha: null,
@@ -217,7 +217,6 @@
     darkBtn.textContent = state.darkMode === 'auto' ? '🖥️ 跟随' : (state.darkMode === 'dark' ? '🌙 夜纸' : '☀️ 日纸');
     darkBtn.onclick = () => {
       state.darkMode = state.darkMode === 'auto' ? 'light' : (state.darkMode === 'light' ? 'dark' : 'auto');
-      localStorage.setItem('mr_global_theme', state.darkMode);
       localStorage.setItem('mr_journal_theme', state.darkMode);
       render();
     };
