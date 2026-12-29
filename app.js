@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v216';
+  const APP_VERSION = 'v217';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1048,9 +1048,9 @@
       const queue = [...kids];
       while (queue.length) {
         const el = queue.shift();
-        const h = Math.max(18, Math.round(el.getBoundingClientRect().height || el.offsetHeight || 28)) + 10;
+        const h = Math.max(18, Math.round(el.getBoundingClientRect().height || el.offsetHeight || 28));
         if (groups[groups.length - 1].length > 0 && curH + h > maxContentH) {
-          const remH = maxContentH - curH - 10;
+          const remH = maxContentH - curH;
           const restEl = splitSlot(el, remH);
           if (restEl) {
             groups[groups.length - 1].push(el);
@@ -1072,7 +1072,7 @@
       groups.forEach((grp, gi) => {
         const sheet = document.createElement('div');
         sheet.className = 'mr-a4-sheet';
-        sheet.style.minHeight = `${maxContentH + 92}px`;
+        sheet.style.minHeight = `${maxContentH + 72}px`;
         grp.forEach(el => sheet.appendChild(el));
         const num = document.createElement('div');
         num.className = 'mr-sheet-num';
@@ -2077,7 +2077,7 @@
         const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
         const wrapW = Math.max(280, W - padX - 4);
         const zW = wrapW / targetW;
-        const z = isTwo ? Math.min(1, zW, Math.max(0.42, (H - padY - 8) / 1260)) : Math.min(1, zW);
+        const z = isTwo ? Math.min(1, zW, Math.max(0.42, (H - padY - 8) / 1205)) : Math.min(1, zW);
         const zClean = z < 1 ? Math.floor(z * 1000) / 1000 : 1;
         body.style.zoom = '';
         if (zClean < 1) {

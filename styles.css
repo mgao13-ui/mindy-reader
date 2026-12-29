@@ -1562,7 +1562,7 @@ html, body, #app {
   width: 960px !important;
   flex: 0 0 960px !important;
   margin: 0 !important;
-  min-height: 1260px !important;
+  min-height: 1205px !important;
 }
 .mr-body.is-a4-paged.is-two-spread .mr-a4-sheet.mr-spread-left {
   border-radius: 8px 2px 2px 8px;
