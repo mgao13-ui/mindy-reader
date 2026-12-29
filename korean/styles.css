@@ -1463,3 +1463,64 @@
   padding: 4px 8px; border-radius: 999px;
   background: rgba(255, 253, 249, 0.85); border: 1px solid rgba(130, 108, 82, 0.2);
 }
+
+/* 真实手账纸感贴纸（和纸胶带撕边纸 / 卷角图钉便利贴 / 回形针方格便签 / 牛皮撕边条） */
+.mks-stk {
+  position: absolute; z-index: 25; width: 176px; min-height: 92px;
+  padding: 18px 12px 12px; box-sizing: border-box;
+  box-shadow: 0 6px 16px rgba(45, 30, 12, 0.16);
+}
+.mks-stk-deco {
+  position: absolute; left: 50%; top: -9px; transform: translateX(-50%);
+  cursor: grab; touch-action: none;
+}
+.mks-stk-washi {
+  background: #FBF8F1;
+  border-radius: 2px;
+  clip-path: polygon(0% 2%, 4% 0%, 12% 3%, 22% 0%, 34% 2%, 48% 0%, 62% 2%, 75% 0%, 88% 3%, 97% 0%, 100% 2%, 99% 97%, 93% 100%, 81% 96%, 68% 100%, 54% 97%, 40% 100%, 26% 96%, 12% 100%, 2% 97%);
+}
+.mks-stk-washi .mks-stk-deco {
+  width: 58px; height: 18px;
+  background: repeating-linear-gradient(45deg, rgba(226, 212, 185, 0.72), rgba(226, 212, 185, 0.72) 4px, rgba(242, 232, 210, 0.78) 4px, rgba(242, 232, 210, 0.78) 8px);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+}
+.mks-stk-curled {
+  background: linear-gradient(135deg, #F7ECD5 0%, #F2E2BE 85%, #E3CD9E 100%);
+  border-radius: 2px 2px 16px 2px;
+}
+.mks-stk-curled .mks-stk-deco {
+  width: 16px; height: 16px; top: -6px; border-radius: 999px;
+  background: radial-gradient(circle at 35% 35%, #E5C887, #A8833D);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+}
+.mks-stk-gridclip {
+  background-color: #FCFBF7;
+  background-image: linear-gradient(rgba(160,150,135,0.16) 1px, transparent 1px), linear-gradient(90deg, rgba(160,150,135,0.16) 1px, transparent 1px);
+  background-size: 14px 14px;
+  border-left: 3px dotted rgba(140, 126, 109, 0.38);
+}
+.mks-stk-gridclip .mks-stk-deco {
+  width: 14px; height: 26px; top: -11px; left: 78%;
+  border: 2px solid #9A7D4A; border-radius: 8px; background: transparent;
+}
+.mks-stk-kraft {
+  background: #DFC9A6;
+  clip-path: polygon(1% 3%, 8% 0%, 19% 4%, 33% 1%, 50% 3%, 68% 0%, 84% 4%, 98% 1%, 100% 96%, 91% 100%, 76% 96%, 60% 100%, 44% 96%, 28% 100%, 11% 96%, 0% 99%);
+}
+.mks-stk-kraft .mks-stk-deco {
+  width: 52px; height: 16px;
+  background: rgba(244, 236, 220, 0.72);
+}
+.mks-stk-tools {
+  position: absolute; right: 5px; top: 4px; display: flex; gap: 3px; opacity: 0.45;
+}
+.mks-stk:hover .mks-stk-tools { opacity: 1; }
+.mks-stk-tbtn {
+  border: none; background: transparent; font-size: 11px; cursor: pointer; padding: 1px 3px; color: #6E6254;
+}
+.mks-stk-ta {
+  width: 100%; min-height: 62px; border: none !important; outline: none !important;
+  background: transparent !important; resize: none; padding: 0; box-shadow: none !important;
+  font-family: var(--mdl-hand-kr, "MDLHandKR", "MindyKoreanFont"), var(--mdl-hand-cn, "MDLHandCNZiyouBold", sans-serif);
+  font-size: 14.5px; line-height: 1.5;
+}

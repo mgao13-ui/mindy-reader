@@ -1512,10 +1512,28 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
       dot.onclick = async () => { d.penColor = p.id; await this.plugin.saveData(d); this.render(); };
       penPick.appendChild(dot);
     });
+    const stickerBtn = $('button', 'mks-btn', '🏷 贴纸');
+    stickerBtn.title = '贴一张真实纸感便利贴/撕边纸';
+    stickerBtn.onclick = async () => {
+      cur.stickers = cur.stickers || [];
+      const styles = ['washi', 'curled', 'gridclip', 'kraft'];
+      const st = styles[cur.stickers.length % styles.length];
+      cur.stickers.push({
+        id: 'ks_' + Date.now(),
+        style: st,
+        x: 24 + (cur.stickers.length % 3) * 32,
+        y: 120 + (cur.stickers.length % 4) * 48,
+        rot: [-2, 1.5, -1, 2.5][cur.stickers.length % 4],
+        text: '',
+        penColor: curPen
+      });
+      await this.plugin.saveData(d);
+      this.render();
+    };
     const gradeBtn = $('button', 'mks-btn mks-teacher-btn' + (cur.teacherReview || cur._graded ? ' on' : ''), this._grading ? '🧑‍🏫 批改中…' : '🧑‍🏫 交给老师批改');
     gradeBtn.disabled = !!this._grading;
     gradeBtn.onclick = () => this.gradeWithTeacher(cur);
-    ctrlRow.append(mkModeSel(), blindBtn, spd, penPick, gradeBtn);
+    ctrlRow.append(mkModeSel(), blindBtn, spd, penPick, stickerBtn, gradeBtn);
     wrap.appendChild(ctrlRow);
 
     // 实体手账书页容器（用读书/日记同款真实纸张壁纸，去一切机器方框与占位符）
@@ -1926,6 +1944,67 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
     nPage.onclick = async () => { if (nextLesson) { this.stopAudio(); d.activeDayId = nextLesson.id; await this.ensureDailyVocab(nextLesson.id); await this.plugin.saveData(d); this.render(); } };
     pager.append(pPage, $('span', 'mks-pager-mid', `第 ${curIdx + 1} / ${lessons.length} 页`), nPage);
     pageWrap.appendChild(pager);
+
+    // 真实手账纸感贴纸层（和纸胶带撕边纸 / 卷角图钉便利贴 / 回形针方格便签 / 牛皮撕边条）
+    (cur.stickers || []).forEach((stk, si) => {
+      const box = $('div', `mks-stk mks-stk-${stk.style || 'washi'}`);
+      box.style.left = (stk.x || 24) + 'px';
+      box.style.top = (stk.y || 120) + 'px';
+      box.style.transform = `rotate(${stk.rot || 0}deg)`;
+      const topDeco = $('div', 'mks-stk-deco');
+      const tools = $('div', 'mks-stk-tools');
+      const stCycle = ['washi', 'curled', 'gridclip', 'kraft'];
+      const chBtn = $('button', 'mks-stk-tbtn', '↻');
+      chBtn.title = '切换纸张贴纸样式';
+      chBtn.onclick = async (e) => {
+        e.stopPropagation();
+        stk.style = stCycle[(stCycle.indexOf(stk.style || 'washi') + 1) % stCycle.length];
+        await this.plugin.saveData(d); this.render();
+      };
+      const delBtn = $('button', 'mks-stk-tbtn', '✕');
+      delBtn.title = '撕掉';
+      delBtn.onclick = async (e) => {
+        e.stopPropagation();
+        cur.stickers.splice(si, 1);
+        await this.plugin.saveData(d); this.render();
+      };
+      tools.append(chBtn, delBtn);
+      const taStk = $('textarea', 'mks-stk-ta');
+      taStk.placeholder = '写点什么…';
+      taStk.value = stk.text || '';
+      taStk.style.color = stk.penColor || curPen;
+      taStk.oninput = () => {
+        stk.text = taStk.value;
+        stk.penColor = d.penColor || '#1D4E89';
+        taStk.style.color = stk.penColor;
+        this.plugin.saveData(d);
+      };
+      box.append(topDeco, tools, taStk);
+
+      let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+      const startDrag = (cx, cy) => {
+        dragging = true; sx = cx; sy = cy; ox = stk.x || 0; oy = stk.y || 0;
+      };
+      const moveDrag = (cx, cy) => {
+        if (!dragging) return;
+        stk.x = Math.max(4, ox + (cx - sx));
+        stk.y = Math.max(10, oy + (cy - sy));
+        box.style.left = stk.x + 'px';
+        box.style.top = stk.y + 'px';
+      };
+      const endDrag = async () => {
+        if (!dragging) return;
+        dragging = false;
+        await this.plugin.saveData(d);
+      };
+      topDeco.onmousedown = (e) => { e.preventDefault(); startDrag(e.clientX, e.clientY); };
+      window.addEventListener('mousemove', e => moveDrag(e.clientX, e.clientY));
+      window.addEventListener('mouseup', endDrag);
+      topDeco.ontouchstart = (e) => { if (e.touches[0]) startDrag(e.touches[0].clientX, e.touches[0].clientY); };
+      topDeco.ontouchmove = (e) => { if (e.touches[0]) { e.preventDefault(); moveDrag(e.touches[0].clientX, e.touches[0].clientY); } };
+      topDeco.ontouchend = endDrag;
+      pageWrap.appendChild(box);
+    });
   }
 
   async addTodayEntry(rawInput) {

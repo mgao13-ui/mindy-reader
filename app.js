@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v123';
+  const APP_VERSION = 'v124';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
