@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v139';
+  const APP_VERSION = 'v140';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -2513,7 +2513,10 @@
 
     isDarkEffective() {
       const cfg = this.data?.settings || {};
-      if (cfg.themeMode === 'auto') return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      const m = localStorage.getItem('mr_global_theme') || cfg.themeMode;
+      if (m === 'auto') return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      if (m === 'dark') return true;
+      if (m === 'light') return false;
       return !!cfg.bgDark;
     }
 
@@ -3225,16 +3228,17 @@
       const impBtn = headActs.createEl('button', { cls: 'mr-icon-btn', text: '+' });
       impBtn.title = '导入 EPUB / TXT 书籍';
       impBtn.onclick = () => this.importBooks();
-      const tm = (this.data.settings || {}).themeMode || ((this.data.settings || {}).bgDark ? 'dark' : 'light');
+      const tm = localStorage.getItem('mr_global_theme') || (this.data.settings || {}).themeMode || ((this.data.settings || {}).bgDark ? 'dark' : 'light');
       const themeBtn = headActs.createEl('button', { cls: 'mr-icon-btn', text: tm === 'auto' ? '🖥️' : (tm === 'dark' ? '🌙' : '☀️') });
       themeBtn.title = '切换主题（跟随系统 / 浅色 / 深色）';
       themeBtn.onclick = async () => {
         const cfg = this.data.settings || (this.data.settings = {});
-        const cur = cfg.themeMode || (cfg.bgDark ? 'dark' : 'light');
+        const cur = localStorage.getItem('mr_global_theme') || cfg.themeMode || (cfg.bgDark ? 'dark' : 'light');
         const next = cur === 'auto' ? 'light' : (cur === 'light' ? 'dark' : 'auto');
         cfg.themeMode = next;
+        localStorage.setItem('mr_global_theme', next);
         if (next !== 'auto') cfg.bgDark = next === 'dark';
-        await this.saveAll(false);
+        await this.saveAll(true);
         this.render();
       };
       const syncBtn = headActs.createEl('button', { cls: 'mr-icon-btn', text: '🔄' });
