@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v169';
+  const APP_VERSION = 'v170';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1738,8 +1738,9 @@
       const chapI = targetChapIdx !== undefined ? targetChapIdx : this.idx;
       const st = this.bookState(this.activeBook.vaultPath);
       const ov = root.createDiv('mr-ov');
+      ov.style.cssText = 'align-items:center;justify-content:center;padding:16px;';
       const modal = ov.createDiv('mr-modal');
-      modal.style.maxWidth = '360px';
+      modal.style.cssText = 'max-width:400px;width:92%;height:auto;max-height:85vh;border-radius:18px;padding:20px 22px;display:flex;flex-direction:column;gap:14px;';
       modal.createDiv({ cls: 'mr-modal-quote', text: quote ? `🔖「${quote.slice(0, 26)}」` : `🔖 添加侧面透明索引书签（第 ${chapI + 1} 章）` });
       const colors = [
         { c: '#38B6FF', n: '天蓝' },
