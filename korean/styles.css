@@ -1507,13 +1507,48 @@
   width: 14px; height: 26px; top: -11px; left: 78%;
   border: 2px solid #9A7D4A; border-radius: 8px; background: transparent;
 }
-.mks-stk-kraft {
-  background: #DFC9A6;
-  clip-path: polygon(1% 3%, 8% 0%, 19% 4%, 33% 1%, 50% 3%, 68% 0%, 84% 4%, 98% 1%, 100% 96%, 91% 100%, 76% 96%, 60% 100%, 44% 96%, 28% 100%, 11% 96%, 0% 99%);
+.mks-stk-binderclip {
+  background: #FAF7F0;
+  border: 1px solid rgba(150, 130, 102, 0.25);
+  box-shadow: 5px 5px 0 #E4D4B8, 0 8px 18px rgba(45, 30, 12, 0.16);
+  padding-top: 22px;
 }
-.mks-stk-kraft .mks-stk-deco {
-  width: 52px; height: 16px;
-  background: rgba(244, 236, 220, 0.72);
+.mks-stk-binderclip .mks-stk-deco {
+  width: 28px; height: 14px; top: -7px;
+  background: linear-gradient(180deg, #C7A35B, #8E6E32);
+  border-radius: 3px; box-shadow: 0 2px 4px rgba(0,0,0,0.28);
+}
+.mks-stk-binderclip .mks-stk-deco::before {
+  content: ""; position: absolute; left: 7px; top: -9px; width: 12px; height: 10px;
+  border: 2px solid #9E7C3A; border-bottom: none; border-radius: 6px 6px 0 0;
+}
+.mks-stk-tag {
+  background: #F4ECE0; border-radius: 6px; padding-left: 24px;
+  clip-path: polygon(10% 0%, 100% 0%, 100% 100%, 10% 100%, 0% 50%);
+}
+.mks-stk-tag .mks-stk-deco {
+  left: 16px; top: 50%; transform: translateY(-50%);
+  width: 11px; height: 11px; border-radius: 999px;
+  background: #FAF5EA; border: 2.5px solid #9A7D4A;
+}
+.mks-stk-envelope {
+  background: #F8F4EC; border: 1px solid rgba(150, 130, 102, 0.25); border-radius: 4px;
+  background-image: linear-gradient(155deg, rgba(220,206,182,0.25) 0%, transparent 45%), linear-gradient(205deg, rgba(220,206,182,0.25) 0%, transparent 45%);
+  padding-top: 24px;
+}
+.mks-stk-envelope .mks-stk-deco {
+  width: 20px; height: 20px; top: -8px; border-radius: 999px;
+  background: radial-gradient(circle at 35% 35%, #D9B779, #A68240);
+  box-shadow: 0 2px 5px rgba(0,0,0,0.24);
+}
+.mks-stk-ticket {
+  background: #FBF8F0; border: 1.5px solid rgba(139, 83, 38, 0.35);
+  outline: 3px solid #FBF8F0; border-radius: 10px;
+  box-shadow: 0 5px 14px rgba(45, 30, 12, 0.14);
+}
+.mks-stk-ticket .mks-stk-deco {
+  width: 44px; height: 10px; top: -5px; border-radius: 999px;
+  background: rgba(155, 90, 44, 0.2);
 }
 .mks-stk-tools {
   position: absolute; right: 5px; top: 4px; display: flex; gap: 3px; opacity: 0.45;

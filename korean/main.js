@@ -1611,10 +1611,13 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
     if (this._stkMenu) {
       const sMenu = $('div', 'mks-stk-picker');
       [
-        ['washi', '🩹 和纸胶带撕边纸'],
-        ['curled', '📌 卷角图钉便利贴'],
-        ['gridclip', '📎 回形针方格便签'],
-        ['kraft', '🍂 牛皮纸撕边条']
+        ['washi', '🩹 和纸胶带撕边'],
+        ['curled', '📌 卷角图钉贴'],
+        ['gridclip', '📎 回形针方格'],
+        ['binderclip', '🗜 长尾夹叠纸'],
+        ['tag', '🏷 麻绳吊牌'],
+        ['envelope', '✉️ 封蜡信封'],
+        ['ticket', '🎫 复古邮票标']
       ].forEach(([stId, stLbl]) => {
         const sb = $('button', 'mks-paper-chip', stLbl);
         sb.onclick = async () => {
@@ -2121,7 +2124,7 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
       box.style.transform = `rotate(${stk.rot || 0}deg)`;
       const topDeco = $('div', 'mks-stk-deco');
       const tools = $('div', 'mks-stk-tools');
-      const stCycle = ['washi', 'curled', 'gridclip', 'kraft'];
+      const stCycle = ['washi', 'curled', 'gridclip', 'binderclip', 'tag', 'envelope', 'ticket'];
       const chBtn = $('button', 'mks-stk-tbtn', '↻');
       chBtn.title = '切换纸张贴纸样式';
       chBtn.onclick = async (e) => {
