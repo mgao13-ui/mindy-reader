@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v133';
+  const APP_VERSION = 'v134';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1027,7 +1027,8 @@
         stCur.scrollRatio = oldWrap.scrollTop / Math.max(1, oldWrap.scrollHeight - oldWrap.clientHeight);
       }
       const cfg = this.data.settings;
-      document.body.className = cfg.bgDark ? 'theme-dark' : 'theme-light';
+      const isDark = this.isDarkEffective();
+      document.body.className = isDark ? 'theme-dark' : 'theme-light';
       if (cfg.accentColor) {
         document.documentElement.style.setProperty('--interactive-accent', cfg.accentColor);
       } else {
@@ -1038,8 +1039,8 @@
       if (!this.activeBook && !this.activeArchive) {
         root.createDiv({ cls: 'mr-ver-tag', text: APP_VERSION });
       }
-      root.classList.toggle('mr-is-dark', !!cfg.bgDark);
-      root.classList.toggle('mr-is-light', !cfg.bgDark);
+      root.classList.toggle('mr-is-dark', isDark);
+      root.classList.toggle('mr-is-light', !isDark);
       root.classList.toggle('mr-font-jinghua', cfg.fontFamily === 'jinghua');
       this.applyCommentFont();
       const isPageMode = cfg.pageMode === 'page';
@@ -2411,10 +2412,12 @@
       // 2. 明暗与纸纹背景（黑/白模式都可选）
       sheet.createDiv({ cls: 'mr-pref-lbl', text: '背景与纸纹（日读 / 夜读皆可选）' });
       const bgRow = sheet.createDiv('mr-chip-row');
-      const lightBtn = bgRow.createEl('button', { cls: 'mr-chip' + (!cfg.bgDark ? ' on' : ''), text: '☀️ 日读' });
-      const darkBtn = bgRow.createEl('button', { cls: 'mr-chip' + (cfg.bgDark ? ' on' : ''), text: '🌙 夜读' });
-      lightBtn.onclick = () => { cfg.bgDark = false; lightBtn.classList.add('on'); darkBtn.classList.remove('on'); this.applyLivePrefs(); };
-      darkBtn.onclick = () => { cfg.bgDark = true; darkBtn.classList.add('on'); lightBtn.classList.remove('on'); this.applyLivePrefs(); };
+      const autoBtn = bgRow.createEl('button', { cls: 'mr-chip' + (cfg.themeMode === 'auto' ? ' on' : ''), text: '🖥️ 跟随系统' });
+      const lightBtn = bgRow.createEl('button', { cls: 'mr-chip' + (cfg.themeMode !== 'auto' && !cfg.bgDark ? ' on' : ''), text: '☀️ 日读' });
+      const darkBtn = bgRow.createEl('button', { cls: 'mr-chip' + (cfg.themeMode !== 'auto' && cfg.bgDark ? ' on' : ''), text: '🌙 夜读' });
+      autoBtn.onclick = () => { cfg.themeMode = 'auto'; autoBtn.classList.add('on'); lightBtn.classList.remove('on'); darkBtn.classList.remove('on'); this.applyLivePrefs(); this.saveAll(false); };
+      lightBtn.onclick = () => { cfg.themeMode = 'light'; cfg.bgDark = false; lightBtn.classList.add('on'); darkBtn.classList.remove('on'); autoBtn.classList.remove('on'); this.applyLivePrefs(); this.saveAll(false); };
+      darkBtn.onclick = () => { cfg.themeMode = 'dark'; cfg.bgDark = true; darkBtn.classList.add('on'); lightBtn.classList.remove('on'); autoBtn.classList.remove('on'); this.applyLivePrefs(); this.saveAll(false); };
 
       const pRow = sheet.createDiv('mr-paper-row');
       PAPER_WALLPAPERS.forEach(p => {
@@ -2508,9 +2511,16 @@
       ov.onclick = e => { if (e.target === ov) close(); };
     }
 
+    isDarkEffective() {
+      const cfg = this.data?.settings || {};
+      if (cfg.themeMode === 'auto') return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      return !!cfg.bgDark;
+    }
+
     applyLivePrefs() {
       const cfg = this.data.settings;
-      document.body.className = cfg.bgDark ? 'theme-dark' : 'theme-light';
+      const isDark = this.isDarkEffective();
+      document.body.className = isDark ? 'theme-dark' : 'theme-light';
       if (cfg.accentColor) {
         document.documentElement.style.setProperty('--interactive-accent', cfg.accentColor);
       } else {
@@ -2518,8 +2528,8 @@
       }
       const root = document.querySelector('.mr-root');
       if (root) {
-        root.classList.toggle('mr-is-dark', !!cfg.bgDark);
-        root.classList.toggle('mr-is-light', !cfg.bgDark);
+        root.classList.toggle('mr-is-dark', isDark);
+        root.classList.toggle('mr-is-light', !isDark);
         root.classList.toggle('mr-font-jinghua', cfg.fontFamily === 'jinghua');
         this.applyPaperBg();
       }
@@ -3215,6 +3225,18 @@
       const impBtn = headActs.createEl('button', { cls: 'mr-icon-btn', text: '+' });
       impBtn.title = '导入 EPUB / TXT 书籍';
       impBtn.onclick = () => this.importBooks();
+      const tm = (this.data.settings || {}).themeMode || ((this.data.settings || {}).bgDark ? 'dark' : 'light');
+      const themeBtn = headActs.createEl('button', { cls: 'mr-icon-btn', text: tm === 'auto' ? '🖥️' : (tm === 'dark' ? '🌙' : '☀️') });
+      themeBtn.title = '切换主题（跟随系统 / 浅色 / 深色）';
+      themeBtn.onclick = async () => {
+        const cfg = this.data.settings || (this.data.settings = {});
+        const cur = cfg.themeMode || (cfg.bgDark ? 'dark' : 'light');
+        const next = cur === 'auto' ? 'light' : (cur === 'light' ? 'dark' : 'auto');
+        cfg.themeMode = next;
+        if (next !== 'auto') cfg.bgDark = next === 'dark';
+        await this.saveAll(false);
+        this.render();
+      };
       const syncBtn = headActs.createEl('button', { cls: 'mr-icon-btn', text: '🔄' });
       syncBtn.title = '与 Obsidian 双向同步';
       syncBtn.onclick = () => this.manualSync();

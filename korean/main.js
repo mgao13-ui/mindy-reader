@@ -1612,15 +1612,7 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
       const sMenu = $('div', 'mks-stk-picker');
       [
         ['washi', '🩹 和纸胶带撕边'],
-        ['curled', '📌 卷角图钉贴'],
         ['gridclip', '📎 回形针方格'],
-        ['binderclip', '🗜 长尾夹叠纸'],
-        ['tag', '🏷 麻绳吊牌'],
-        ['envelope', '✉️ 封蜡信封'],
-        ['ticket', '🎫 复古邮票标'],
-        ['macaron-pink', '🌸 粉揉皱方格'],
-        ['macaron-blue', '🩵 蓝揉皱方格'],
-        ['macaron-yellow', '🍋 黄揉皱方格'],
         ['kraft-tape', '🩹 斜贴牛皮胶带'],
         ['crayon-oval', '⭕ 油画棒圈'],
         ['crayon-wave', '〰️ 油画棒波浪']
@@ -1702,7 +1694,7 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
 
       if (item.sentence || item._editing) {
         const inp = $('input', 'mks-inline-pen');
-        inp.placeholder = '写一句…';
+        inp.placeholder = '';
         inp.value = item.sentence || '';
         inp.style.color = item.penColor || curPen;
         inp.oninput = () => {
@@ -2107,7 +2099,7 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
       delB.onclick = async e => { e.stopPropagation(); cur.freeNotes.splice(fi, 1); await this.plugin.saveData(d); this.render(); };
       tools.append(rotH, delB);
       const taFn = $('textarea', 'mks-stk-ta');
-      taFn.placeholder = '自由批注…';
+      taFn.placeholder = '';
       taFn.value = fn.text || '';
       taFn.style.color = fn.penColor || curPen;
       taFn.oninput = () => {
@@ -2130,7 +2122,7 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
       box.style.transform = `rotate(${stk.rot || 0}deg)`;
       const topDeco = $('div', 'mks-stk-deco');
       const tools = $('div', 'mks-stk-tools');
-      const stCycle = ['washi', 'curled', 'gridclip', 'binderclip', 'tag', 'envelope', 'ticket', 'macaron-pink', 'macaron-blue', 'macaron-yellow', 'kraft-tape', 'crayon-oval', 'crayon-wave'];
+      const stCycle = ['washi', 'gridclip', 'kraft-tape', 'crayon-oval', 'crayon-wave'];
       const chBtn = $('button', 'mks-stk-tbtn', '↻');
       chBtn.title = '切换纸张贴纸样式';
       chBtn.onclick = async (e) => {
@@ -2158,7 +2150,7 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
           : '<svg viewBox="0 0 140 28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 16 Q 22 6, 38 16 T 70 16 T 102 16 T 134 14" opacity="0.86"/><path d="M10 19 Q 26 10, 42 19 T 74 19 T 106 18" stroke-width="1.3" opacity="0.5"/></svg>';
         box.append(topDeco, tools, svgEl, resH);
       } else {
-        taStk.placeholder = stk.style === 'kraft-tape' ? '' : '写点什么…';
+        taStk.placeholder = '';
         taStk.value = stk.text || '';
         taStk.style.color = stk.penColor || curPen;
         taStk.oninput = () => {

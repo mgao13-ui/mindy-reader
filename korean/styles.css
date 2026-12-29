@@ -1332,6 +1332,19 @@
   background: rgba(255, 253, 249, 0.88);
   border: 1px solid rgba(130, 108, 82, 0.18);
   box-shadow: 0 4px 12px rgba(60, 42, 20, 0.05);
+  overflow: hidden;
+}
+.mks-bookmark-bar .mks-mode-sel {
+  border-radius: 999px !important; border: none !important;
+  background: rgba(155, 90, 44, 0.1) !important; color: #7C522E !important;
+  padding: 4px 10px !important; height: 28px !important; font-size: 12.5px !important;
+}
+.mks-bookmark-bar .mks-btn {
+  border-radius: 999px !important; border: none !important; border-bottom: none !important;
+  padding: 4px 9px !important;
+}
+.mks-bookmark-bar .mks-btn.on {
+  background: rgba(29, 78, 137, 0.12) !important; border-bottom: none !important;
 }
 .theme-dark .mks-bookmark-bar { background: rgba(37, 33, 29, 0.9); }
 .mks-pen-pick { display: inline-flex; align-items: center; gap: 5px; padding: 0 4px; }
@@ -1652,10 +1665,13 @@
 /* 主页「今日韩语单词」真实便利贴 + 手写字体 */
 .mks-home-sticky {
   position: relative; margin: 18px 4px 16px; padding: 20px 18px 16px;
-  background: linear-gradient(155deg, #FBF2DA 0%, #F5E6BF 88%, #EAD6A4 100%);
-  border-radius: 3px 3px 18px 3px;
-  box-shadow: 0 10px 24px rgba(80, 56, 20, 0.12), 0 2px 6px rgba(80, 56, 20, 0.08);
-  transform: rotate(-0.6deg);
+  background-color: #FCFBF7;
+  background-image: linear-gradient(rgba(160,150,135,0.16) 1px, transparent 1px), linear-gradient(90deg, rgba(160,150,135,0.16) 1px, transparent 1px);
+  background-size: 16px 16px;
+  border-left: 3px dotted rgba(140, 126, 109, 0.38);
+  border-radius: 3px;
+  box-shadow: 0 8px 20px rgba(60, 42, 20, 0.09);
+  transform: rotate(-0.5deg);
 }
 .theme-dark .mks-home-sticky {
   background: linear-gradient(155deg, #3A3324 0%, #312B1E 100%);
