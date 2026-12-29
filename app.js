@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v168';
+  const APP_VERSION = 'v169';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -2457,7 +2457,11 @@
       const ov = (root || document.body).createDiv('mr-ov');
       const modal = ov.createDiv('mr-modal');
       modal.style.maxWidth = '540px';
-      modal.createDiv({ cls: 'mr-modal-quote', text: '🎨 手写画板（支持 Apple Pencil / 手写贴纸）' });
+      const headRow = modal.createDiv();
+      headRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;';
+      headRow.createDiv({ cls: 'mr-modal-quote', text: '🎨 手写画板（支持 Apple Pencil / 手写贴纸）' });
+      let isFull = false;
+      const fullBtn = headRow.createEl('button', { cls: 'mr-btn', text: '⛶ 全屏' });
 
       let penCol = '#24201C';
       let penW = 3;
@@ -2485,11 +2489,24 @@
       bgBar.style.marginBottom = '8px';
       bgBar.createSpan({ cls: 'mr-dim', text: '贴纸底' });
       const canvasWrap = modal.createDiv();
-      canvasWrap.style.cssText = 'position:relative;border:1px dashed rgba(140,126,109,0.45);border-radius:10px;overflow:hidden;';
+      canvasWrap.style.cssText = 'position:relative;border:1px dashed rgba(140,126,109,0.45);border-radius:10px;overflow:hidden;resize:vertical;min-height:200px;';
       const cv = document.createElement('canvas');
-      cv.width = 960; cv.height = 560;
+      cv.width = 1440; cv.height = 840;
       cv.style.cssText = 'width:100%;height:260px;display:block;touch-action:none;cursor:crosshair;';
       canvasWrap.appendChild(cv);
+      fullBtn.onclick = () => {
+        isFull = !isFull;
+        fullBtn.textContent = isFull ? '🗗 还原' : '⛶ 全屏';
+        if (isFull) {
+          modal.style.cssText = 'width:96vw;max-width:96vw;height:92vh;max-height:92vh;display:flex;flex-direction:column;';
+          canvasWrap.style.flex = '1';
+          cv.style.height = '100%';
+        } else {
+          modal.style.cssText = 'max-width:540px;';
+          canvasWrap.style.flex = 'none';
+          cv.style.height = '260px';
+        }
+      };
       const ctx = cv.getContext('2d');
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 

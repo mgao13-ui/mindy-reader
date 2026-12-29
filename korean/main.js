@@ -1751,7 +1751,11 @@ class KoreanCenterView extends ItemView {
     const ov = document.body.createDiv('mdl-ov');
     const sh = ov.createDiv('mdl-sheet');
     sh.style.maxWidth = '540px';
-    sh.createDiv({ text: '✏️ 手写画板（支持 Apple Pencil / 手写）' }).style.cssText = 'font-weight:700;font-size:15.5px;margin-bottom:8px;';
+    const headRow = sh.createDiv();
+    headRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;';
+    headRow.createDiv({ text: '✏️ 手写画板（支持 Apple Pencil / 手写）' }).style.cssText = 'font-weight:700;font-size:15.5px;';
+    let isFull = false;
+    const fullBtn = headRow.createEl('button', { cls: 'mdl-pwa-btn', text: '⛶ 全屏' });
 
     let penCol = '#24201C';
     let penW = 3;
@@ -1779,11 +1783,24 @@ class KoreanCenterView extends ItemView {
     bgBar.style.cssText = 'display:flex;gap:6px;align-items:center;margin-bottom:8px;font-size:12px;';
     bgBar.createSpan({ text: '贴纸底：' });
     const canvasWrap = sh.createDiv();
-    canvasWrap.style.cssText = 'position:relative;border:1px dashed rgba(140,126,109,0.45);border-radius:10px;overflow:hidden;background:#FCFBF7;';
+    canvasWrap.style.cssText = 'position:relative;border:1px dashed rgba(140,126,109,0.45);border-radius:10px;overflow:hidden;background:#FCFBF7;resize:vertical;min-height:200px;';
     const cv = document.createElement('canvas');
-    cv.width = 960; cv.height = 560;
+    cv.width = 1440; cv.height = 840;
     cv.style.cssText = 'width:100%;height:260px;display:block;touch-action:none;cursor:crosshair;';
     canvasWrap.appendChild(cv);
+    fullBtn.onclick = () => {
+      isFull = !isFull;
+      fullBtn.textContent = isFull ? '🗗 还原' : '⛶ 全屏';
+      if (isFull) {
+        sh.style.cssText = 'width:96vw;max-width:96vw;height:92vh;max-height:92vh;display:flex;flex-direction:column;';
+        canvasWrap.style.flex = '1';
+        cv.style.height = '100%';
+      } else {
+        sh.style.cssText = 'max-width:540px;';
+        canvasWrap.style.flex = 'none';
+        cv.style.height = '260px';
+      }
+    };
     const ctx = cv.getContext('2d');
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 
