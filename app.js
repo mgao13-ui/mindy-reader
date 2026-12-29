@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v193';
+  const APP_VERSION = 'v194';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -2342,11 +2342,9 @@ ${hist}
                 const isWide = window.innerWidth >= 1100;
                 const offObj = isWide ? (tgt.offset || tgt.offsetCompact) : (tgt.offsetCompact || tgt.offset);
                 const off = (offObj && typeof offObj.x === 'number') ? offObj : { x: 0, y: (mi > 0 && !isAi) ? mi * 46 : 0 };
-                // On compact screens (<1080px), off.x was dragged from left:0/right:0; print already places notes in -200px margins, so only apply off.y
-                const px = window.innerWidth >= 1080 ? Math.max(-24, Math.min(24, off.x || 0)) : 0;
-                box.style.transform = `translate(${px}px, ${off.y || 0}px) rotate(${rot}deg)`;
+                box.style.transform = `translate(${off.x || 0}px, ${off.y || 0}px) rotate(${rot}deg)`;
                 if (tgt.scale) box.style.fontSize = `${(1.08 * tgt.scale).toFixed(2)}em`;
-                if (tgt.width && window.innerWidth >= 1080) { box.style.width = `${Math.min(190, tgt.width)}px`; box.style.maxWidth = `${Math.min(190, tgt.width)}px`; }
+                if (tgt.width) { box.style.width = `${tgt.width}px`; box.style.maxWidth = `${tgt.width}px`; }
                 const w = box.createDiv('mr-msg-wrap ' + (isAi ? 'ai' : 'me'));
                 if (isAi) w.createDiv({ cls: 'mr-msg-sender', text: '↳' });
                 w.createDiv('mr-msg-bubble').innerHTML = formatCommentHtml(m.text);
@@ -2484,10 +2482,19 @@ ${hist}
         const stage = document.createElement('div');
         stage.id = 'mr-print-stage';
         const shell = buildShell(idxs);
+        // If exporting only the currently open paged chapter, clone the exact on-screen sheets 1:1
+        const liveBody = document.querySelector('.mr-body.is-a4-paged');
+        if (liveBody && idxs.length === 1 && idxs[0] === this.idx) {
+          const printBody = shell.querySelector('.mr-body');
+          if (printBody) {
+            printBody.innerHTML = liveBody.innerHTML;
+            printBody.className = liveBody.className;
+          }
+        }
         stage.appendChild(shell);
         stage.style.cssText = 'display:block;position:fixed;left:-99999px;top:0;width:960px;';
         document.body.appendChild(stage);
-        shell.querySelectorAll('.mr-body').forEach(bEl => this.paginateBodyIntoSheets(bEl));
+        shell.querySelectorAll('.mr-body:not(.is-a4-paged)').forEach(bEl => this.paginateBodyIntoSheets(bEl));
         stage.querySelectorAll('.mr-inline-thread[data-ann-id]').forEach(box => {
           const mk = box.parentElement && box.parentElement.querySelector(`mark[data-ann="${box.dataset.annId}"]`);
           if (mk) box.style.top = `${mk.offsetTop}px`;

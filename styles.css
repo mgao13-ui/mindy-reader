@@ -1731,8 +1731,8 @@ html, body, #app {
   #mr-print-stage .mr-body { margin: 0 auto !important; }
   #mr-print-stage .mr-inline-thread { break-inside: avoid; page-break-inside: avoid; }
   #mr-print-stage .mr-inline-thread:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) {
-    max-width: 185px !important;
-    width: 182px !important;
+    max-width: 185px;
+    width: 182px;
   }
   #mr-print-stage .mr-inline-thread.mr-ann-near-left:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) { left: -196px !important; right: auto !important; }
   #mr-print-stage .mr-inline-thread.mr-ann-near-right:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) { right: -196px !important; left: auto !important; }
@@ -1745,6 +1745,10 @@ html, body, #app {
     margin: 0 auto !important;
     padding: 36px 200px 44px !important;
     min-height: 0 !important;
+    max-height: 1240px !important;
+    overflow: hidden !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
     break-after: page !important;
     page-break-after: always !important;
   }
