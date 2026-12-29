@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v167';
+  const APP_VERSION = 'v168';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1228,6 +1228,9 @@
         const sRow = dr.createDiv('mr-stk-items');
         const noteStickBtn = sRow.createEl('button', { cls: 'mr-btn', text: '📝 贴便利贴' });
         noteStickBtn.onclick = () => this.openFloatingNoteModal(root, null);
+        const sketchStickBtn = sRow.createEl('button', { cls: 'mr-btn', text: '🎨 手写画板' });
+        sketchStickBtn.title = '用 Apple Pencil 或手指画涂鸦/手写备忘录，贴到书页上';
+        sketchStickBtn.onclick = () => this.openReaderSketchModal(root, null);
         NOTE_STICKERS.forEach(sk => {
           const b = sRow.createEl('button', { cls: 'mr-stk-pick' });
           if (sk.svg) b.innerHTML = sk.svg; else b.textContent = sk.text;
@@ -1433,7 +1436,12 @@
           ? `translate(-50%, -50%) rotate(${s.rot || 0}deg)`
           : `translate(-50%, -50%) rotate(${s.rot || 0}deg) scale(${s.scale || 1})`;
         const inner = el.createDiv('mr-stk-body');
-        if (isNote) {
+        if (s.kind === 'sketch' && s.img) {
+          const im = document.createElement('img');
+          im.src = s.img;
+          im.style.cssText = `width:${Math.round(180 * (s.scale || 1))}px;height:auto;display:block;pointer-events:none;border-radius:4px;`;
+          inner.appendChild(im);
+        } else if (isNote) {
           inner.style.fontSize = `${(16 * (s.scale || 1)).toFixed(1)}px`;
           inner.innerHTML = formatCommentHtml(s.text || '');
         } else if (def.svg) {
@@ -1442,7 +1450,9 @@
           inner.textContent = def.text;
         }
         const tools = el.createDiv('mr-stk-tools');
-        if (isNote) {
+        if (s.kind === 'sketch') {
+          tools.createEl('button', { cls: 'mr-stk-act', text: '✎' }).onclick = ev => { ev.stopPropagation(); this.openReaderSketchModal(root, s); };
+        } else if (isNote) {
           tools.createEl('button', { cls: 'mr-stk-act', text: '✎' }).onclick = ev => { ev.stopPropagation(); this.openFloatingNoteModal(root, s); };
         }
         const rotBtn = tools.createEl('button', { cls: 'mr-stk-act', text: '↻', attr: { title: '按住拖动自由旋转角度' } });
@@ -2440,6 +2450,182 @@
       const wrap = root.createDiv('mr-body-wrap');
       const holder = wrap.createDiv();
       holder.innerHTML = arc.html;
+    }
+
+    openReaderSketchModal(root, existing) {
+      const st = this.bookState(this.activeBook.vaultPath);
+      const ov = (root || document.body).createDiv('mr-ov');
+      const modal = ov.createDiv('mr-modal');
+      modal.style.maxWidth = '540px';
+      modal.createDiv({ cls: 'mr-modal-quote', text: '🎨 手写画板（支持 Apple Pencil / 手写贴纸）' });
+
+      let penCol = '#24201C';
+      let penW = 3;
+      let erasing = false;
+      let bgMode = (existing && existing.bg) || 'transparent';
+      const history = [];
+
+      const bar1 = modal.createDiv('mr-pen-row');
+      bar1.style.margin = '8px 0';
+      [['#24201C', '墨'], ['#1D4E89', '蓝'], ['#B9382E', '红'], ['#2E6F40', '绿'], ['#6B4C7A', '紫']].forEach(([c, lbl]) => {
+        const b = bar1.createEl('button', { cls: 'mr-btn', text: lbl });
+        b.style.cssText = `border-color:${c};color:${c};font-weight:700;`;
+        b.onclick = () => { erasing = false; penCol = c; };
+      });
+      [['细', 2], ['中', 3.5], ['粗', 6]].forEach(([lbl, w]) => {
+        const b = bar1.createEl('button', { cls: 'mr-btn', text: lbl });
+        b.onclick = () => { erasing = false; penW = w; };
+      });
+      const erBtn = bar1.createEl('button', { cls: 'mr-btn', text: '橡皮' });
+      erBtn.onclick = () => { erasing = !erasing; erBtn.classList.toggle('on', erasing); };
+      const undoBtn = bar1.createEl('button', { cls: 'mr-btn', text: '↩ 撤销' });
+      const clrBtn = bar1.createEl('button', { cls: 'mr-btn', text: '清空' });
+
+      const bgBar = modal.createDiv('mr-pen-row');
+      bgBar.style.marginBottom = '8px';
+      bgBar.createSpan({ cls: 'mr-dim', text: '贴纸底' });
+      const canvasWrap = modal.createDiv();
+      canvasWrap.style.cssText = 'position:relative;border:1px dashed rgba(140,126,109,0.45);border-radius:10px;overflow:hidden;';
+      const cv = document.createElement('canvas');
+      cv.width = 960; cv.height = 560;
+      cv.style.cssText = 'width:100%;height:260px;display:block;touch-action:none;cursor:crosshair;';
+      canvasWrap.appendChild(cv);
+      const ctx = cv.getContext('2d');
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+      const updateBgPreview = () => {
+        if (bgMode === 'transparent') {
+          canvasWrap.style.background = 'repeating-conic-gradient(rgba(0,0,0,0.03) 0% 25%, transparent 0% 50%) 50% / 16px 16px';
+        } else if (bgMode === 'sticky') {
+          canvasWrap.style.background = '#FFF7D6';
+        } else {
+          canvasWrap.style.background = '#FCFBF7 linear-gradient(rgba(160,150,135,0.16) 1px, transparent 1px) 0 0 / 20px 20px';
+        }
+      };
+      [['transparent', '透明底'], ['sticky', '米黄便利贴'], ['grid', '方格纸']].forEach(([id, lbl]) => {
+        const b = bgBar.createEl('button', { cls: 'mr-btn' + (bgMode === id ? ' on' : ''), text: lbl });
+        b.onclick = () => {
+          bgMode = id;
+          bgBar.querySelectorAll('button').forEach(x => x.classList.remove('on'));
+          b.classList.add('on');
+          updateBgPreview();
+        };
+      });
+      updateBgPreview();
+
+      if (existing && existing.img) {
+        const im = new Image();
+        im.onload = () => { ctx.drawImage(im, 0, 0, cv.width, cv.height); };
+        im.src = existing.img;
+      }
+
+      const pushHist = () => {
+        if (history.length > 20) history.shift();
+        history.push(ctx.getImageData(0, 0, cv.width, cv.height));
+      };
+      undoBtn.onclick = () => {
+        const prev = history.pop();
+        if (prev) ctx.putImageData(prev, 0, 0);
+      };
+      clrBtn.onclick = () => { pushHist(); ctx.clearRect(0, 0, cv.width, cv.height); };
+
+      let drawing = false, lx = 0, ly = 0;
+      const getPt = ev => {
+        const r = cv.getBoundingClientRect();
+        return {
+          x: (ev.clientX - r.left) * (cv.width / r.width),
+          y: (ev.clientY - r.top) * (cv.height / r.height),
+          p: ev.pressure && ev.pressure > 0 ? ev.pressure : 0.5
+        };
+      };
+      cv.addEventListener('pointerdown', ev => {
+        ev.preventDefault();
+        cv.setPointerCapture(ev.pointerId);
+        pushHist();
+        drawing = true;
+        const pt = getPt(ev);
+        lx = pt.x; ly = pt.y;
+      });
+      cv.addEventListener('pointermove', ev => {
+        if (!drawing) return;
+        ev.preventDefault();
+        const pt = getPt(ev);
+        ctx.save();
+        if (erasing) {
+          ctx.globalCompositeOperation = 'destination-out';
+          ctx.lineWidth = penW * 7;
+        } else {
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.strokeStyle = penCol;
+          const scale = ev.pointerType === 'pen' ? (0.65 + pt.p * 1.1) : 1;
+          ctx.lineWidth = penW * 2 * scale;
+        }
+        ctx.beginPath();
+        ctx.moveTo(lx, ly);
+        ctx.lineTo(pt.x, pt.y);
+        ctx.stroke();
+        ctx.restore();
+        lx = pt.x; ly = pt.y;
+      });
+      const endDraw = () => { drawing = false; };
+      cv.addEventListener('pointerup', endDraw);
+      cv.addEventListener('pointercancel', endDraw);
+
+      const foot = modal.createDiv('mr-foot-acts');
+      foot.style.marginTop = '10px';
+      const saveBtn = foot.createEl('button', { cls: 'mr-btn on', text: '📌 贴到书页' });
+      saveBtn.onclick = async () => {
+        const outCv = document.createElement('canvas');
+        outCv.width = cv.width; outCv.height = cv.height;
+        const octx = outCv.getContext('2d');
+        if (bgMode === 'sticky') {
+          octx.fillStyle = '#FFF7D6';
+          octx.fillRect(0, 0, outCv.width, outCv.height);
+        } else if (bgMode === 'grid') {
+          octx.fillStyle = '#FCFBF7';
+          octx.fillRect(0, 0, outCv.width, outCv.height);
+          octx.strokeStyle = 'rgba(160,150,135,0.22)';
+          octx.lineWidth = 1;
+          for (let x = 0; x < outCv.width; x += 32) { octx.beginPath(); octx.moveTo(x, 0); octx.lineTo(x, outCv.height); octx.stroke(); }
+          for (let y = 0; y < outCv.height; y += 32) { octx.beginPath(); octx.moveTo(0, y); octx.lineTo(outCv.width, y); octx.stroke(); }
+        }
+        octx.drawImage(cv, 0, 0);
+        const dataUrl = outCv.toDataURL('image/png');
+        if (existing) {
+          existing.img = dataUrl;
+          existing.bg = bgMode;
+        } else {
+          const wrapEl = document.querySelector('.mr-body-wrap');
+          const targetY = wrapEl ? (wrapEl.getBoundingClientRect().top + 180) : 220;
+          const slots = Array.from(document.querySelectorAll('.mr-body .mr-para-slot'));
+          let bestIdx = 0, bestDist = Infinity, relY = 16;
+          slots.forEach((sl, idx) => {
+            const r = sl.getBoundingClientRect();
+            const d = targetY < r.top ? r.top - targetY : (targetY > r.bottom ? targetY - r.bottom : 0);
+            if (d < bestDist) { bestDist = d; bestIdx = idx; relY = Math.round(Math.max(4, Math.min(r.height || 40, targetY - r.top))); }
+          });
+          st.stickers = st.stickers || [];
+          st.stickers.push({
+            id: 's' + Date.now().toString(36),
+            chapterIdx: this.idx,
+            paraIdx: slots.length ? bestIdx : undefined,
+            mode: this.storyMode ? 'story' : 'orig',
+            kind: 'sketch',
+            img: dataUrl,
+            bg: bgMode,
+            x: 36,
+            y: slots.length ? relY : Math.round((wrapEl ? wrapEl.scrollTop : 0) + 180),
+            rot: 0,
+            scale: 1
+          });
+        }
+        await this.saveAll();
+        ov.remove();
+        this.render();
+      };
+      const clsBtn = foot.createEl('button', { cls: 'mr-btn', text: '取消' });
+      clsBtn.onclick = () => ov.remove();
+      ov.onclick = e => { if (e.target === ov) ov.remove(); };
     }
 
     openFloatingNoteModal(root, existing) {
