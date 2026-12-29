@@ -1431,3 +1431,35 @@
 }
 .mks-pager-btn:disabled { opacity: 0.35; cursor: default; }
 .mks-pager-mid { font-size: 11.5px; color: #8C7E6D; }
+
+/* 真实纸张背景 + 无按钮干扰的书页排版 */
+.mks-real-paper {
+  background-size: 320px auto !important;
+  background-repeat: repeat !important;
+}
+.mks-paper-pick {
+  display: flex; justify-content: flex-end; gap: 5px; margin-bottom: 6px;
+}
+.mks-paper-chip {
+  border: 1px solid rgba(130, 108, 82, 0.25); background: rgba(255, 253, 249, 0.65);
+  color: #7C654C; border-radius: 999px; padding: 2px 8px; font-size: 11px; cursor: pointer;
+}
+.mks-paper-chip.on {
+  background: #9B5A2C; color: #fff; border-color: #9B5A2C;
+}
+.mks-book-line {
+  display: flex; align-items: flex-start; gap: 8px;
+}
+.mks-book-orig {
+  flex: 1; font-size: 16.5px; line-height: 1.75; color: #24201C; cursor: pointer;
+}
+.theme-dark .mks-book-orig { color: #EFE6D5; }
+.mks-book-orig.is-blind {
+  filter: blur(5.5px); user-select: none; opacity: 0.65; transition: filter 0.18s ease;
+}
+.mks-line-more { flex-shrink: 0; margin-top: 3px; opacity: 0.45; }
+.mks-line-pop {
+  display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 4px 30px;
+  padding: 4px 8px; border-radius: 999px;
+  background: rgba(255, 253, 249, 0.85); border: 1px solid rgba(130, 108, 82, 0.2);
+}

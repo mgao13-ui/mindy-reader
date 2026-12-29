@@ -1518,18 +1518,34 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
     ctrlRow.append(mkModeSel(), blindBtn, spd, penPick, gradeBtn);
     wrap.appendChild(ctrlRow);
 
-    // 实体手账书页容器（去卡片化、去边框化，整页是一张真实的纸）
-    const sheet = $('div', 'mks-paper-sheet');
+    // 实体手账书页容器（用读书/日记同款真实纸张壁纸，去一切机器方框与占位符）
+    const PAPER_MAP = {
+      cream: '../journal/papers/cream.jpg',
+      creased: '../journal/papers/creased.jpg',
+      crinkle: '../journal/papers/crinkle.jpg',
+      ribbed: '../journal/papers/ribbed.jpg'
+    };
+    const paperKey = d.paperBg || 'cream';
+    const sheet = $('div', 'mks-paper-sheet mks-real-paper');
+    sheet.style.backgroundImage = `url("${PAPER_MAP[paperKey] || PAPER_MAP.cream}")`;
     wrap.appendChild(sheet);
     const pageWrap = sheet;
+
+    const pPick = $('div', 'mks-paper-pick');
+    [['cream', '暖白'], ['ribbed', '竖纹'], ['creased', '牛皮'], ['crinkle', '皱纹']].forEach(([pk, pl]) => {
+      const pb = $('button', 'mks-paper-chip' + (paperKey === pk ? ' on' : ''), pl);
+      pb.onclick = async () => { d.paperBg = pk; await this.plugin.saveData(d); this.render(); };
+      pPick.appendChild(pb);
+    });
+    pageWrap.appendChild(pPick);
 
     pageWrap.appendChild($('h1', 'mks-book-h1', cur.title));
     pageWrap.appendChild($('div', 'mks-book-sub', `${cur.week} · ${cur.id}`));
 
     const vSec = $('div', 'mks-sec');
-    vSec.append('📌 今日随机 3 词');
+    vSec.append('📌 今日 3 词');
     const vRight = $('div', 'mks-sec-right');
-    const redraw = $('button', 'mks-btn', '🎲 重抽未完成');
+    const redraw = $('button', 'mks-btn', '🎲 换词');
     redraw.onclick = async () => {
       const list = (d.dailyVocab || {})[cur.id] || [];
       for (let i = 0; i < list.length; i++) if (!list[i].done) await this.swapOneVocab(cur.id, i);
@@ -1551,22 +1567,26 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
       const main = $('div', 'mks-vocab-inline');
       const spWord = splitKrZh(item.raw);
       const t = $('span', 'mks-vocab-print' + (item.done ? ' done' : ''), `${item.raw}`);
-      t.onclick = () => this.lookupWord(spWord.kr, '');
-      const play = $('button', 'mks-ink-ico', '🔊'); play.onclick = () => this.speak(spWord.kr);
-      const sw = $('button', 'mks-ink-ico', '↻'); sw.title = '换一个词';
-      sw.onclick = () => this.swapOneVocab(cur.id, idx);
+      t.title = '点击听发音并查词';
+      t.onclick = () => { this.speak(spWord.kr); this.lookupWord(spWord.kr, ''); };
+      const writeBtn = $('button', 'mks-ink-ico', '✎');
+      writeBtn.title = '在旁边写造句';
+      writeBtn.onclick = () => { item._editing = !item._editing; this.render(); };
+      main.append(chk, t, writeBtn);
 
-      const inp = $('input', 'mks-inline-pen');
-      inp.placeholder = '直接在旁边用彩笔造句…';
-      inp.value = item.sentence || '';
-      inp.style.color = item.penColor || curPen;
-      inp.oninput = () => {
-        item.sentence = inp.value;
-        item.penColor = d.penColor || '#1D4E89';
-        inp.style.color = item.penColor;
-        this.plugin.saveData(d);
-      };
-      main.append(chk, t, play, sw, inp);
+      if (item.sentence || item._editing) {
+        const inp = $('input', 'mks-inline-pen');
+        inp.placeholder = '写一句…';
+        inp.value = item.sentence || '';
+        inp.style.color = item.penColor || curPen;
+        inp.oninput = () => {
+          item.sentence = inp.value;
+          item.penColor = d.penColor || '#1D4E89';
+          inp.style.color = item.penColor;
+          this.plugin.saveData(d);
+        };
+        main.appendChild(inp);
+      }
       const vg = tRev && Array.isArray(tRev.vocab) ? tRev.vocab.find(x => x.idx === idx) : null;
       if (vg) {
         const red = $('div', 'mks-red-pen');
@@ -1575,7 +1595,6 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
         if (vg.comment) red.append($('span', 'mks-red-cmt', ` ${vg.comment}`));
         main.appendChild(red);
       }
-      if (item.feedback) main.appendChild(renderFeedback($('div', 'mks-zh mks-feedback'), item.feedback));
       row.appendChild(main);
       pageWrap.appendChild(row);
     });
@@ -1719,77 +1738,21 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
       return;
     }
 
-    if (d.blindMode) {
-      const sents = cur.sentences || [];
-      const curStage = sents.every(x => x.hint === 4) ? 2 : sents.some(x => x.hint === 1 || x.hint === 2) ? 0 : 1;
-      const cBar = $('div', 'mks-crutch-bar');
-      cBar.appendChild($('span', 'mks-crutch-lbl', '🎚 脱拐滑块'));
-      const rng = $('input', 'mks-crutch-range');
-      rng.type = 'range'; rng.min = '0'; rng.max = '2'; rng.step = '1'; rng.value = String(curStage);
-      const setStage = async st => {
-        const targetHint = st === 0 ? 2 : st === 1 ? 0 : 4;
-        sents.forEach(x => { x.hint = targetHint; });
-        if (st === 2) this._scrambles = {};
-        await this.plugin.saveData(d);
-        this.render();
-      };
-      rng.onchange = () => setStage(Number(rng.value));
-      cBar.appendChild(rng);
-      [['① 初期·看懂', 0], ['② 中期·选择', 1], ['③ 后期·脱拐重拼', 2]].forEach(([lbl, st]) => {
-        const b = $('button', 'mks-btn' + (curStage === st ? ' on' : ''), lbl);
-        b.onclick = () => setStage(st);
-        cBar.appendChild(b);
-      });
-      pageWrap.appendChild(cBar);
-    }
-
     (cur.sentences || []).forEach((s, idx) => {
       const row = $('div', 'mks-paper-sent');
-      const head = $('div', 'mks-sent-head');
+      const lineWrap = $('div', 'mks-book-line');
       const numBtn = $('button', 'mks-paper-num', String(idx + 1));
-      numBtn.title = '点序号直接听这句';
+      numBtn.title = '点序号听这句';
       numBtn.onclick = async () => { await this.speak(s.kr, idx); };
-      head.appendChild(numBtn);
-      const pBtn = $('button', 'mks-btn' + (this.playingIdx === idx ? ' on' : ''), '🔊');
-      pBtn.title = '播放整句';
-      pBtn.onclick = async () => { await this.speak(s.kr, idx); };
-      const recBtn = $('button', 'mks-btn' + (this._recActive === idx ? ' on' : ''), this._recActive === idx ? '⏹' : '🎙');
-      recBtn.title = '跟读录音对比';
-      recBtn.onclick = () => this.toggleRecord(idx);
-      const stLabels = { '': '○', done: '✓', unsure: '?', skip: '✕' };
-      const stNext = { '': 'done', done: 'unsure', unsure: 'skip', skip: '' };
-      const stBtn = $('button', 'mks-btn' + (s.status === 'done' ? ' on' : ''), stLabels[s.status || '']);
-      stBtn.title = '切换掌握状态';
-      stBtn.onclick = async () => { s.status = stNext[s.status || '']; await this.plugin.saveData(d); this.render(); };
-      const hBtn = $('button', 'mks-btn', d.blindMode ? (s.hint === 2 ? '① 助词' : s.hint === 0 ? '② 听块' : s.hint === 4 ? '③ 重拼' : '👁 原文') : '');
-      if (d.blindMode) {
-        const hintCycle = { 2: 0, 0: 4, 4: 3, 3: 2, 1: 0 };
-        hBtn.onclick = async () => { s.hint = hintCycle[s.hint ?? 0] ?? 0; await this.plugin.saveData(d); this.render(); };
-      }
-      const gramBtn = $('button', 'mks-btn', '🗺 语法');
-      gramBtn.title = '跳到语法地图看规律，看完可一键跳回';
-      gramBtn.onclick = () => {
-        const gp = guessGrammarPoint(s.kr + ' ' + (cur.targetPattern || '') + ' ' + (cur.grammar || []).join(' '));
-        this.grammarTopic = gp.topicId;
-        this._grammarFocus = gp.itemMatch || (cur.targetPattern || '');
-        this._grammarReturn = { tab: 'study', studyPage: 'day', label: `精听第 ${idx + 1} 句` };
-        this.tab = 'grammar';
-        this.render();
-      };
-      const noteToggle = $('button', 'mks-btn' + (s.userNote ? ' on' : ''), '✎ 笔记');
-      noteToggle.onclick = () => { s._showNote = !s._showNote; this.render(); };
-      head.append(pBtn, recBtn);
-      if (this._recs[idx]) {
-        const playRec = $('button', 'mks-btn', '▶ 回放');
-        playRec.onclick = () => { const a = new Audio(this._recs[idx]); a.play().catch(() => {}); };
-        head.appendChild(playRec);
-      }
-      head.append(stBtn);
-      if (d.blindMode) head.appendChild(hBtn);
-      head.append(gramBtn, noteToggle);
-      row.appendChild(head);
+      lineWrap.appendChild(numBtn);
 
-      const orig = $('div', 'mks-sent-orig');
+      const orig = $('div', 'mks-sent-orig mks-book-orig' + (d.blindMode && !s._peeked ? ' is-blind' : ''));
+      this.renderClickableKr(orig, s, cur.targetPattern);
+      orig.title = d.blindMode ? '点击听读 · 轻点小眼切换显示' : '点击文字直接听读';
+      orig.onclick = async () => {
+        if (d.blindMode && !s._peeked) { s._peeked = true; this.render(); }
+        await this.speak(s.kr, idx);
+      };
       const selBar = $('div', 'mks-selbar'); selBar.style.display = 'none';
       const showMarkBar = selText => {
         selBar.empty();
@@ -1806,7 +1769,7 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
           };
           selBar.appendChild(mb);
         });
-        const clr = $('button', 'mks-btn', '✕ 取消标色');
+        const clr = $('button', 'mks-btn', '✕');
         clr.onclick = async () => {
           s.marks = (s.marks || []).filter(m => !selText.includes(m.text) && !m.text.includes(selText));
           await this.plugin.saveData(d);
@@ -1820,73 +1783,49 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
         if (sel && sel.length > 0 && s.kr.includes(sel)) showMarkBar(sel);
         else selBar.style.display = 'none';
       };
-      if (!d.blindMode || s.hint === 3 || s._peeked) {
-        this.renderClickableKr(orig, s, cur.targetPattern);
-        row.appendChild(orig);
-        if (d.blindMode && s._peeked) {
-          const hideBtn = $('button', 'mks-btn', '🙈 重新盖住');
-          hideBtn.onclick = () => { s._peeked = false; this.render(); };
-          row.appendChild(hideBtn);
+      lineWrap.appendChild(orig);
+
+      const toolsBtn = $('button', 'mks-ink-ico mks-line-more', '✎');
+      toolsBtn.title = '写笔记 / 语法 / 跟读';
+      toolsBtn.onclick = (e) => { e.stopPropagation(); s._toolsOpen = !s._toolsOpen; this.render(); };
+      lineWrap.appendChild(toolsBtn);
+      row.appendChild(lineWrap);
+
+      if (s._toolsOpen) {
+        const pop = $('div', 'mks-line-pop');
+        const pBtn = $('button', 'mks-btn', '🔊 朗读');
+        pBtn.onclick = () => this.speak(s.kr, idx);
+        const recBtn = $('button', 'mks-btn' + (this._recActive === idx ? ' on' : ''), this._recActive === idx ? '⏹ 停录' : '🎙 跟读');
+        recBtn.onclick = () => this.toggleRecord(idx);
+        const gramBtn = $('button', 'mks-btn', '🗺 语法');
+        gramBtn.onclick = () => {
+          const gp = guessGrammarPoint(s.kr + ' ' + (cur.targetPattern || '') + ' ' + (cur.grammar || []).join(' '));
+          this.grammarTopic = gp.topicId;
+          this._grammarFocus = gp.itemMatch || (cur.targetPattern || '');
+          this._grammarReturn = { tab: 'study', studyPage: 'day', label: `精听第 ${idx + 1} 句` };
+          this.tab = 'grammar';
+          this.render();
+        };
+        const writeNoteBtn = $('button', 'mks-btn', '✎ 旁批');
+        writeNoteBtn.onclick = () => { s._showNote = true; s._showDict = true; this.render(); };
+        pop.append(pBtn, recBtn, gramBtn, writeNoteBtn);
+        if (this._recs[idx]) {
+          const playRec = $('button', 'mks-btn', '▶ 回放');
+          playRec.onclick = () => { const a = new Audio(this._recs[idx]); a.play().catch(() => {}); };
+          pop.appendChild(playRec);
         }
-      } else {
-        const strip = $('button', 'mks-blind-strip', '📄 遮盖纸条（轻点掀开偷看这句）');
-        strip.onclick = () => { s._peeked = true; this.render(); };
-        row.appendChild(strip);
-      }
-      if (d.blindMode && !s._peeked && s.hint === 4) {
-        const chunks = splitChunks(s.kr);
-        const sKey = `${cur.id}_${idx}`;
-        if (!this._scrambles[sKey] || this._scrambles[sKey].len !== chunks.length) {
-          this._scrambles[sKey] = { len: chunks.length, pool: scrambleChunks(chunks), picked: [], wrongIdx: -1, solved: false };
+        if (d.blindMode) {
+          const hideBtn = $('button', 'mks-btn', s._peeked ? '🙈 遮住' : '👁 偷看');
+          hideBtn.onclick = () => { s._peeked = !s._peeked; this.render(); };
+          pop.appendChild(hideBtn);
         }
-        const stObj = this._scrambles[sKey];
-        const sBox = $('div', 'mks-scramble-box');
-        const ansRow = $('div', 'mks-scramble-ans');
-        if (!stObj.picked.length) ansRow.appendChild($('span', 'mks-hint', '按韩语语序依次点击下方词块拼回原句…'));
-        else stObj.picked.forEach(item => ansRow.appendChild($('span', 'mks-scramble-picked', item.text)));
-        const poolRow = $('div', 'mks-scramble-pool');
-        stObj.pool.forEach((item, pi) => {
-          const used = stObj.picked.some(p => p.idx === item.idx);
-          const tb = $('button', 'mks-scramble-tile' + (used ? ' used' : '') + (stObj.wrongIdx === pi ? ' wrong' : ''), item.text);
-          tb.disabled = used || stObj.solved;
-          tb.onclick = () => {
-            const nextPos = stObj.picked.length;
-            if (item.idx === nextPos) {
-              stObj.picked.push(item);
-              stObj.wrongIdx = -1;
-              this.speak(item.text, idx);
-              if (stObj.picked.length === chunks.length) { stObj.solved = true; new Notice('语序重拼正确！'); }
-            } else {
-              stObj.wrongIdx = pi;
-            }
-            this.render();
-          };
-          poolRow.appendChild(tb);
-        });
-        const foot = $('div', 'mks-scramble-foot');
-        const rst = $('button', 'mks-btn', '↻ 打乱重来');
-        rst.onclick = () => { delete this._scrambles[sKey]; this.render(); };
-        foot.appendChild(rst);
-        if (stObj.solved) foot.appendChild($('span', 'mks-diff-ok', '✅ 语序正确！'));
-        sBox.append(ansRow, poolRow, foot);
-        row.appendChild(sBox);
-      } else if (d.blindMode && !s._peeked && s.hint !== 3) {
-        const chunks = splitChunks(s.kr);
-        const cBox = $('div', 'mks-chunks');
-        chunks.forEach((chk, ci) => {
-          const label = s.hint === 0 ? `🔊 块${ci + 1}` : s.hint === 1 ? `🔊 ${onionHint1(chk)}` : `🔊 ${onionHint2(chk)}`;
-          const cb = $('button', 'mks-chunk', label);
-          cb.title = '点此单独听这一小块的发音';
-          cb.onclick = () => this.speak(chk, idx);
-          cBox.appendChild(cb);
-        });
-        row.appendChild(cBox);
+        row.appendChild(pop);
       }
       row.appendChild(selBar);
 
       if (s.userNote || s._showNote) {
         const unInp = $('input', 'mks-inline-pen mks-margin-pen');
-        unInp.placeholder = '✎ 在旁白用彩笔写语法/发音小笔记…';
+        unInp.placeholder = '旁批…';
         unInp.value = s.userNote || '';
         unInp.style.color = s.notePenColor || curPen;
         unInp.oninput = () => {
@@ -1898,17 +1837,19 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
         row.appendChild(unInp);
       }
 
-      const noteInp = $('input', 'mks-inline-pen');
-      noteInp.placeholder = '✎ 在纸上写下听到的韩语…';
-      noteInp.value = s.note || '';
-      noteInp.style.color = s.penColor || curPen;
-      noteInp.oninput = () => {
-        s.note = noteInp.value;
-        s.penColor = d.penColor || '#1D4E89';
-        noteInp.style.color = s.penColor;
-        this.plugin.saveData(d);
-      };
-      row.appendChild(noteInp);
+      if (s.note || s._showDict || d.blindMode) {
+        const noteInp = $('input', 'mks-inline-pen');
+        noteInp.placeholder = d.blindMode ? '听写…' : '笔记…';
+        noteInp.value = s.note || '';
+        noteInp.style.color = s.penColor || curPen;
+        noteInp.oninput = () => {
+          s.note = noteInp.value;
+          s.penColor = d.penColor || '#1D4E89';
+          noteInp.style.color = s.penColor;
+          this.plugin.saveData(d);
+        };
+        row.appendChild(noteInp);
+      }
 
       const sg = tRev && Array.isArray(tRev.sentences) ? tRev.sentences.find(x => x.idx === idx) : null;
       if (sg) {
