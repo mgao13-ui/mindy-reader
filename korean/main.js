@@ -1152,19 +1152,18 @@ class KoreanCenterView extends ItemView {
     });
 
     if (todayWords.length) {
-      const wCard = $('div', 'mks-daily-quote');
-      const wTop = $('div', 'mks-dq-top');
-      wTop.append($('span', 'mks-dq-lbl', `📌 今日韩语单词（${todayWords.length}）`));
-      wCard.appendChild(wTop);
-      const wChips = $('div', 'mks-home-wchips');
+      const wCard = $('div', 'mks-home-sticky');
+      wCard.appendChild($('div', 'mks-home-sticky-tape'));
+      wCard.appendChild($('div', 'mks-home-sticky-hd', `📌 今日韩语单词（${todayWords.length}）`));
+      const wListEl = $('div', 'mks-home-sticky-list');
       todayWords.forEach(w => {
-        const b = $('button', 'mks-home-wchip' + (w.done ? ' done' : ''));
-        b.append($('span', 'mks-hw-kr', w.kr));
-        if (w.zh) b.append($('span', 'mks-hw-zh', w.zh));
+        const b = $('button', 'mks-home-sticky-word' + (w.done ? ' done' : ''));
+        b.append($('span', 'mks-hsw-kr', w.kr));
+        if (w.zh) b.append($('span', 'mks-hsw-zh', w.zh));
         b.onclick = () => { this.speak(w.kr); this.lookupWord(w.kr, w.zh); };
-        wChips.appendChild(b);
+        wListEl.appendChild(b);
       });
-      wCard.appendChild(wChips);
+      wCard.appendChild(wListEl);
       wrap.appendChild(wCard);
     }
 

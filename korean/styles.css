@@ -1577,3 +1577,43 @@
     -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important;
   }
 }
+
+/* 主页「今日韩语单词」真实便利贴 + 手写字体 */
+.mks-home-sticky {
+  position: relative; margin: 18px 4px 16px; padding: 20px 18px 16px;
+  background: linear-gradient(155deg, #FBF2DA 0%, #F5E6BF 88%, #EAD6A4 100%);
+  border-radius: 3px 3px 18px 3px;
+  box-shadow: 0 10px 24px rgba(80, 56, 20, 0.12), 0 2px 6px rgba(80, 56, 20, 0.08);
+  transform: rotate(-0.6deg);
+}
+.theme-dark .mks-home-sticky {
+  background: linear-gradient(155deg, #3A3324 0%, #312B1E 100%);
+}
+.mks-home-sticky-tape {
+  position: absolute; left: 50%; top: -10px; transform: translateX(-50%) rotate(1.5deg);
+  width: 72px; height: 20px;
+  background: repeating-linear-gradient(45deg, rgba(226, 212, 185, 0.72), rgba(226, 212, 185, 0.72) 4px, rgba(242, 232, 210, 0.8) 4px, rgba(242, 232, 210, 0.8) 8px);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+}
+.mks-home-sticky-hd {
+  font-size: 12px; font-weight: 700; color: #8B5326; margin-bottom: 10px;
+}
+.mks-home-sticky-list {
+  display: flex; flex-wrap: wrap; gap: 8px 16px;
+}
+.mks-home-sticky-word {
+  border: none; background: transparent; padding: 2px 4px; cursor: pointer;
+  display: inline-flex; align-items: baseline; gap: 6px; text-align: left;
+  border-bottom: 1px dashed rgba(139, 83, 38, 0.22);
+}
+.mks-home-sticky-word.done { opacity: 0.55; text-decoration: line-through; }
+.mks-hsw-kr {
+  font-family: var(--mdl-hand-kr, "MDLHandKR", "MindyKoreanFont"), sans-serif;
+  font-size: calc(17px * var(--kr-scale, 1)); color: #1D4E89; line-height: 1.45;
+}
+.mks-hsw-zh {
+  font-family: var(--mdl-hand-cn, "MDLHandCNZiyouBold", sans-serif);
+  font-size: 14px; color: #6E5840;
+}
+.theme-dark .mks-hsw-kr { color: #9AC2F5; }
+.theme-dark .mks-hsw-zh { color: #D4C5AE; }
