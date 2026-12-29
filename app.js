@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v170';
+  const APP_VERSION = 'v171';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -2456,8 +2456,10 @@
     openReaderSketchModal(root, existing) {
       const st = this.bookState(this.activeBook.vaultPath);
       const ov = (root || document.body).createDiv('mr-ov');
+      ov.style.cssText = 'align-items:flex-end;justify-content:center;padding:16px;background:rgba(0,0,0,0.10);backdrop-filter:none;';
       const modal = ov.createDiv('mr-modal');
-      modal.style.maxWidth = '540px';
+      const baseModalCss = 'width:min(720px,92vw);max-width:720px;height:auto;max-height:90vh;border-radius:18px;padding:20px 22px;display:flex;flex-direction:column;gap:12px;';
+      modal.style.cssText = baseModalCss;
       const headRow = modal.createDiv();
       headRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;';
       headRow.createDiv({ cls: 'mr-modal-quote', text: '🎨 手写画板（支持 Apple Pencil / 手写贴纸）' });
@@ -2493,19 +2495,19 @@
       canvasWrap.style.cssText = 'position:relative;border:1px dashed rgba(140,126,109,0.45);border-radius:10px;overflow:hidden;resize:vertical;min-height:200px;';
       const cv = document.createElement('canvas');
       cv.width = 1440; cv.height = 840;
-      cv.style.cssText = 'width:100%;height:260px;display:block;touch-action:none;cursor:crosshair;';
+      cv.style.cssText = 'width:100%;height:340px;display:block;touch-action:none;cursor:crosshair;';
       canvasWrap.appendChild(cv);
       fullBtn.onclick = () => {
         isFull = !isFull;
         fullBtn.textContent = isFull ? '🗗 还原' : '⛶ 全屏';
         if (isFull) {
-          modal.style.cssText = 'width:96vw;max-width:96vw;height:92vh;max-height:92vh;display:flex;flex-direction:column;';
+          modal.style.cssText = 'width:96vw;max-width:96vw;height:92vh;max-height:92vh;border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:10px;';
           canvasWrap.style.flex = '1';
           cv.style.height = '100%';
         } else {
-          modal.style.cssText = 'max-width:540px;';
+          modal.style.cssText = baseModalCss;
           canvasWrap.style.flex = 'none';
-          cv.style.height = '260px';
+          cv.style.height = '340px';
         }
       };
       const ctx = cv.getContext('2d');

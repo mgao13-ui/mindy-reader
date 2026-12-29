@@ -1749,8 +1749,10 @@ class KoreanCenterView extends ItemView {
 
   openSketchPadModal(cur, existingFn) {
     const ov = document.body.createDiv('mdl-ov');
+    ov.style.cssText = 'align-items:flex-end;justify-content:center;padding:16px;background:rgba(0,0,0,0.10);backdrop-filter:none;';
     const sh = ov.createDiv('mdl-sheet');
-    sh.style.maxWidth = '540px';
+    const baseShCss = 'width:min(720px,92vw);max-width:720px;height:auto;max-height:90vh;border-radius:18px;padding:20px 22px;display:flex;flex-direction:column;gap:10px;';
+    sh.style.cssText = baseShCss;
     const headRow = sh.createDiv();
     headRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;';
     headRow.createDiv({ text: '✏️ 手写画板（支持 Apple Pencil / 手写）' }).style.cssText = 'font-weight:700;font-size:15.5px;';
@@ -1786,19 +1788,19 @@ class KoreanCenterView extends ItemView {
     canvasWrap.style.cssText = 'position:relative;border:1px dashed rgba(140,126,109,0.45);border-radius:10px;overflow:hidden;background:#FCFBF7;resize:vertical;min-height:200px;';
     const cv = document.createElement('canvas');
     cv.width = 1440; cv.height = 840;
-    cv.style.cssText = 'width:100%;height:260px;display:block;touch-action:none;cursor:crosshair;';
+    cv.style.cssText = 'width:100%;height:340px;display:block;touch-action:none;cursor:crosshair;';
     canvasWrap.appendChild(cv);
     fullBtn.onclick = () => {
       isFull = !isFull;
       fullBtn.textContent = isFull ? '🗗 还原' : '⛶ 全屏';
       if (isFull) {
-        sh.style.cssText = 'width:96vw;max-width:96vw;height:92vh;max-height:92vh;display:flex;flex-direction:column;';
+        sh.style.cssText = 'width:96vw;max-width:96vw;height:92vh;max-height:92vh;border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:10px;';
         canvasWrap.style.flex = '1';
         cv.style.height = '100%';
       } else {
-        sh.style.cssText = 'max-width:540px;';
+        sh.style.cssText = baseShCss;
         canvasWrap.style.flex = 'none';
-        cv.style.height = '260px';
+        cv.style.height = '340px';
       }
     };
     const ctx = cv.getContext('2d');
