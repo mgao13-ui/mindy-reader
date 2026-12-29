@@ -1036,8 +1036,44 @@ class KoreanCenterView extends ItemView {
   }
 
   async lookupWord(word, sentence) {
-    const clean = String(word || '').replace(/[^\uac00-\ud7afA-Za-z0-9\-]/g, '').trim();
+    const clean = String(word || '').replace(/[^\uac00-\ud7af\u4e00-\u9fffA-Za-z0-9\-\s]/g, '').trim();
     if (!clean) return;
+    const isZhQuery = /[\u4e00-\u9fff]/.test(clean) && !/[\uac00-\ud7af]/.test(clean);
+    if (isZhQuery) {
+      const qLow = clean.toLowerCase();
+      const seen = new Set();
+      const matches = [];
+      const addMatch = (kr, zh) => {
+        if (!kr || seen.has(kr)) return;
+        seen.add(kr);
+        matches.push({ kr, zh });
+      };
+      (this.plugin.data.entries || []).forEach(e => {
+        if (`${e.zh || ''} ${e.note || ''}`.toLowerCase().includes(qLow)) addMatch(e.kr, e.zh || '');
+      });
+      (this.libItems || []).forEach(it => {
+        if (`${it.zh || ''} ${it.title || ''}`.toLowerCase().includes(qLow)) addMatch(it.kr, it.zh || '');
+      });
+      this.dictState = { word: clean, isZhQuery: true, sentence: sentence || '', zh: clean, ko: '', en: '', matches: matches.slice(0, 8), loading: true };
+      this.render();
+      try {
+        const fetchZh = async tl => {
+          const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=zh-CN&tl=${tl}&dt=t&dt=bd&q=${encodeURIComponent(clean)}`;
+          const res = await requestUrl({ url, method: 'GET' });
+          const j = JSON.parse(res.text);
+          const main = (j[0] || []).map(x => x[0]).join('');
+          const dict = (j[1] || []).map(b => `${b[0]}: ${(b[1] || []).slice(0, 4).join('、')}`).join(' | ');
+          return { main, full: dict ? `${main}（${dict}）` : main };
+        };
+        const [koRes, enRes] = await Promise.all([fetchZh('ko'), fetchZh('en')]);
+        this.dictState = { word: koRes.main || clean, queryZh: clean, isZhQuery: true, sentence: sentence || '', zh: koRes.full, en: enRes.full, matches: matches.slice(0, 8), loading: false };
+        if (koRes.main) this.speak(koRes.main);
+      } catch (e) {
+        this.dictState = { word: matches[0]?.kr || clean, queryZh: clean, isZhQuery: true, sentence: sentence || '', zh: matches.length ? `词库匹配 ${matches.length} 条（离线）` : '离线或查询失败', en: '', matches: matches.slice(0, 8), loading: false };
+      }
+      this.render();
+      return;
+    }
     const localZh = this.findLocalMeaning(clean);
     this.dictState = { word: clean, sentence: sentence || '', zh: localZh || '查询中…', en: '', loading: true };
     this.render();
@@ -1261,13 +1297,7 @@ class KoreanCenterView extends ItemView {
     const search = $('input', 'mks-search');
     search.placeholder = '搜索语法 / 标题 / 单词…';
     search.value = this.query;
-    search.oninput = () => {
-      this.query = search.value;
-      const pos = search.selectionStart;
-      this.render();
-      const s2 = this.contentEl.querySelector('.mks-search');
-      if (s2) { s2.focus(); s2.setSelectionRange(pos, pos); }
-    };
+    this.bindSearchInput(search, 'mks-search');
     wrap.appendChild(search);
 
     const q = this.query.trim().toLowerCase();
@@ -2220,13 +2250,7 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
     const search = $('input', 'mdl-search');
     search.placeholder = '搜索已记笔记…';
     search.value = this.query;
-    search.oninput = () => {
-      this.query = search.value;
-      const pos = search.selectionStart;
-      this.render();
-      const s2 = this.contentEl.querySelector('.mdl-search');
-      if (s2) { s2.focus(); s2.setSelectionRange(pos, pos); }
-    };
+    this.bindSearchInput(search, 'mdl-search');
     wrap.appendChild(search);
 
     const q = this.query.trim().toLowerCase();
@@ -2512,17 +2536,35 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
     });
   }
 
+  bindSearchInput(search, cls, beforeRender) {
+    let composing = false;
+    const commit = () => {
+      this.query = search.value;
+      if (beforeRender) beforeRender();
+      const pos = search.selectionStart ?? search.value.length;
+      this.render();
+      const s2 = this.contentEl.querySelector('.' + cls);
+      if (s2) {
+        s2.focus();
+        try { s2.setSelectionRange(pos, pos); } catch (_) {}
+      }
+    };
+    search.addEventListener('compositionstart', () => { composing = true; });
+    search.addEventListener('compositionend', () => {
+      composing = false;
+      commit();
+    });
+    search.oninput = (ev) => {
+      if (composing || (ev && ev.isComposing)) return;
+      commit();
+    };
+  }
+
   renderLibrary(wrap) {
     const search = $('input', 'mdl-search');
     search.placeholder = `在 ${this.masterUnits.length} 个单元 / ${this.libItems.length} 条多邻国总库中搜索（韩文 / 中文 / 语法 / 例句 / Unit）…`;
     search.value = this.query;
-    search.oninput = () => {
-      this.query = search.value;
-      const pos = search.selectionStart;
-      this.render();
-      const s2 = this.contentEl.querySelector('.mdl-search');
-      if (s2) { s2.focus(); s2.setSelectionRange(pos, pos); }
-    };
+    this.bindSearchInput(search, 'mdl-search');
     wrap.appendChild(search);
 
     const secBar = $('div', 'mdl-subtabs');
@@ -2598,14 +2640,7 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
     const search = $('input', 'mdl-search');
     search.placeholder = '搜索复习词库…';
     search.value = this.query;
-    search.oninput = () => {
-      this.query = search.value;
-      this.reviewLimit = 120;
-      const pos = search.selectionStart;
-      this.render();
-      const s2 = this.contentEl.querySelector('.mdl-search');
-      if (s2) { s2.focus(); s2.setSelectionRange(pos, pos); }
-    };
+    this.bindSearchInput(search, 'mdl-search', () => { this.reviewLimit = 120; });
     wrap.appendChild(search);
 
     const q = this.query.trim().toLowerCase();
@@ -2655,13 +2690,7 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
     const search = $('input', 'mdl-search');
     search.placeholder = '按日期或课程名筛选录音…';
     search.value = this.query;
-    search.oninput = () => {
-      this.query = search.value;
-      const pos = search.selectionStart;
-      this.render();
-      const s2 = this.contentEl.querySelector('.mdl-search');
-      if (s2) { s2.focus(); s2.setSelectionRange(pos, pos); }
-    };
+    this.bindSearchInput(search, 'mdl-search');
     wrap.appendChild(search);
 
     const q = this.query.trim().toLowerCase();
@@ -2916,13 +2945,14 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
     if (this.showQuickDict) {
       const qBox = $('div', 'mdl-qdict');
       const qInp = $('input', 'mdl-input');
-      qInp.placeholder = '输入韩文单词/句子回车即查（如：결국 / 세련되다）…';
+      qInp.placeholder = '输入韩文或中文回车即查（如：결국 / 面包车）…';
       qInp.value = this.quickDictText;
       qInp.oninput = () => { this.quickDictText = qInp.value; };
       const runLookup = () => {
         const w = qInp.value.trim();
         if (!w) return;
-        this.speak(w);
+        const isZh = /[\u4e00-\u9fff]/.test(w) && !/[\uac00-\ud7af]/.test(w);
+        if (!isZh) this.speak(w);
         this.lookupWord(w, '');
       };
       qInp.onkeydown = ev => { if (ev.key === 'Enter' && !ev.isComposing) runLookup(); };
@@ -2935,9 +2965,10 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
         if (!ok) new Notice('请确认「韩语 · 查词」插件已开启');
       };
       const clsBtn = $('button', 'mdl-btn', '✕');
-      clsBtn.onclick = () => { this.showQuickDict = false; this.render(); };
+      clsBtn.onclick = () => { this.showQuickDict = false; this.dictState = null; this.render(); };
       qBox.append(qInp, goBtn, sideBtn, clsBtn);
       wrap.appendChild(qBox);
+      if (this.dictState) wrap.appendChild(this.renderDictCard(true));
       setTimeout(() => qInp.focus(), 0);
     }
 
@@ -2981,34 +3012,48 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
       root.appendChild(dock);
     }
 
-    if (this.dictState) {
-      const d = this.plugin.data;
-      const ds = this.dictState;
-      const box = $('div', 'mks-dict-drawer');
-      const dt = $('div', 'mks-dict-top');
-      dt.appendChild($('span', 'mks-dict-word', ds.word));
-      const spk = $('button', 'mks-btn', '🔊 发音'); spk.onclick = () => this.speak(ds.word);
-      const isStar = !!(d.starredWords || {})[ds.word];
-      const isKnown = !!(d.knownWords || {})[ds.word];
-      const errW = this.getErrorWeight(ds.word);
-      const zhShort = (ds.zh || '').split('（')[0];
-      const starBtn = $('button', 'mks-btn' + (isStar ? ' on' : ''), isStar ? '⭐ 已进复习' : '⭐ 收藏复习');
-      starBtn.onclick = () => this.toggleStarWord(ds.word, zhShort);
-      const plusBtn = $('button', 'mks-btn' + (errW > 0 ? ' on' : ''), errW > 0 ? `🔁 不会 +1 (现×${errW})` : '🔁 记为易错 (+1)');
-      plusBtn.onclick = () => this.bumpErrorWeight(ds.word, zhShort, 1);
-      const knownBtn = $('button', 'mks-btn' + (isKnown ? ' on' : ''), errW > 0 ? '✓ 已会 (-1)' : (isKnown ? '✓ 已会(不再抽)' : '✓ 我已会'));
-      knownBtn.onclick = () => this.markWordKnown(ds.word);
-      dt.append(spk, plusBtn, knownBtn, starBtn);
-      const cls = $('button', 'mks-btn', '✕'); cls.onclick = () => { this.dictState = null; this.render(); };
-      dt.append($('span', 'mks-spacer'), cls);
-      box.appendChild(dt);
-      if (ds.zh) box.appendChild($('div', '', `中文：${ds.zh}`));
-      if (ds.en) box.appendChild($('div', 'mks-hint', `English：${ds.en}`));
-      wrap.appendChild(box);
+    if (this.dictState && !this.showQuickDict) {
+      root.appendChild(this.renderDictCard(false));
     }
 
     root.appendChild(wrap);
     root.scrollTop = scrollTop;
+  }
+
+  renderDictCard(inline) {
+    const d = this.plugin.data;
+    const ds = this.dictState;
+    const box = $('div', 'mks-dict-drawer' + (inline ? ' is-inline' : ''));
+    const dt = $('div', 'mks-dict-top');
+    dt.appendChild($('span', 'mks-dict-word', ds.word));
+    const spk = $('button', 'mks-btn', '🔊 发音'); spk.onclick = () => this.speak(ds.word);
+    const isStar = !!(d.starredWords || {})[ds.word];
+    const isKnown = !!(d.knownWords || {})[ds.word];
+    const errW = this.getErrorWeight(ds.word);
+    const zhShort = (ds.queryZh || ds.zh || '').split('（')[0];
+    const starBtn = $('button', 'mks-btn' + (isStar ? ' on' : ''), isStar ? '⭐ 已进复习' : '⭐ 收藏复习');
+    starBtn.onclick = () => this.toggleStarWord(ds.word, zhShort);
+    const plusBtn = $('button', 'mks-btn' + (errW > 0 ? ' on' : ''), errW > 0 ? `🔁 不会 +1 (现×${errW})` : '🔁 记为易错 (+1)');
+    plusBtn.onclick = () => this.bumpErrorWeight(ds.word, zhShort, 1);
+    const knownBtn = $('button', 'mks-btn' + (isKnown ? ' on' : ''), errW > 0 ? '✓ 已会 (-1)' : (isKnown ? '✓ 已会(不再抽)' : '✓ 我已会'));
+    knownBtn.onclick = () => this.markWordKnown(ds.word);
+    dt.append(spk, plusBtn, knownBtn, starBtn);
+    const cls = $('button', 'mks-btn', '✕'); cls.onclick = () => { this.dictState = null; this.render(); };
+    dt.append($('span', 'mks-spacer'), cls);
+    box.appendChild(dt);
+    if (ds.zh) box.appendChild($('div', '', `${ds.isZhQuery ? '韩文/释义' : '中文'}：${ds.zh}`));
+    if (ds.en) box.appendChild($('div', 'mks-hint', `English：${ds.en}`));
+    if (ds.matches && ds.matches.length) {
+      const mRow = $('div', 'mks-dict-matches');
+      mRow.appendChild($('span', 'mks-hint', '词库匹配：'));
+      ds.matches.forEach(m => {
+        const mb = $('button', 'mks-btn', `${m.kr} ${m.zh ? '· ' + m.zh.slice(0, 14) : ''}`);
+        mb.onclick = () => { this.speak(m.kr); this.lookupWord(m.kr, ''); };
+        mRow.appendChild(mb);
+      });
+      box.appendChild(mRow);
+    }
+    return box;
   }
 }
 

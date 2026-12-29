@@ -308,15 +308,32 @@
   margin-top: 4px;
 }
 .mks-dict-drawer {
-  position: sticky;
-  bottom: 0;
-  z-index: 20;
-  margin-top: 18px;
-  padding: 12px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  max-width: 720px;
+  margin: 0 auto;
+  z-index: 90;
+  padding: 12px 14px;
   background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
   border-top: 2px solid var(--interactive-accent);
-  border-radius: 8px;
-  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.14);
+  border-radius: 12px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+}
+.mks-dict-drawer.is-inline {
+  position: static;
+  max-width: none;
+  margin: 8px 0 12px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+}
+.mks-dict-matches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
 }
 .mks-dict-top {
   display: flex;

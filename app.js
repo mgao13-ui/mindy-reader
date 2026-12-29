@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v142';
+  const APP_VERSION = 'v143';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -3772,7 +3772,23 @@
           b.onclick = () => { this.shelfFilter = t.id; this.render(); };
         });
         const sInp = ctrlRow.createEl('input', { cls: 'mr-shelf-search', attr: { type: 'search', placeholder: '🔍 搜书名…', value: this.shelfSearch || '' } });
-        sInp.oninput = () => { this.shelfSearch = sInp.value; this.render(); };
+        let sComposing = false;
+        const commitShelfSearch = () => {
+          this.shelfSearch = sInp.value;
+          const pos = sInp.selectionStart ?? sInp.value.length;
+          this.render();
+          const s2 = document.querySelector('.mr-shelf-search');
+          if (s2) {
+            s2.focus();
+            try { s2.setSelectionRange(pos, pos); } catch (_) {}
+          }
+        };
+        sInp.addEventListener('compositionstart', () => { sComposing = true; });
+        sInp.addEventListener('compositionend', () => { sComposing = false; commitShelfSearch(); });
+        sInp.oninput = (ev) => {
+          if (sComposing || (ev && ev.isComposing)) return;
+          commitShelfSearch();
+        };
 
         const qStr = (this.shelfSearch || '').trim().toLowerCase();
         const list = this.bookEntries.filter(e => {
