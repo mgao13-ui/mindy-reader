@@ -1554,3 +1554,22 @@
   cursor: nwse-resize; opacity: 0.35; touch-action: none; user-select: none;
 }
 .mks-free-note:hover .mks-res-handle, .mks-stk:hover .mks-res-handle { opacity: 0.95; }
+.mks-chunk-ink-row {
+  display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px 30px;
+}
+.mks-chunk-ink {
+  border: none; border-bottom: 1.5px dashed rgba(155, 90, 44, 0.45);
+  background: rgba(155, 90, 44, 0.06); color: #7C522E;
+  padding: 2px 8px; border-radius: 4px; font-size: 12.5px; cursor: pointer;
+}
+@media print {
+  .mdl-topbar-clean, .mks-nav-row, .mks-bookmark-bar, .mks-stk-picker,
+  .mks-paper-pick, .mks-book-pager, .mdl-bottom-dock, .mks-line-more,
+  .mks-line-pop, .mks-stk-tools, .mks-fn-drag, .mks-res-handle {
+    display: none !important;
+  }
+  .mks-paper-sheet {
+    box-shadow: none !important; border: none !important;
+    -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important;
+  }
+}

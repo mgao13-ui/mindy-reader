@@ -1472,6 +1472,36 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
     }
   }
 
+  exportKoreanWeekPdf(weekKey) {
+    const d = this.plugin.data;
+    const list = (d.lessons || []).filter(l => !weekKey || l.week === weekKey);
+    if (!list.length) { new Notice('暂无可导出的课程'); return; }
+    const w = window.open('', '_blank');
+    if (!w) { new Notice('请允许弹出窗口或使用“导出本页 PDF”'); return; }
+    const escH = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const pagesHtml = list.map(l => {
+      const vl = (d.dailyVocab || {})[l.id] || [];
+      const vHtml = vl.map(v => `<div class="v">${escH(v.raw)}${v.sentence ? ` <span style="color:${escH(v.penColor || '#1D4E89')}">${escH(v.sentence)}</span>` : ''}</div>`).join('');
+      const sHtml = (l.sentences || []).map((s, i) => `
+        <div class="s">
+          <div><b>${i + 1}.</b> ${escH(s.kr)}</div>
+          ${s.userNote ? `<div class="note" style="color:${escH(s.notePenColor || '#1D4E89')}">${escH(s.userNote)}</div>` : ''}
+          ${s.note ? `<div class="note" style="color:${escH(s.penColor || '#1D4E89')}">${escH(s.note)}</div>` : ''}
+        </div>`).join('');
+      const tHtml = l.teacherReview ? `<div class="stamp"><b>${escH(l.teacherReview.stamp || '优')}</b> · ${escH(l.teacherReview.summary || '')}</div>` : '';
+      return `<section class="page"><h1>${escH(l.title)}</h1><div class="sub">${escH(l.week)} · ${escH(l.id)}</div>${vHtml}${sHtml}${tHtml}</section>`;
+    }).join('');
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escH(weekKey || '韩语手账')}</title><style>
+      body{margin:0;background:#FAF6EE;color:#24201C;font-family:"PingFang SC",sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+      .page{padding:28px 34px;page-break-after:always;min-height:92vh;box-sizing:border-box;}
+      h1{font-size:20px;margin:0 0 4px;} .sub{font-size:12px;color:#8C7E6D;margin-bottom:14px;}
+      .v,.s{margin:8px 0;line-height:1.65;} .note{margin-left:16px;font-size:14px;}
+      .stamp{margin-top:14px;padding:10px;border:1.5px dashed #B9382E;color:#B9382E;border-radius:8px;}
+      @media print{body{background:#FAF6EE;}}
+    </style></head><body>${pagesHtml}<script>setTimeout(()=>window.print(),250);</script></body></html>`);
+    w.document.close();
+  }
+
   renderStudyDay(wrap) {
     const d = this.plugin.data;
     const lessons = d.lessons || [];
@@ -1555,11 +1585,30 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
     const stickerBtn = $('button', 'mks-btn' + (this._stkMenu ? ' on' : ''), '🏷 贴纸');
     stickerBtn.title = '选择不同样式的手账贴纸';
     stickerBtn.onclick = () => { this._stkMenu = !this._stkMenu; this.render(); };
+    const pdfBtn = $('button', 'mks-btn' + (this._pdfMenu ? ' on' : ''), '📄 PDF');
+    pdfBtn.title = '导出当前页或本周笔记为 PDF';
+    pdfBtn.onclick = () => { this._pdfMenu = !this._pdfMenu; this.render(); };
     const gradeBtn = $('button', 'mks-btn mks-teacher-btn' + (cur.teacherReview || cur._graded ? ' on' : ''), this._grading ? '🧑‍🏫 批改中…' : '🧑‍🏫 交给老师批改');
     gradeBtn.disabled = !!this._grading;
     gradeBtn.onclick = () => this.gradeWithTeacher(cur);
-    ctrlRow.append(mkModeSel(), blindBtn, spd, playAllBtn, fullRecBtn, penPick, freeNoteBtn, stickerBtn, gradeBtn);
+    ctrlRow.append(mkModeSel(), blindBtn, spd, playAllBtn, fullRecBtn, penPick, freeNoteBtn, stickerBtn, pdfBtn, gradeBtn);
     wrap.appendChild(ctrlRow);
+    if (this._pdfMenu) {
+      const pMenu = $('div', 'mks-stk-picker');
+      const onePdf = $('button', 'mks-paper-chip', '📄 导出本页 PDF');
+      onePdf.onclick = () => {
+        this._pdfMenu = false;
+        this.render();
+        setTimeout(() => window.print(), 120);
+      };
+      const wkPdf = $('button', 'mks-paper-chip', '📚 导出本周全部 PDF');
+      wkPdf.onclick = () => {
+        this._pdfMenu = false;
+        this.exportKoreanWeekPdf(cur.week);
+      };
+      pMenu.append(onePdf, wkPdf);
+      wrap.appendChild(pMenu);
+    }
     if (this._stkMenu) {
       const sMenu = $('div', 'mks-stk-picker');
       [
@@ -1848,6 +1897,8 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
         const pop = $('div', 'mks-line-pop');
         const pBtn = $('button', 'mks-btn', '🔊 朗读');
         pBtn.onclick = () => this.speak(s.kr, idx);
+        const chunkBtn = $('button', 'mks-btn' + (s._showChunks ? ' on' : ''), '🔊 分块听');
+        chunkBtn.onclick = () => { s._showChunks = !s._showChunks; this.render(); };
         const recBtn = $('button', 'mks-btn' + (this._recActive === idx ? ' on' : ''), this._recActive === idx ? '⏹ 停录' : '🎙 跟读');
         recBtn.onclick = () => this.toggleRecord(idx);
         const gramBtn = $('button', 'mks-btn', '🗺 语法');
@@ -1861,7 +1912,7 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
         };
         const writeNoteBtn = $('button', 'mks-btn', '✎ 旁批');
         writeNoteBtn.onclick = () => { s._showNote = true; s._showDict = true; this.render(); };
-        pop.append(pBtn, recBtn, gramBtn, writeNoteBtn);
+        pop.append(pBtn, chunkBtn, recBtn, gramBtn, writeNoteBtn);
         if (this._recs[idx]) {
           const playRec = $('button', 'mks-btn', '▶ 回放');
           playRec.onclick = () => { const a = new Audio(this._recs[idx]); a.play().catch(() => {}); };
@@ -1873,6 +1924,17 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
           pop.appendChild(hideBtn);
         }
         row.appendChild(pop);
+      }
+      if (s._showChunks) {
+        const chunks = splitChunks(s.kr);
+        const cBox = $('div', 'mks-chunk-ink-row');
+        chunks.forEach((chk, ci) => {
+          const lbl = (d.blindMode && !s._peeked) ? `🔊 块${ci + 1}` : `🔊 ${chk}`;
+          const cb = $('button', 'mks-chunk-ink', lbl);
+          cb.onclick = () => this.speak(chk, idx);
+          cBox.appendChild(cb);
+        });
+        row.appendChild(cBox);
       }
       row.appendChild(selBar);
 
