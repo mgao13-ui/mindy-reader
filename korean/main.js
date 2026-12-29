@@ -1673,32 +1673,47 @@ class KoreanCenterView extends ItemView {
     histBox.style.cssText = 'background:var(--background-secondary);border:1px solid var(--background-modifier-border);border-radius:10px;padding:10px;min-height:110px;max-height:36vh;overflow-y:auto;font-size:13.5px;line-height:1.6;white-space:pre-wrap;margin-bottom:10px;';
     histBox.textContent = '点下面快速提问，或自己输入想问的内容～';
 
+    let lastAnswer = '';
     const ask = async (userQ) => {
       const key = window.MindyReaderGH?.geminiKey?.() || localStorage.getItem('mr_gemini_key') || '';
       if (!key) { histBox.textContent = '请先点右上角 🔑 填入 Gemini API Key'; return; }
       histBox.textContent = '思考中…';
       const prompt = `学生选中了韩语学习页面上的这段内容：「${quote}」\n${cur ? `当前课程：${cur.title}\n` : ''}学生提问：${userQ}\n请用简明清晰的中文回答，直接解释词义、词干变形或语法用法，不要客套话。`;
       const chosen = localStorage.getItem('mr_gemini_model') || 'auto';
-      const allModels = this.getAvailableGeminiModels().filter(m => m !== 'auto');
-      const tryModels = chosen !== 'auto' ? [chosen] : allModels;
+      const lastOk = localStorage.getItem('mr_gemini_last_ok') || '';
+      const fastDefaults = [lastOk, 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'].filter(Boolean);
+      const tryModels = chosen !== 'auto' ? [chosen] : [...new Set(fastDefaults)];
       let ans = '', errTxt = '';
       for (const m of tryModels) {
+        const ac = new AbortController();
+        const tm = setTimeout(() => ac.abort(), 14000);
         try {
           const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
+            signal: ac.signal,
             body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }] })
           });
+          clearTimeout(tm);
           if (r.ok) {
             const j = await r.json();
             ans = (j?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
-            if (ans) break;
+            if (ans) { localStorage.setItem('mr_gemini_last_ok', m); break; }
           } else {
             const ej = await r.json().catch(() => ({}));
             errTxt = `${m}: ${ej?.error?.message || ('HTTP ' + r.status)}`;
           }
-        } catch (e) { errTxt = e.message; }
+        } catch (e) {
+          clearTimeout(tm);
+          errTxt = `${m}: ${e?.name === 'AbortError' ? '超时(14s)' : e.message}`;
+        }
       }
-      histBox.textContent = ans || (`请求失败：${errTxt || '请检查网络或切换模型'}`);
+      if (ans) {
+        lastAnswer = ans;
+        histBox.textContent = ans;
+        pinBtn.style.display = 'inline-block';
+      } else {
+        histBox.textContent = `请求失败：${errTxt || '请检查网络或切换模型'}`;
+      }
     };
 
     const quickRow = sh.createDiv();
@@ -1711,10 +1726,22 @@ class KoreanCenterView extends ItemView {
     const ta = sh.createEl('textarea', { cls: 'mdl-inp', placeholder: '输入你想问的问题…' });
     ta.rows = 2;
     const row = sh.createDiv();
-    row.style.cssText = 'display:flex;gap:8px;margin-top:8px;';
+    row.style.cssText = 'display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;';
     const go = row.createEl('button', { cls: 'mdl-pwa-btn on', text: '发送给 AI' });
     go.style.flex = '1';
     go.onclick = () => { if (ta.value.trim()) ask(ta.value.trim()); };
+    const pinBtn = row.createEl('button', { cls: 'mdl-pwa-btn', text: '📌 贴到本页' });
+    pinBtn.style.display = 'none';
+    pinBtn.onclick = async () => {
+      if (!cur || !lastAnswer) return;
+      const d = this.plugin.data;
+      cur.freeNotes = cur.freeNotes || [];
+      cur.freeNotes.push({ id: 'fn' + Date.now().toString(36), text: `「${quote}」\n${lastAnswer}`, color: '#B9382E', x: 8, y: 14 });
+      await this.plugin.saveData(d);
+      ov.remove();
+      this.render();
+      new Notice('已贴到本页便签 📌');
+    };
     const cls = row.createEl('button', { cls: 'mdl-pwa-btn', text: '关闭' });
     cls.onclick = () => ov.remove();
     ov.onclick = e => { if (e.target === ov) ov.remove(); };
@@ -1798,11 +1825,12 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       let raw = '';
       let lastErr = '';
       const chosen = localStorage.getItem('mr_gemini_model') || 'auto';
-      const allModels = this.getAvailableGeminiModels().filter(m => m !== 'auto');
-      const tryModels = chosen !== 'auto' ? [chosen] : allModels;
+      const lastOk = localStorage.getItem('mr_gemini_last_ok') || '';
+      const fastDefaults = [lastOk, 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'].filter(Boolean);
+      const tryModels = chosen !== 'auto' ? [chosen] : [...new Set(fastDefaults)];
       for (const m of tryModels) {
         const ac = new AbortController();
-        const timer = setTimeout(() => ac.abort(), 25000);
+        const timer = setTimeout(() => ac.abort(), 16000);
         try {
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, {
             method: 'POST',
@@ -1817,14 +1845,14 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
           if (res.ok) {
             const j = await res.json();
             raw = (j?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
-            if (raw) break;
+            if (raw) { localStorage.setItem('mr_gemini_last_ok', m); break; }
           } else {
             const ej = await res.json().catch(() => ({}));
             lastErr = `${m}: ${ej?.error?.message || ('HTTP ' + res.status)}`;
           }
         } catch (err) {
           clearTimeout(timer);
-          lastErr = `${m}: ${err?.name === 'AbortError' ? '超时' : (err?.message || err)}`;
+          lastErr = `${m}: ${err?.name === 'AbortError' ? '超时(16s)' : (err?.message || err)}`;
         }
       }
       if (!raw) throw new Error(lastErr || '模型未返回内容');
