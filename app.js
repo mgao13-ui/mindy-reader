@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v214';
+  const APP_VERSION = 'v215';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -843,28 +843,41 @@
       }
     }
 
-    async saveAll(syncRemote = true) {
+    async saveAll(syncRemote = true, waitRemote = false) {
       localStorage.setItem('mr_local_data', JSON.stringify(this.data));
       if (!syncRemote || !gh.token()) return;
-      if (this.syncing) return;
-      this.syncing = true;
-      try {
+      const runPush = async () => {
+        if (this.syncing) { this._syncPending = true; return; }
+        this.syncing = true;
         try {
-          this.remoteSha = await gh.saveReaderData(this.data, this.remoteSha);
+          try {
+            this.remoteSha = await gh.saveReaderData(this.data, this.remoteSha);
+          } catch (e) {
+            if (e.status === 409 || e.status === 422) {
+              const r = await gh.loadReaderData();
+              this.data = mergeReaderData(this.data, r.data);
+              localStorage.setItem('mr_local_data', JSON.stringify(this.data));
+              this.remoteSha = await gh.saveReaderData(this.data, r.sha);
+            } else {
+              throw e;
+            }
+          }
         } catch (e) {
-          if (e.status === 409 || e.status === 422) {
-            const r = await gh.loadReaderData();
-            this.data = mergeReaderData(this.data, r.data);
-            localStorage.setItem('mr_local_data', JSON.stringify(this.data));
-            this.remoteSha = await gh.saveReaderData(this.data, r.sha);
-          } else {
-            throw e;
+          // silent offline save
+        } finally {
+          this.syncing = false;
+          if (this._syncPending) {
+            this._syncPending = false;
+            runPush();
           }
         }
-      } catch (e) {
-        // silent offline save
-      } finally {
-        this.syncing = false;
+      };
+      if (waitRemote) {
+        if (this._syncTimer) { clearTimeout(this._syncTimer); this._syncTimer = null; }
+        await runPush();
+      } else {
+        if (this._syncTimer) clearTimeout(this._syncTimer);
+        this._syncTimer = setTimeout(() => { this._syncTimer = null; runPush(); }, 600);
       }
     }
 
@@ -4220,7 +4233,7 @@ ${hist}
       syncBtn.title = '刷新网页并拉取最新版本';
       syncBtn.onclick = async () => {
         Notice('正在刷新最新版本…');
-        try { await this.saveAll(true); } catch (e) {}
+        try { await this.saveAll(true, true); } catch (e) {}
         try {
           if ('serviceWorker' in navigator) {
             const regs = await navigator.serviceWorker.getRegistrations();
