@@ -381,6 +381,24 @@
       });
     }
     document.getElementById('btn-to-reader').onclick = () => { location.href = '../'; };
+    const jBtn = document.getElementById('btn-to-journal');
+    if (jBtn) jBtn.onclick = () => { location.href = '../journal/'; };
+    const themeBtn = document.getElementById('btn-kr-theme');
+    const applyKrTheme = () => {
+      const m = localStorage.getItem('mr_kr_theme') || 'auto';
+      const isDark = m === 'dark' || (m === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.body.className = isDark ? 'theme-dark' : 'theme-light';
+      document.documentElement.style.background = isDark ? '#1C1916' : '#FAF6EE';
+      if (themeBtn) themeBtn.textContent = m === 'auto' ? '🖥️' : (m === 'dark' ? '🌙' : '☀️');
+    };
+    applyKrTheme();
+    if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyKrTheme);
+    if (themeBtn) themeBtn.onclick = () => {
+      const cur = localStorage.getItem('mr_kr_theme') || 'auto';
+      const next = cur === 'auto' ? 'light' : (cur === 'light' ? 'dark' : 'auto');
+      localStorage.setItem('mr_kr_theme', next);
+      applyKrTheme();
+    };
     document.getElementById('btn-kr-key').onclick = openKeyModal;
     document.getElementById('btn-kr-ai').onclick = openAiModal;
     document.getElementById('btn-kr-sync').onclick = async () => {

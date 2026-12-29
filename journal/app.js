@@ -118,7 +118,7 @@
   const state = {
     tab: 'daily',
     date: todayKey(),
-    dark: localStorage.getItem('mr_journal_dark') === '1',
+    darkMode: localStorage.getItem('mr_journal_theme') || (localStorage.getItem('mr_journal_dark') === '1' ? 'dark' : 'auto'),
     font: localStorage.getItem('mr_journal_font') || 'weiwandai',
     paper: localStorage.getItem('mr_journal_paper') || 'paper-cream',
     sha: null,
@@ -129,8 +129,15 @@
   };
   if (!state.data.entries) state.data = { entries: {} };
 
+  function isDarkNow() {
+    if (state.darkMode === 'auto') return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    return state.darkMode === 'dark';
+  }
   function applyThemeAndFont() {
-    document.body.classList.toggle('is-dark', state.dark);
+    const dk = isDarkNow();
+    state.dark = dk;
+    document.documentElement.classList.toggle('is-dark', dk);
+    document.body.classList.toggle('is-dark', dk);
     const map = {
       weiwandai: `'MRJHandWeiwandai', 'MRJHandMy', 'PingFang SC', serif`,
       my: `'MRJHandMy', 'MRJHandWeiwandai', 'PingFang SC', serif`,
@@ -206,8 +213,13 @@
       top.appendChild(b);
     });
     const darkBtn = document.createElement('button');
-    darkBtn.className = 'mj-btn'; darkBtn.textContent = state.dark ? '☀️ 日纸' : '🌙 夜纸';
-    darkBtn.onclick = () => { state.dark = !state.dark; localStorage.setItem('mr_journal_dark', state.dark ? '1' : '0'); render(); };
+    darkBtn.className = 'mj-btn';
+    darkBtn.textContent = state.darkMode === 'auto' ? '🖥️ 跟随' : (state.darkMode === 'dark' ? '🌙 夜纸' : '☀️ 日纸');
+    darkBtn.onclick = () => {
+      state.darkMode = state.darkMode === 'auto' ? 'light' : (state.darkMode === 'light' ? 'dark' : 'auto');
+      localStorage.setItem('mr_journal_theme', state.darkMode);
+      render();
+    };
     top.appendChild(darkBtn);
     shell.appendChild(top);
 

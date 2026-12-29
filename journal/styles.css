@@ -7,17 +7,18 @@
   --accent: #B03A2E;
   --hand-font: 'MRJHandWeiwandai', 'MRJHandMy', 'PingFang SC', serif;
 }
-body.is-dark {
+html.is-dark, body.is-dark {
   --bg: #181613;
   --paper: #24201B;
   --ink: #EAE1D2;
   --muted: #A69B8D;
   --border: rgba(224, 200, 160, 0.18);
   --accent: #E07A68;
+  background: #181613 !important;
 }
 * { box-sizing: border-box; }
 html, body {
-  margin: 0; padding: 0; min-height: 100%;
+  margin: 0; padding: 0; min-height: 100vh;
   background: var(--bg); color: var(--ink);
   font-family: -apple-system, "PingFang SC", sans-serif;
 }
