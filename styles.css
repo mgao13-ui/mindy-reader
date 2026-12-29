@@ -1756,6 +1756,22 @@ html, body, #app {
     break-after: auto !important;
     page-break-after: auto !important;
   }
+  #mr-print-stage img.mr-print-img {
+    width: 100% !important;
+    height: auto !important;
+    max-height: 98vh !important;
+    object-fit: contain !important;
+    display: block !important;
+    margin: 0 auto !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    break-after: page !important;
+    page-break-after: always !important;
+  }
+  #mr-print-stage img.mr-print-img:last-child {
+    break-after: auto !important;
+    page-break-after: auto !important;
+  }
   #mr-print-stage .mr-print-chap:last-child { break-after: auto; page-break-after: auto; }
 }
 

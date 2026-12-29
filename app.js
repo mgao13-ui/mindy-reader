@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v194';
+  const APP_VERSION = 'v195';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -2474,7 +2474,7 @@ ${hist}
       };
 
       const goBtn = acts.createEl('button', { cls: 'mr-btn on', text: '🖨 存到本机 PDF' });
-      goBtn.onclick = () => {
+      goBtn.onclick = async () => {
         const idxs = Array.from(selected).sort((a, b) => a - b);
         if (!idxs.length) { Notice('请至少勾选一章'); return; }
         const old = document.getElementById('mr-print-stage');
@@ -2499,6 +2499,44 @@ ${hist}
           const mk = box.parentElement && box.parentElement.querySelector(`mark[data-ann="${box.dataset.annId}"]`);
           if (mk) box.style.top = `${mk.offsetTop}px`;
         });
+        const sheets = Array.from(stage.querySelectorAll('.mr-a4-sheet'));
+        if (sheets.length) {
+          try {
+            if (!window.html2canvas) {
+              goBtn.disabled = true; goBtn.textContent = '⏳ 加载渲染器...';
+              await new Promise((res, rej) => {
+                const sc = document.createElement('script');
+                sc.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+                sc.onload = res; sc.onerror = rej;
+                document.head.appendChild(sc);
+              });
+            }
+            if (window.html2canvas) {
+              goBtn.disabled = true;
+              const imgs = [];
+              stage.querySelectorAll('.mr-ann-resize, .mr-stk-tools').forEach(el => { el.style.display = 'none'; });
+              for (let si = 0; si < sheets.length; si++) {
+                goBtn.textContent = `⏳ 生成图片 ${si + 1}/${sheets.length}...`;
+                const sh = sheets[si];
+                sh.style.background = '#FFFFFF';
+                sh.style.backgroundImage = 'none';
+                sh.style.boxShadow = 'none';
+                sh.style.border = 'none';
+                const canvas = await window.html2canvas(sh, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
+                const img = document.createElement('img');
+                img.className = 'mr-print-img';
+                img.src = canvas.toDataURL('image/png');
+                imgs.push(img);
+              }
+              stage.innerHTML = '';
+              imgs.forEach(im => stage.appendChild(im));
+            }
+          } catch (err) {
+            console.warn('html2canvas fallback to DOM print:', err);
+          } finally {
+            goBtn.disabled = false; goBtn.textContent = '🖨 存到本机 PDF';
+          }
+        }
         stage.style.cssText = '';
         document.body.classList.add('mr-printing');
         ov.remove();
@@ -2509,7 +2547,7 @@ ${hist}
           window.removeEventListener('afterprint', cleanup);
         };
         window.addEventListener('afterprint', cleanup);
-        setTimeout(() => { window.print(); }, 180);
+        setTimeout(() => { window.print(); }, 220);
       };
 
       const webBtn = acts.createEl('button', { cls: 'mr-btn', text: '☁️ 存到网站（随时 Review）' });
