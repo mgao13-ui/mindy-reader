@@ -1345,11 +1345,15 @@
   border: 1px solid rgba(185, 56, 46, 0.28) !important; font-weight: 600 !important;
 }
 .mks-paper-sheet {
-  position: relative; padding: 22px 20px 26px; border-radius: 8px;
+  position: relative;
+  width: 100vw; margin-left: calc(50% - 50vw); box-sizing: border-box;
+  padding: 24px max(22px, calc(50vw - 370px)) 48px;
+  border-radius: 0;
   background-color: #FAF5EA;
   background-image: repeating-linear-gradient(transparent, transparent 31px, rgba(160, 140, 112, 0.13) 31px, rgba(160, 140, 112, 0.13) 32px);
-  border: 1px solid rgba(150, 128, 98, 0.22);
-  box-shadow: inset 10px 0 18px -12px rgba(90, 65, 35, 0.15), 0 8px 26px rgba(60, 42, 20, 0.08);
+  border-top: 1px solid rgba(150, 128, 98, 0.22);
+  border-bottom: 1px solid rgba(150, 128, 98, 0.22);
+  box-shadow: 0 4px 20px rgba(60, 42, 20, 0.05);
 }
 .theme-dark .mks-paper-sheet {
   background-color: #24201B;
