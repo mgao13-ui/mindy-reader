@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v198';
+  const APP_VERSION = 'v199';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -975,18 +975,74 @@
       bodyEl.style.width = '560px';
       bodyEl.style.maxWidth = '560px';
       const maxContentH = 1133;
+      const splitSlot = (el, remH) => {
+        const pEl = el.classList?.contains('mr-para-slot') && el.querySelector('p');
+        if (!pEl || remH < 100 || el.querySelector('.mr-ann-edge-top, .mr-ann-edge-bottom')) return null;
+        const origHtml = pEl.innerHTML;
+        const p2 = pEl.cloneNode(false);
+        p2.style.textIndent = '0';
+        const measureH = () => Math.round(el.getBoundingClientRect().height || el.offsetHeight || 0);
+        while (measureH() > remH && pEl.lastChild) {
+          const last = pEl.lastChild;
+          if (last.nodeType === 3) {
+            const full = last.textContent;
+            let lo = 0, hi = full.length, best = 0;
+            while (lo <= hi) {
+              const mid = (lo + hi) >> 1;
+              last.textContent = full.slice(0, mid);
+              if (measureH() <= remH) { best = mid; lo = mid + 1; } else { hi = mid - 1; }
+            }
+            if (best <= 0) {
+              pEl.removeChild(last);
+              p2.insertBefore(document.createTextNode(full), p2.firstChild);
+            } else {
+              last.textContent = full.slice(0, best);
+              const rest = full.slice(best);
+              if (rest) p2.insertBefore(document.createTextNode(rest), p2.firstChild);
+              break;
+            }
+          } else {
+            pEl.removeChild(last);
+            p2.insertBefore(last, p2.firstChild);
+          }
+        }
+        if (pEl.textContent.trim().length < 18 || !p2.textContent.trim()) {
+          pEl.innerHTML = origHtml;
+          return null;
+        }
+        const el2 = document.createElement('div');
+        el2.className = el.className;
+        if (el.dataset.para !== undefined) el2.dataset.para = el.dataset.para;
+        el2.appendChild(p2);
+        el.querySelectorAll('.mr-inline-thread[data-ann-id]').forEach(box => {
+          if (p2.querySelector(`mark[data-ann="${box.dataset.annId}"]`)) el2.appendChild(box);
+        });
+        el.parentNode.insertBefore(el2, el.nextSibling);
+        return el2;
+      };
       const groups = [[]];
       let curH = 0;
-      kids.forEach(el => {
+      const queue = [...kids];
+      while (queue.length) {
+        const el = queue.shift();
         const h = Math.max(18, Math.round(el.getBoundingClientRect().height || el.offsetHeight || 28)) + 10;
         if (groups[groups.length - 1].length > 0 && curH + h > maxContentH) {
+          const remH = maxContentH - curH - 10;
+          const restEl = splitSlot(el, remH);
+          if (restEl) {
+            groups[groups.length - 1].push(el);
+            groups.push([]);
+            curH = 0;
+            queue.unshift(restEl);
+            continue;
+          }
           groups.push([el]);
           curH = h;
         } else {
           groups[groups.length - 1].push(el);
           curH += h;
         }
-      });
+      }
       bodyEl.style.width = prevW;
       bodyEl.style.maxWidth = prevMW;
       bodyEl.classList.add('is-a4-paged');
@@ -1793,25 +1849,28 @@
       const tabs = st.indexTabs || [];
       if (!tabs.length) return;
       const wrapEl = body.closest('.mr-body-wrap') || body.parentElement;
-      if (wrapEl && getComputedStyle(wrapEl).position === 'static') wrapEl.style.position = 'relative';
-      const vpEl = body.closest('.mr-vp') || wrapEl;
       const isPaged = !!(wrapEl && wrapEl.classList.contains('is-paged'));
 
-      const hereTabs = [];
-      const otherTabs = [];
-      tabs.forEach((tb, ti) => {
-        if (tb.chapterIdx === this.idx) hereTabs.push({ tb, ti });
-        else otherTabs.push({ tb, ti });
+      // Sort top-to-bottom by creation time (chronological order of marking)
+      const ordered = tabs.map((tb, ti) => ({ tb, ti })).sort((a, b) => {
+        const ta = Number(a.tb.createdAt || a.tb.ts || a.tb.id || 0);
+        const tb = Number(b.tb.createdAt || b.tb.ts || b.tb.id || 0);
+        return (ta && tb && ta !== tb) ? ta - tb : a.ti - b.ti;
       });
 
-      const mkTabEl = (tb, ti, isInline) => {
+      const rail = root.createDiv('mr-tab-rail');
+      const stagger = [4, 16, 8, 22, 12, 2, 18, 10];
+      ordered.forEach(({ tb, ti }, idx) => {
         const btn = document.createElement('div');
-        btn.className = 'mr-index-tab' + (isInline ? ' mr-inline-index-tab' : '') + (tb.chapterIdx === this.idx ? ' is-here' : '');
+        btn.className = 'mr-index-tab' + (tb.chapterIdx === this.idx ? ' is-here' : '');
         btn.style.setProperty('--tab-c', tb.color || '#5CE176');
+        const h = Math.abs(String(tb.id || tb.label || idx).split('').reduce((s, c) => (s * 31 + c.charCodeAt(0)) | 0, 0));
+        btn.style.paddingRight = `${7 + stagger[(h + idx) % stagger.length]}px`;
+        btn.style.zIndex = String(10 + idx);
         btn.title = `${this.activeBook.chapters[tb.chapterIdx]?.title || ''} · ${tb.label || tb.quote || '书签'}`;
         const tip = document.createElement('span'); tip.className = 'mr-index-tip';
         const lbl = document.createElement('span'); lbl.className = 'mr-index-lbl';
-        lbl.textContent = (tb.label || tb.quote || `第${tb.chapterIdx + 1}章`).slice(0, 6);
+        lbl.textContent = (tb.label || tb.quote || `第${tb.chapterIdx + 1}章`).slice(0, 8);
         const del = document.createElement('button'); del.className = 'mr-index-del'; del.textContent = '×';
         del.title = '撕掉这个书签';
         del.onclick = async ev => {
@@ -1838,35 +1897,8 @@
             }
           }
         };
-        return btn;
-      };
-
-      const vr = vpEl ? vpEl.getBoundingClientRect() : null;
-      const wr = wrapEl ? wrapEl.getBoundingClientRect() : null;
-      hereTabs.forEach(({ tb, ti }, idxInChap) => {
-        const pEl = body.querySelector(`[data-para="${tb.paraIdx || 0}"]`);
-        if (pEl && wrapEl && wr) {
-          const r = pEl.getBoundingClientRect();
-          if (isPaged && vr && (r.right <= vr.left + 4 || r.left >= vr.right - 4)) {
-            otherTabs.push({ tb, ti });
-            return;
-          }
-          const btn = mkTabEl(tb, ti, true);
-          const topY = isPaged ? (r.top - wr.top) : (r.top - wr.top + wrapEl.scrollTop);
-          btn.style.position = 'absolute';
-          btn.style.right = '0';
-          btn.style.top = `${Math.max(12, topY + (idxInChap % 3) * 28)}px`;
-          btn.style.zIndex = '25';
-          wrapEl.appendChild(btn);
-        } else {
-          otherTabs.push({ tb, ti });
-        }
+        rail.appendChild(btn);
       });
-
-      if (otherTabs.length) {
-        const rail = root.createDiv('mr-tab-rail');
-        otherTabs.forEach(({ tb, ti }) => rail.appendChild(mkTabEl(tb, ti, false)));
-      }
     }
 
     openIndexTabModal(root, paraIdx, quote, targetChapIdx) {
