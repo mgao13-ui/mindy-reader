@@ -1740,8 +1740,10 @@ html, body, #app {
   #mr-print-stage .mr-a4-sheet {
     box-shadow: none !important;
     border: none !important;
+    background: #FFFFFF !important;
+    background-image: none !important;
     margin: 0 auto !important;
-    padding: 18px 80px 24px !important;
+    padding: 36px 200px 44px !important;
     min-height: 0 !important;
     break-after: page !important;
     page-break-after: always !important;
