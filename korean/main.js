@@ -2809,6 +2809,10 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
         img.parentElement;
         box.onclick = ev => {
           if (ev.target.closest('.mks-stk-tools, .mks-res-handle, .mks-fn-drag')) return;
+          const rc = box.getBoundingClientRect();
+          const rx = (ev.clientX - rc.left) / Math.max(1, rc.width);
+          const ry = (ev.clientY - rc.top) / Math.max(1, rc.height);
+          if (rx < 0.22 || rx > 0.78 || ry < 0.22 || ry > 0.78) return;
           const zOv = document.body.createDiv('mdl-ov');
           zOv.style.cssText = 'align-items:center;justify-content:center;padding:16px;';
           const zSh = zOv.createDiv('mdl-sheet');

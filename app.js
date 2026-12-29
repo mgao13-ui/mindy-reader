@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v177';
+  const APP_VERSION = 'v178';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1469,6 +1469,10 @@
           el.addEventListener('click', ev => {
             if (el.dataset.dragged === '1') { el.dataset.dragged = '0'; return; }
             if (ev.target.closest('.mr-stk-tools, .mr-ann-resize')) return;
+            const rc = el.getBoundingClientRect();
+            const rx = (ev.clientX - rc.left) / Math.max(1, rc.width);
+            const ry = (ev.clientY - rc.top) / Math.max(1, rc.height);
+            if (rx < 0.22 || rx > 0.78 || ry < 0.22 || ry > 0.78) return;
             this.openSketchZoomModal(root, s, SKETCH_PAPERS);
           });
         } else if (isNote) {
