@@ -939,14 +939,16 @@ html, body, #app {
   gap: 8px;
   background: var(--background-secondary);
 }
+.mr-msg-wrap.is-editing,
 .mr-msg.is-editing {
   max-width: 100% !important;
   width: 100% !important;
   align-self: stretch !important;
 }
+.mr-msg-wrap.is-editing .mr-ta,
 .mr-msg.is-editing .mr-ta {
   width: 100% !important;
-  min-height: 120px;
+  min-height: 140px;
 }
 .mr-ta,
 .mr-ta:hover,
@@ -963,14 +965,16 @@ html, body, #app {
   resize: vertical;
   box-sizing: border-box;
 }
-.theme-light .mr-modal .mr-msg.is-editing {
+.theme-light .mr-modal .mr-msg-wrap.is-editing,
+.mr-msg.is-editing {
   max-width: 100% !important;
   width: 100% !important;
   align-self: stretch !important;
 }
+.mr-msg-wrap.is-editing .mr-ta,
 .mr-msg.is-editing .mr-ta {
   width: 100% !important;
-  min-height: 120px;
+  min-height: 140px;
 }
 .mr-ta,
 .theme-light .mr-modal .mr-ta:focus {

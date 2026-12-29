@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v182';
+  const APP_VERSION = 'v183';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1384,10 +1384,18 @@
         if (vParas) {
           const reBtn = vActs.createEl('button', { cls: 'mr-fmt-btn', text: '🔄 重译本回' });
           reBtn.onclick = () => this.translateChapterToVernacular(this.idx, null, true);
-          if (curChap.title) body.createEl('h2', { cls: 'mr-story-title', text: curChap.title });
+          if (curChap.title) {
+            const h2 = body.createEl('h2', { cls: 'mr-story-title' });
+            h2.dataset.para = '-1';
+            h2.innerHTML = this.paraHtml(curChap.title, -1);
+          }
           renderPlainParas(vParas);
         } else {
-          if (curChap.title) body.createEl('h2', { cls: 'mr-story-title', text: curChap.title });
+          if (curChap.title) {
+            const h2 = body.createEl('h2', { cls: 'mr-story-title' });
+            h2.dataset.para = '-1';
+            h2.innerHTML = this.paraHtml(curChap.title, -1);
+          }
           const box = body.createDiv('mr-vern-loading');
           const msg = box.createDiv({ cls: 'mr-vern-status', text: '✨ 准备将本回原文逐段译为现代白话文…' });
           const btn = box.createEl('button', { cls: 'mr-btn', text: '✨ 立即翻译本回' });
@@ -2291,7 +2299,11 @@
             });
           };
           if (vParas) {
-            if (curChap.title) body.createEl('h2', { cls: 'mr-story-title', text: curChap.title });
+            if (curChap.title) {
+            const h2 = body.createEl('h2', { cls: 'mr-story-title' });
+            h2.dataset.para = '-1';
+            h2.innerHTML = this.paraHtml(curChap.title, -1);
+          }
             vParas.forEach((t, pi) => {
               const slot = body.createDiv('mr-para-slot');
               const p = slot.createEl('p');
@@ -2317,7 +2329,11 @@
               renderChapAnns(slot, b.text, bi, (storyChap.beats || []).length);
             });
           } else {
-            if (curChap.title) body.createEl('h2', { cls: 'mr-story-title', text: curChap.title });
+            if (curChap.title) {
+            const h2 = body.createEl('h2', { cls: 'mr-story-title' });
+            h2.dataset.para = '-1';
+            h2.innerHTML = this.paraHtml(curChap.title, -1);
+          }
             (curChap.paras || []).forEach((t, pi) => {
               const slot = body.createDiv('mr-para-slot');
               const p = slot.createEl('p');
