@@ -1388,6 +1388,68 @@ class KoreanCenterView extends ItemView {
     renderListInto(wrap);
   }
 
+  async gradeWithTeacher(cur) {
+    if (!cur || this._grading) return;
+    const d = this.plugin.data;
+    const vList = (d.dailyVocab || {})[cur.id] || [];
+    const sents = cur.sentences || [];
+    const hasInput = vList.some(v => (v.sentence || '').trim()) || sents.some(s => (s.note || '').trim());
+    const key = window.MindyReaderGH?.geminiKey?.() || localStorage.getItem('mr_gemini_key') || '';
+    if (!key || !hasInput) {
+      cur._graded = !cur._graded;
+      if (!key) new Notice(cur._graded ? '未配置 Gemini Key，已开启本地红笔逐字比对' : '已收起批改');
+      else new Notice(cur._graded ? '已开启本地红笔比对（写上造句或听写后点我可请 AI 老师逐句批改）' : '已收起批改');
+      this.render();
+      return;
+    }
+    this._grading = true;
+    this.render();
+    try {
+      const prompt = `你是一位温柔、细心的韩语私人老师，正在用红笔批改学生 Mindy 的实体手账作业本（只用中文大白话点评，简短自然，像真人在本子空白处批注）。
+课程：${cur.title}（${cur.id}）
+核心语法：${(cur.grammar || []).join('；')}
+
+【今日3词造句】
+${vList.map((v, i) => `${i}. 词「${v.raw}」｜学生造句：「${v.sentence || '（未写）'}」`).join('\n')}
+
+【逐句精听听写】
+${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note || '（未写）'}」`).join('\n')}
+
+请严格返回 JSON（不要 markdown 代码块），格式如下：
+{
+  "stamp": "优 / A+（或良等两三字评语）",
+  "summary": "1-2句温暖具体的老师手写总评",
+  "vocab": [{"idx": 0, "mark": "✓或△或✗", "correction": "若完全正确留空，有误写正确韩语", "comment": "1句老师红笔批注"}],
+  "sentences": [{"idx": 0, "mark": "✓或△或✗", "correction": "若完全正确留空，有误指出错处或正确写法", "comment": "1句关于连读/助词/听力的红笔提醒"}]
+}`;
+      let raw = '';
+      for (const m of ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest']) {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.4 } })
+        });
+        if (res.ok) {
+          const j = await res.json();
+          raw = j?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          if (raw) break;
+        }
+      }
+      const cleaned = raw.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+      const parsed = JSON.parse(cleaned);
+      cur.teacherReview = Object.assign({ date: todayKey() }, parsed);
+      cur._graded = true;
+      await this.plugin.saveData(d);
+      new Notice('🧑‍🏫 老师已用红笔批改完这页作业！');
+    } catch (e) {
+      cur._graded = true;
+      new Notice('老师批改请求失败，已切换本地红笔比对：' + (e.message || e));
+    } finally {
+      this._grading = false;
+      this.render();
+    }
+  }
+
   renderStudyDay(wrap) {
     const d = this.plugin.data;
     const lessons = d.lessons || [];
@@ -1395,7 +1457,7 @@ class KoreanCenterView extends ItemView {
     if (!cur) { wrap.appendChild($('p', 'mks-sub', '暂无课程')); return; }
 
     const topNav = $('div', 'mks-nav-row');
-    const homeBtn = $('button', 'mks-btn mks-home-btn', '← 首页');
+    const homeBtn = $('button', 'mks-btn mks-home-btn', '← 目录');
     homeBtn.onclick = () => { this.stopAudio(); this.studyPage = 'home'; this.render(); };
     topNav.appendChild(homeBtn);
     const dayStrip = $('div', 'mks-day-strip');
@@ -1407,14 +1469,19 @@ class KoreanCenterView extends ItemView {
     topNav.appendChild(dayStrip);
     wrap.appendChild(topNav);
 
-    wrap.appendChild($('h1', 'mks-h1', cur.title));
-    wrap.appendChild($('div', 'mks-sub', `${cur.week} · ${cur.id}`));
+    const PEN_COLORS = [
+      { id: '#1D4E89', name: '蓝墨' },
+      { id: '#B9382E', name: '朱砂红' },
+      { id: '#3E6B3A', name: '橄榄绿' },
+      { id: '#8B5326', name: '焦糖棕' },
+      { id: '#6B4C7A', name: '葡萄紫' }
+    ];
+    const curPen = d.penColor || '#1D4E89';
 
-    const ctrlRow = $('div', 'mks-ctrl-row');
-    const blindBtn = $('button', 'mks-btn' + (d.blindMode ? ' on' : ''), d.blindMode ? '🙈 盲听开' : '👁 整篇原文');
+    // 书签控制条（收起播放/语速/遮盖纸条/5色笔/交给老师批改）
+    const ctrlRow = $('div', 'mks-bookmark-bar');
+    const blindBtn = $('button', 'mks-btn' + (d.blindMode ? ' on' : ''), d.blindMode ? '🙈 纸条遮盖' : '👁 露出原文');
     blindBtn.onclick = async () => { d.blindMode = !d.blindMode; await this.plugin.saveData(d); this.render(); };
-    const gradeBtn = $('button', 'mks-btn' + (cur._graded ? ' on' : ''), cur._graded ? '✅ 收起批改' : '✅ 一键批改');
-    gradeBtn.onclick = () => { cur._graded = !cur._graded; this.render(); };
     const spd = $('button', 'mks-btn', `${d.speed || 0.9}x`);
     spd.onclick = async () => {
       const rates = [0.75, 0.85, 0.9, 1.0, 1.15];
@@ -1425,9 +1492,9 @@ class KoreanCenterView extends ItemView {
       const sel = $('select', 'mdl-select mks-mode-sel');
       sel.title = '切换精听 / 全文跟读 / 拆解句型';
       [
-        ['dictation', '✍️ 逐句精听'],
-        ['fullread', '📖 全文跟读'],
-        ['analyze', '🧩 拆解句型']
+        ['dictation', '✍️ 精听'],
+        ['fullread', '📖 跟读'],
+        ['analyze', '🧩 拆解']
       ].forEach(([val, lbl]) => {
         const o = $('option', '', lbl);
         o.value = val;
@@ -1437,8 +1504,27 @@ class KoreanCenterView extends ItemView {
       sel.onchange = () => { this.studyMode = sel.value; this.render(); };
       return sel;
     };
-    ctrlRow.append(mkModeSel(), blindBtn, gradeBtn, spd);
+    const penPick = $('div', 'mks-pen-pick');
+    PEN_COLORS.forEach(p => {
+      const dot = $('button', 'mks-pen-dot' + (curPen === p.id ? ' on' : ''));
+      dot.style.background = p.id;
+      dot.title = `换用${p.name}写笔记`;
+      dot.onclick = async () => { d.penColor = p.id; await this.plugin.saveData(d); this.render(); };
+      penPick.appendChild(dot);
+    });
+    const gradeBtn = $('button', 'mks-btn mks-teacher-btn' + (cur.teacherReview || cur._graded ? ' on' : ''), this._grading ? '🧑‍🏫 批改中…' : '🧑‍🏫 交给老师批改');
+    gradeBtn.disabled = !!this._grading;
+    gradeBtn.onclick = () => this.gradeWithTeacher(cur);
+    ctrlRow.append(mkModeSel(), blindBtn, spd, penPick, gradeBtn);
     wrap.appendChild(ctrlRow);
+
+    // 实体手账书页容器（去卡片化、去边框化，整页是一张真实的纸）
+    const sheet = $('div', 'mks-paper-sheet');
+    wrap.appendChild(sheet);
+    const pageWrap = sheet;
+
+    pageWrap.appendChild($('h1', 'mks-book-h1', cur.title));
+    pageWrap.appendChild($('div', 'mks-book-sub', `${cur.week} · ${cur.id}`));
 
     const vSec = $('div', 'mks-sec');
     vSec.append('📌 今日随机 3 词');
@@ -1449,35 +1535,49 @@ class KoreanCenterView extends ItemView {
       for (let i = 0; i < list.length; i++) if (!list[i].done) await this.swapOneVocab(cur.id, i);
     };
     vRight.appendChild(redraw); vSec.appendChild(vRight);
-    wrap.appendChild(vSec);
+    pageWrap.appendChild(vSec);
 
     const vList = (d.dailyVocab || {})[cur.id] || [];
+    const tRev = cur.teacherReview || null;
     vList.forEach((item, idx) => {
-      const row = $('div', 'mks-row');
-      const chk = $('button', 'mks-check' + (item.done ? ' done' : ''), item.done ? '✓' : '');
+      const row = $('div', 'mks-paper-vocab');
+      const chk = $('button', 'mks-ink-chk' + (item.done ? ' done' : ''), item.done ? '✓' : '○');
       chk.onclick = async () => {
         item.done = !item.done;
         await this.plugin.saveData(d);
         if (item.done) await this.advanceWordbankItem(item.raw);
         this.render();
       };
-      const main = $('div', 'mks-vocab-main');
+      const main = $('div', 'mks-vocab-inline');
       const spWord = splitKrZh(item.raw);
-      const t = $('div', 'mks-vocab-title' + (item.done ? ' done' : ''), `${item.raw}  `);
+      const t = $('span', 'mks-vocab-print' + (item.done ? ' done' : ''), `${item.raw}`);
       t.onclick = () => this.lookupWord(spWord.kr, '');
-      const inp = $('input', 'mks-line-input');
-      inp.placeholder = '造一句自己的话…';
-      inp.value = item.sentence || '';
-      inp.oninput = () => { item.sentence = inp.value; this.plugin.saveData(d); };
-      main.append(t, inp);
-      if (item.feedback) main.appendChild(renderFeedback($('div', 'mks-zh mks-feedback'), item.feedback));
-      const acts = $('div', '');
-      const play = $('button', 'mks-btn', '🔊'); play.onclick = () => this.speak(spWord.kr);
-      const sw = $('button', 'mks-btn', '↻'); sw.title = '换一个词';
+      const play = $('button', 'mks-ink-ico', '🔊'); play.onclick = () => this.speak(spWord.kr);
+      const sw = $('button', 'mks-ink-ico', '↻'); sw.title = '换一个词';
       sw.onclick = () => this.swapOneVocab(cur.id, idx);
-      acts.append(play, sw);
-      row.append(chk, main, acts);
-      wrap.appendChild(row);
+
+      const inp = $('input', 'mks-inline-pen');
+      inp.placeholder = '直接在旁边用彩笔造句…';
+      inp.value = item.sentence || '';
+      inp.style.color = item.penColor || curPen;
+      inp.oninput = () => {
+        item.sentence = inp.value;
+        item.penColor = d.penColor || '#1D4E89';
+        inp.style.color = item.penColor;
+        this.plugin.saveData(d);
+      };
+      main.append(chk, t, play, sw, inp);
+      const vg = tRev && Array.isArray(tRev.vocab) ? tRev.vocab.find(x => x.idx === idx) : null;
+      if (vg) {
+        const red = $('div', 'mks-red-pen');
+        red.append($('span', 'mks-red-mark', vg.mark || '✓'));
+        if (vg.correction) red.append($('span', 'mks-red-corr', ` → ${vg.correction}`));
+        if (vg.comment) red.append($('span', 'mks-red-cmt', ` ${vg.comment}`));
+        main.appendChild(red);
+      }
+      if (item.feedback) main.appendChild(renderFeedback($('div', 'mks-zh mks-feedback'), item.feedback));
+      row.appendChild(main);
+      pageWrap.appendChild(row);
     });
 
     const gSec = $('div', 'mks-sec');
@@ -1494,8 +1594,8 @@ class KoreanCenterView extends ItemView {
     };
     gRight.appendChild(gMapBtn);
     gSec.appendChild(gRight);
-    wrap.appendChild(gSec);
-    (cur.grammar || []).forEach(line => wrap.appendChild($('div', 'mks-hint', line)));
+    pageWrap.appendChild(gSec);
+    (cur.grammar || []).forEach(line => pageWrap.appendChild($('div', 'mks-hint', line)));
     const chips = $('div', 'mks-chips');
     const knownMap = d.knownWords || {};
     const starMap = d.starredWords || {};
@@ -1508,14 +1608,14 @@ class KoreanCenterView extends ItemView {
       b.onclick = () => { this.speak(kr); this.lookupWord(kr, zh); };
       chips.appendChild(b);
     });
-    wrap.appendChild(chips);
+    pageWrap.appendChild(chips);
 
     const pitfalls = detectLessonPitfalls(cur);
     if (pitfalls.length) {
       const pfBox = $('div', 'mks-pitfall');
       pfBox.appendChild($('div', 'mks-pitfall-title', '⚠️ 本课易错红线（听前先避坑）'));
       pitfalls.forEach(p => pfBox.appendChild($('div', 'mks-pitfall-item', '• ' + p)));
-      wrap.appendChild(pfBox);
+      pageWrap.appendChild(pfBox);
     }
 
     const lSec = $('div', 'mks-sec');
@@ -1556,11 +1656,11 @@ class KoreanCenterView extends ItemView {
         sp.onclick = () => this.speak(s.kr, idx);
         box.appendChild(sp);
       });
-      wrap.appendChild(box);
+      pageWrap.appendChild(box);
       const detFull = $('details', 'mks-details');
       detFull.appendChild($('summary', '', '中文对照'));
       (cur.sentences || []).forEach((s, i) => detFull.appendChild($('div', 'mks-zh', `${i + 1}. ${s.zh}`)));
-      wrap.appendChild(detFull);
+      pageWrap.appendChild(detFull);
       return;
     }
 
@@ -1614,7 +1714,7 @@ class KoreanCenterView extends ItemView {
         det.appendChild($('summary', '', '中文对照'));
         det.appendChild($('div', 'mks-zh', s.zh || ''));
         row.appendChild(det);
-        wrap.appendChild(row);
+        pageWrap.appendChild(row);
       });
       return;
     }
@@ -1640,23 +1740,28 @@ class KoreanCenterView extends ItemView {
         b.onclick = () => setStage(st);
         cBar.appendChild(b);
       });
-      wrap.appendChild(cBar);
+      pageWrap.appendChild(cBar);
     }
 
     (cur.sentences || []).forEach((s, idx) => {
-      const row = $('div', 'mks-sent');
+      const row = $('div', 'mks-paper-sent');
       const head = $('div', 'mks-sent-head');
-      head.appendChild($('span', 'mks-sent-num', String(idx + 1)));
-      const pBtn = $('button', 'mks-btn' + (this.playingIdx === idx ? ' on' : ''), '🔊 整句');
+      const numBtn = $('button', 'mks-paper-num', String(idx + 1));
+      numBtn.title = '点序号直接听这句';
+      numBtn.onclick = async () => { await this.speak(s.kr, idx); };
+      head.appendChild(numBtn);
+      const pBtn = $('button', 'mks-btn' + (this.playingIdx === idx ? ' on' : ''), '🔊');
+      pBtn.title = '播放整句';
       pBtn.onclick = async () => { await this.speak(s.kr, idx); };
-      const recBtn = $('button', 'mks-btn' + (this._recActive === idx ? ' on' : ''), this._recActive === idx ? '⏹ 停录' : '🎙 跟读');
+      const recBtn = $('button', 'mks-btn' + (this._recActive === idx ? ' on' : ''), this._recActive === idx ? '⏹' : '🎙');
+      recBtn.title = '跟读录音对比';
       recBtn.onclick = () => this.toggleRecord(idx);
-      const stLabels = { '': '·', done: '✓', unsure: '?', skip: '✕' };
+      const stLabels = { '': '○', done: '✓', unsure: '?', skip: '✕' };
       const stNext = { '': 'done', done: 'unsure', unsure: 'skip', skip: '' };
       const stBtn = $('button', 'mks-btn' + (s.status === 'done' ? ' on' : ''), stLabels[s.status || '']);
       stBtn.title = '切换掌握状态';
       stBtn.onclick = async () => { s.status = stNext[s.status || '']; await this.plugin.saveData(d); this.render(); };
-      const hBtn = $('button', 'mks-btn', d.blindMode ? (s.hint === 2 ? '① 初期·助词' : s.hint === 0 ? '② 中期·听块' : s.hint === 4 ? '③ 后期·重拼' : '👁 原文') : '');
+      const hBtn = $('button', 'mks-btn', d.blindMode ? (s.hint === 2 ? '① 助词' : s.hint === 0 ? '② 听块' : s.hint === 4 ? '③ 重拼' : '👁 原文') : '');
       if (d.blindMode) {
         const hintCycle = { 2: 0, 0: 4, 4: 3, 3: 2, 1: 0 };
         hBtn.onclick = async () => { s.hint = hintCycle[s.hint ?? 0] ?? 0; await this.plugin.saveData(d); this.render(); };
@@ -1715,10 +1820,20 @@ class KoreanCenterView extends ItemView {
         if (sel && sel.length > 0 && s.kr.includes(sel)) showMarkBar(sel);
         else selBar.style.display = 'none';
       };
-      if (!d.blindMode || s.hint === 3) {
+      if (!d.blindMode || s.hint === 3 || s._peeked) {
         this.renderClickableKr(orig, s, cur.targetPattern);
         row.appendChild(orig);
-      } else if (s.hint === 4) {
+        if (d.blindMode && s._peeked) {
+          const hideBtn = $('button', 'mks-btn', '🙈 重新盖住');
+          hideBtn.onclick = () => { s._peeked = false; this.render(); };
+          row.appendChild(hideBtn);
+        }
+      } else {
+        const strip = $('button', 'mks-blind-strip', '📄 遮盖纸条（轻点掀开偷看这句）');
+        strip.onclick = () => { s._peeked = true; this.render(); };
+        row.appendChild(strip);
+      }
+      if (d.blindMode && !s._peeked && s.hint === 4) {
         const chunks = splitChunks(s.kr);
         const sKey = `${cur.id}_${idx}`;
         if (!this._scrambles[sKey] || this._scrambles[sKey].len !== chunks.length) {
@@ -1755,7 +1870,7 @@ class KoreanCenterView extends ItemView {
         if (stObj.solved) foot.appendChild($('span', 'mks-diff-ok', '✅ 语序正确！'));
         sBox.append(ansRow, poolRow, foot);
         row.appendChild(sBox);
-      } else {
+      } else if (d.blindMode && !s._peeked && s.hint !== 3) {
         const chunks = splitChunks(s.kr);
         const cBox = $('div', 'mks-chunks');
         chunks.forEach((chk, ci) => {
@@ -1770,20 +1885,39 @@ class KoreanCenterView extends ItemView {
       row.appendChild(selBar);
 
       if (s.userNote || s._showNote) {
-        const unInp = $('input', 'mks-note-line');
-        unInp.placeholder = '✎ 记一句自己的语法/发音小笔记…';
+        const unInp = $('input', 'mks-inline-pen mks-margin-pen');
+        unInp.placeholder = '✎ 在旁白用彩笔写语法/发音小笔记…';
         unInp.value = s.userNote || '';
-        unInp.oninput = () => { s.userNote = unInp.value; this.plugin.saveData(d); };
+        unInp.style.color = s.notePenColor || curPen;
+        unInp.oninput = () => {
+          s.userNote = unInp.value;
+          s.notePenColor = d.penColor || '#1D4E89';
+          unInp.style.color = s.notePenColor;
+          this.plugin.saveData(d);
+        };
         row.appendChild(unInp);
       }
 
-      const noteInp = $('input', 'mks-line-input');
-      noteInp.placeholder = '盲听写下/语音转文字听到的韩语…';
+      const noteInp = $('input', 'mks-inline-pen');
+      noteInp.placeholder = '✎ 在纸上写下听到的韩语…';
       noteInp.value = s.note || '';
-      noteInp.oninput = () => { s.note = noteInp.value; this.plugin.saveData(d); };
+      noteInp.style.color = s.penColor || curPen;
+      noteInp.oninput = () => {
+        s.note = noteInp.value;
+        s.penColor = d.penColor || '#1D4E89';
+        noteInp.style.color = s.penColor;
+        this.plugin.saveData(d);
+      };
       row.appendChild(noteInp);
 
-      if (cur._graded && (String(s.note || '').trim() || !d.blindMode)) {
+      const sg = tRev && Array.isArray(tRev.sentences) ? tRev.sentences.find(x => x.idx === idx) : null;
+      if (sg) {
+        const red = $('div', 'mks-red-pen');
+        red.append($('span', 'mks-red-mark', sg.mark || '✓'));
+        if (sg.correction) red.append($('span', 'mks-red-corr', ` → ${sg.correction}`));
+        if (sg.comment) red.append($('span', 'mks-red-cmt', ` ${sg.comment}`));
+        row.appendChild(red);
+      } else if (cur._graded && (String(s.note || '').trim() || !d.blindMode)) {
         const diffBox = $('div', 'mks-diff');
         const ops = wordDiffHtml(s.note, s.kr);
         if (ops.length === 1 && ops[0].kind === 'empty') diffBox.appendChild($('span', 'mks-hint', `原文：${s.kr}`));
@@ -1798,33 +1932,59 @@ class KoreanCenterView extends ItemView {
         }
         row.appendChild(diffBox);
       }
-      wrap.appendChild(row);
+      pageWrap.appendChild(row);
     });
 
     const sSec = $('div', 'mks-sec');
     sSec.append('🗣️ 口头造句');
-    wrap.appendChild(sSec);
-    if (cur.speakPrompt) wrap.appendChild($('div', 'mks-hint', cur.speakPrompt));
-    const ta = $('textarea', 'mks-ta');
-    ta.rows = 2; ta.placeholder = '说完顺手记下你的造句…';
+    pageWrap.appendChild(sSec);
+    if (cur.speakPrompt) pageWrap.appendChild($('div', 'mks-hint', cur.speakPrompt));
+    const ta = $('textarea', 'mks-inline-pen mks-inline-ta');
+    ta.rows = 2; ta.placeholder = '✎ 在纸尾随手写下你的口头造句…';
     ta.value = cur.speakText || '';
-    ta.oninput = () => { cur.speakText = ta.value; this.plugin.saveData(d); };
-    wrap.appendChild(ta);
-    if (cur.speakFeedback) wrap.appendChild(renderFeedback($('div', 'mks-zh mks-feedback'), cur.speakFeedback));
+    ta.style.color = cur.speakPenColor || curPen;
+    ta.oninput = () => {
+      cur.speakText = ta.value;
+      cur.speakPenColor = d.penColor || '#1D4E89';
+      ta.style.color = cur.speakPenColor;
+      this.plugin.saveData(d);
+    };
+    pageWrap.appendChild(ta);
+    if (cur.speakFeedback) pageWrap.appendChild(renderFeedback($('div', 'mks-zh mks-feedback'), cur.speakFeedback));
+
+    if (tRev) {
+      const stampBox = $('div', 'mks-teacher-stamp');
+      stampBox.appendChild($('div', 'mks-red-seal', `${tRev.stamp || '优'} · ${tRev.date || todayKey()} 批`));
+      if (tRev.summary) stampBox.appendChild($('div', 'mks-teacher-sum', tRev.summary));
+      pageWrap.appendChild(stampBox);
+    }
 
     const det = $('details', 'mks-details');
     det.appendChild($('summary', '', '中文对照（听完再点开）'));
     (cur.sentences || []).forEach((s, i) => det.appendChild($('div', 'mks-zh', `${i + 1}. ${s.zh}`)));
-    wrap.appendChild(det);
+    pageWrap.appendChild(det);
 
     if (cur.rawMd) {
       const rawSec = $('div', 'mks-sec');
       rawSec.append('📄 原精听记录 & 复盘');
-      wrap.appendChild(rawSec);
+      pageWrap.appendChild(rawSec);
       const rawBox = $('div', 'mdl-md-unit');
-      wrap.appendChild(rawBox);
+      pageWrap.appendChild(rawBox);
       MarkdownRenderer.render(this.app, cur.rawMd, rawBox, '99-Archive/韩语精听笔记（归档）', this);
     }
+
+    const curIdx = lessons.findIndex(l => l.id === cur.id);
+    const pager = $('div', 'mks-book-pager');
+    const prevLesson = curIdx > 0 ? lessons[curIdx - 1] : null;
+    const nextLesson = curIdx >= 0 && curIdx < lessons.length - 1 ? lessons[curIdx + 1] : null;
+    const pPage = $('button', 'mks-pager-btn', prevLesson ? `‹ 上一页 (${prevLesson.dayLabel})` : '‹ 已是第一页');
+    pPage.disabled = !prevLesson;
+    pPage.onclick = async () => { if (prevLesson) { this.stopAudio(); d.activeDayId = prevLesson.id; await this.ensureDailyVocab(prevLesson.id); await this.plugin.saveData(d); this.render(); } };
+    const nPage = $('button', 'mks-pager-btn', nextLesson ? `下一页 (${nextLesson.dayLabel}) ›` : '已是最后一页 ›');
+    nPage.disabled = !nextLesson;
+    nPage.onclick = async () => { if (nextLesson) { this.stopAudio(); d.activeDayId = nextLesson.id; await this.ensureDailyVocab(nextLesson.id); await this.plugin.saveData(d); this.render(); } };
+    pager.append(pPage, $('span', 'mks-pager-mid', `第 ${curIdx + 1} / ${lessons.length} 页`), nPage);
+    pageWrap.appendChild(pager);
   }
 
   async addTodayEntry(rawInput) {
