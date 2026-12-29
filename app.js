@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v199';
+  const APP_VERSION = 'v200';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1388,13 +1388,14 @@
       }
 
       const wrap = main.createDiv('mr-body-wrap');
-      if (cfg.padX !== undefined) wrap.style.setProperty('--mr-padx', `${cfg.padX}px`);
-      if (cfg.padY !== undefined) wrap.style.setProperty('--mr-pady', `${cfg.padY}px`);
+      const tp = this.curTypoPrefs(this.idx);
+      wrap.style.setProperty('--mr-padx', `${tp.padX}px`);
+      wrap.style.setProperty('--mr-pady', `${tp.padY}px`);
       const vp = isPageMode ? wrap.createDiv('mr-page-vp') : wrap;
       const body = vp.createDiv('mr-body');
-      body.style.fontSize = `${cfg.fontSize || 17}px`;
-      if (cfg.lineHeight) body.style.setProperty('--mr-lh', String(cfg.lineHeight));
-      if (cfg.paraGap !== undefined) body.style.setProperty('--mr-pgap', `${cfg.paraGap}px`);
+      body.style.fontSize = `${tp.fontSize}px`;
+      body.style.setProperty('--mr-lh', String(tp.lineHeight));
+      body.style.setProperty('--mr-pgap', `${tp.paraGap}px`);
       if (cfg.fontFamily === 'songti') body.style.fontFamily = '"Songti SC", "STSong", "Noto Serif SC", serif';
 
       const curChap = this.activeBook.chapters[this.idx] || { title: '', paras: [] };
@@ -2349,9 +2350,10 @@ ${hist}
           const sec = shell.createDiv('mr-print-chap');
           if (pos < idxs.length - 1) sec.style.pageBreakAfter = 'always';
           const body = sec.createDiv('mr-body');
-          body.style.fontSize = `${cfg.fontSize || 17}px`;
-          if (cfg.lineHeight) body.style.setProperty('--mr-lh', String(cfg.lineHeight));
-          if (cfg.paraGap !== undefined) body.style.setProperty('--mr-pgap', `${cfg.paraGap}px`);
+          const tp = this.curTypoPrefs(ci);
+          body.style.fontSize = `${tp.fontSize}px`;
+          body.style.setProperty('--mr-lh', String(tp.lineHeight));
+          body.style.setProperty('--mr-pgap', `${tp.paraGap}px`);
           if (cfg.fontFamily === 'songti') body.style.fontFamily = '"Songti SC", "STSong", "Noto Serif SC", serif';
           const curChap = book.chapters[ci] || { title: '', paras: [] };
           const ck = (curChap.title || '').trim();
@@ -3240,8 +3242,67 @@ ${hist}
       const bioBtn = featRow.createEl('button', { cls: 'mr-chip' + (cfg.bionic ? ' on' : ''), text: `仿生阅读 ${cfg.bionic ? '开' : '关'}` });
       bioBtn.onclick = () => { cfg.bionic = !cfg.bionic; bioBtn.classList.toggle('on', !!cfg.bionic); bioBtn.textContent = `仿生阅读 ${cfg.bionic ? '开' : '关'}`; };
 
-      // 4. 排版滑块
-      const addSlider = (label, val, min, max, step, unit, onChg) => {
+      // 4. 排版滑块（默认仅针对本回，可切换或一键应用到全局）
+      const stTypo = this.activeBook ? this.bookState(this.activeBook.vaultPath) : null;
+      if (stTypo) stTypo.chapterTypo = stTypo.chapterTypo || {};
+      let typoScope = this.activeBook ? 'chap' : 'global';
+      if (this.activeBook) {
+        sheet.createDiv({ cls: 'mr-pref-lbl', text: '字号与间距生效范围' });
+        const scRow = sheet.createDiv('mr-chip-row');
+        const chapChip = scRow.createEl('button', { cls: 'mr-chip on', text: `📍 仅本回（第 ${this.idx + 1} 章）` });
+        const globChip = scRow.createEl('button', { cls: 'mr-chip', text: '🌐 应用到全局' });
+        const applyAllBtn = scRow.createEl('button', { cls: 'mr-chip', text: '✨ 将本回参数同步到全局' });
+        const syncSliders = () => {
+          const tpCur = typoScope === 'chap' ? this.curTypoPrefs(this.idx) : {
+            fontSize: cfg.fontSize || 17, lineHeight: cfg.lineHeight || 1.85,
+            paraGap: cfg.paraGap ?? 16, padY: cfg.padY ?? 20, padX: cfg.padX ?? 28
+          };
+          sliders.forEach(([k, inp, vEl, unit]) => {
+            inp.value = String(tpCur[k]);
+            vEl.textContent = `${tpCur[k]}${unit}`;
+          });
+        };
+        chapChip.onclick = () => {
+          typoScope = 'chap';
+          chapChip.classList.add('on'); globChip.classList.remove('on');
+          syncSliders();
+        };
+        globChip.onclick = () => {
+          typoScope = 'global';
+          globChip.classList.add('on'); chapChip.classList.remove('on');
+          syncSliders();
+        };
+        applyAllBtn.onclick = () => {
+          const cur = this.curTypoPrefs(this.idx);
+          cfg.fontSize = cur.fontSize;
+          cfg.lineHeight = cur.lineHeight;
+          cfg.paraGap = cur.paraGap;
+          cfg.padY = cur.padY;
+          cfg.padX = cur.padX;
+          if (stTypo && stTypo.chapterTypo) delete stTypo.chapterTypo[this.idx];
+          typoScope = 'global';
+          globChip.classList.add('on'); chapChip.classList.remove('on');
+          this.applyLivePrefs();
+          Notice('已将本回字号与间距应用到全局 ✓');
+        };
+      }
+      const sliders = [];
+      const tpInit = this.activeBook ? this.curTypoPrefs(this.idx) : {
+        fontSize: cfg.fontSize || 17, lineHeight: cfg.lineHeight || 1.85,
+        paraGap: cfg.paraGap ?? 16, padY: cfg.padY ?? 20, padX: cfg.padX ?? 28
+      };
+      const setTypoKey = (key, v) => {
+        if (typoScope === 'chap' && stTypo) {
+          stTypo.chapterTypo[this.idx] = stTypo.chapterTypo[this.idx] || {};
+          stTypo.chapterTypo[this.idx][key] = v;
+        } else {
+          cfg[key] = v;
+          if (stTypo && stTypo.chapterTypo && stTypo.chapterTypo[this.idx]) {
+            delete stTypo.chapterTypo[this.idx][key];
+          }
+        }
+      };
+      const addSlider = (key, label, val, min, max, step, unit) => {
         const box = sheet.createDiv('mr-slider-box');
         const top = box.createDiv('mr-slider-top');
         top.createSpan({ text: label });
@@ -3250,15 +3311,16 @@ ${hist}
         inp.oninput = () => {
           const n = Number(inp.value);
           vEl.textContent = `${n}${unit}`;
-          onChg(n);
+          setTypoKey(key, n);
           this.applyLivePrefs();
         };
+        sliders.push([key, inp, vEl, unit]);
       };
-      addSlider('字号', cfg.fontSize || 17, 13, 28, 1, 'px', v => { cfg.fontSize = v; });
-      addSlider('行间距', cfg.lineHeight || 1.85, 1.3, 2.4, 0.05, '', v => { cfg.lineHeight = v; });
-      addSlider('段间距', cfg.paraGap ?? 16, 0, 28, 2, 'px', v => { cfg.paraGap = v; });
-      addSlider('上下边距', cfg.padY ?? 20, 8, 48, 2, 'px', v => { cfg.padY = v; });
-      addSlider('左右边距', cfg.padX ?? 28, 12, 56, 2, 'px', v => { cfg.padX = v; });
+      addSlider('fontSize', '字号', tpInit.fontSize, 13, 28, 1, 'px');
+      addSlider('lineHeight', '行间距', tpInit.lineHeight, 1.3, 2.4, 0.05, '');
+      addSlider('paraGap', '段间距', tpInit.paraGap, 0, 28, 2, 'px');
+      addSlider('padY', '上下边距', tpInit.padY, 8, 48, 2, 'px');
+      addSlider('padX', '左右边距', tpInit.padX, 12, 56, 2, 'px');
 
       const doneBtn = sheet.createEl('button', { cls: 'mr-sheet-done', text: '完成' });
       const close = async () => { ov.remove(); await this.saveAll(); this.render(); };
@@ -3276,8 +3338,24 @@ ${hist}
       return !!cfg.bgDark;
     }
 
+    curTypoPrefs(chapIdx = this.idx) {
+      const cfg = this.data.settings || {};
+      const base = {
+        fontSize: cfg.fontSize || 17,
+        lineHeight: cfg.lineHeight || 1.85,
+        paraGap: cfg.paraGap ?? 16,
+        padY: cfg.padY ?? 20,
+        padX: cfg.padX ?? 28,
+      };
+      if (!this.activeBook) return base;
+      const st = this.bookState(this.activeBook.vaultPath);
+      const ov = (st.chapterTypo || {})[chapIdx];
+      return ov ? { ...base, ...ov } : base;
+    }
+
     applyLivePrefs() {
       const cfg = this.data.settings;
+      const tp = this.curTypoPrefs(this.idx);
       const isDark = this.isDarkEffective();
       document.body.className = isDark ? 'theme-dark' : 'theme-light';
       if (cfg.accentColor) {
@@ -3294,14 +3372,14 @@ ${hist}
       }
       const wrap = document.querySelector('.mr-body-wrap');
       if (wrap) {
-        if (cfg.padX !== undefined) wrap.style.setProperty('--mr-padx', `${cfg.padX}px`);
-        if (cfg.padY !== undefined) wrap.style.setProperty('--mr-pady', `${cfg.padY}px`);
+        wrap.style.setProperty('--mr-padx', `${tp.padX}px`);
+        wrap.style.setProperty('--mr-pady', `${tp.padY}px`);
       }
       const body = document.querySelector('.mr-body');
       if (body) {
-        body.style.fontSize = `${cfg.fontSize || 17}px`;
-        if (cfg.lineHeight) body.style.setProperty('--mr-lh', String(cfg.lineHeight));
-        if (cfg.paraGap !== undefined) body.style.setProperty('--mr-pgap', `${cfg.paraGap}px`);
+        body.style.fontSize = `${tp.fontSize}px`;
+        body.style.setProperty('--mr-lh', String(tp.lineHeight));
+        body.style.setProperty('--mr-pgap', `${tp.paraGap}px`);
         body.style.fontFamily = cfg.fontFamily === 'songti' ? '"Songti SC", "STSong", "Noto Serif SC", serif' : '';
       }
       if (cfg.pageMode === 'page') window.dispatchEvent(new Event('resize'));
