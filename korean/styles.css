@@ -1452,9 +1452,8 @@
 
 /* 真实纸张背景 + 无按钮干扰的书页排版 */
 .mks-real-paper {
-  background-size: cover !important;
-  background-position: center !important;
-  background-repeat: no-repeat !important;
+  background-size: 320px auto !important;
+  background-repeat: repeat !important;
 }
 .mks-paper-pick {
   display: flex; justify-content: flex-end; gap: 5px; margin-bottom: 6px;
@@ -1600,7 +1599,7 @@
   padding: 20px 22px 24px; border-radius: 6px;
   background-color: #FAF5EA;
   background-image: url("../journal/papers/cream.jpg");
-  background-size: cover; background-position: center; background-repeat: no-repeat;
+  background-size: 320px auto; background-repeat: repeat;
   border: 1px solid rgba(150, 128, 98, 0.22);
   box-shadow: 0 8px 22px rgba(60, 42, 20, 0.08);
 }
