@@ -118,3 +118,9 @@ body.is-dark .mj-paper-wrap.has-img {
 body.is-dark .mj-paper-wrap.has-img .mj-ta { color: #EAE1D2; }
 body.is-dark .mj-paper-wrap.has-img .mj-paper-head,
 body.is-dark .mj-paper-wrap.has-img .mj-status { color: #A69B8D; }
+.mr-ver-tag {
+  position: fixed; right: 10px; bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+  z-index: 30; font-size: 10px; line-height: 1; color: var(--muted);
+  opacity: 0.45; pointer-events: none; user-select: none;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+}
