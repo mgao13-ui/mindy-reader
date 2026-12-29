@@ -146,16 +146,47 @@
   const MarkdownRenderer = {
     async render(_app, md, el) {
       const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      const html = esc(md)
-        .replace(/^### (.*)$/gm, '<h3>$1</h3>')
-        .replace(/^## (.*)$/gm, '<h2>$1</h2>')
-        .replace(/^# (.*)$/gm, '<h1>$1</h1>')
-        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-        .replace(/`([^`]+)`/g, '<code>$1</code>')
-        .replace(/^> (.*)$/gm, '<blockquote>$1</blockquote>')
-        .replace(/^\* (.*)$/gm, '<li>$1</li>')
-        .replace(/\n/g, '<br/>');
-      el.innerHTML = html;
+      const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`([^`]+)`/g, '<code>$1</code>');
+      const lines = String(md || '').split(/\r?\n/);
+      const out = [];
+      let i = 0;
+      while (i < lines.length) {
+        const ln = lines[i];
+        if (/^\s*\|.*\|\s*$/.test(ln) && i + 1 < lines.length && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i + 1])) {
+          const splitCells = r => r.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => inline(c.trim()));
+          const ths = splitCells(ln);
+          i += 2;
+          const rows = [];
+          while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) {
+            rows.push(splitCells(lines[i]));
+            i++;
+          }
+          out.push('<table><thead><tr>' + ths.map(c => `<th>${c}</th>`).join('') + '</tr></thead><tbody>'
+            + rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table>');
+          continue;
+        }
+        if (/^#{1,5}\s+/.test(ln)) {
+          const m = ln.match(/^(#{1,5})\s+(.*)$/);
+          const lvl = m[1].length;
+          out.push(`<h${lvl}>${inline(m[2])}</h${lvl}>`);
+        } else if (/^\s*[-*]\s+/.test(ln)) {
+          const items = [];
+          while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) {
+            items.push(`<li>${inline(lines[i].replace(/^\s*[-*]\s+/, ''))}</li>`);
+            i++;
+          }
+          out.push('<ul>' + items.join('') + '</ul>');
+          continue;
+        } else if (/^>\s?/.test(ln)) {
+          out.push(`<blockquote>${inline(ln.replace(/^>\s?/, ''))}</blockquote>`);
+        } else if (/^---+$/.test(ln.trim())) {
+          out.push('<hr/>');
+        } else if (ln.trim()) {
+          out.push(`<p>${inline(ln)}</p>`);
+        }
+        i++;
+      }
+      el.innerHTML = out.join('');
     }
   };
 

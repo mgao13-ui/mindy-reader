@@ -2259,7 +2259,7 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
     const today = todayIso();
 
     const renderEntryRow = (box, e) => {
-      const row = $('div', 'mdl-row');
+      const row = $('div', 'mdl-paper-row');
       const isSent = e.kind === 'sentence' || isKoreanSentence(e.kr);
       if (e._editing) {
         const editInp = $('input', 'mdl-input');
@@ -2293,40 +2293,49 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
         setTimeout(() => editInp.focus(), 0);
         return;
       }
-      const main = $('div', 'mdl-main');
-      main.style.cursor = 'pointer';
-      main.title = '点击直接修改这条记录';
-      main.onclick = () => { e._editing = true; this.render(); };
-      const kr = $('div', 'mdl-kr');
+      const main = $('div', 'mdl-paper-line');
+      main.title = '点击听发音并展开操作';
+      main.onclick = () => {
+        this.speak(e.kr);
+        e._actOpen = !e._actOpen;
+        this.render();
+      };
+      const kr = $('span', 'mdl-paper-kr');
       if (isSent) kr.appendChild($('span', 'mdl-sent-tag', '句'));
       if (e.star) kr.appendChild($('span', 'mdl-star', '★'));
       kr.appendChild(document.createTextNode(e.kr));
       main.appendChild(kr);
-      if (e.zh) main.appendChild($('div', 'mdl-zh', e.zh));
-      const spk = $('button', 'mdl-btn', '🔊'); spk.onclick = () => this.speak(e.kr);
-      const editBtn = $('button', 'mdl-btn', '✎'); editBtn.title = '修改'; editBtn.onclick = () => { e._editing = true; this.render(); };
-      if (isSent) {
-        const bdBtn = $('button', 'mdl-btn' + (e._showBreakdown ? ' on' : ''), '🧩 拆解');
-        bdBtn.title = '展开/收起句式拆解与语法笔记';
-        bdBtn.onclick = () => { e._showBreakdown = !e._showBreakdown; this.render(); };
-        row.append(main, spk, editBtn, bdBtn);
-      } else {
-        const star = $('button', 'mdl-btn' + (e.star ? ' on' : ''), '★');
-        star.title = '切换置顶标星';
-        star.onclick = async () => { e.star = !e.star; await this.plugin.saveData(this.plugin.data); this.render(); };
-        const plus = $('button', 'mdl-btn', '🔁 +1');
-        plus.title = '再次遇到还是不会，错词权重 +1 并置顶';
-        plus.onclick = () => this.bumpErrorWeight(e.kr, e.zh, 1);
-        row.append(main, spk, editBtn, star, plus);
+      if (e.zh) main.appendChild($('span', 'mdl-paper-zh', e.zh));
+      row.appendChild(main);
+      if (e.note) row.appendChild($('div', 'mdl-paper-note', e.note));
+
+      if (e._actOpen) {
+        const pop = $('div', 'mks-line-pop');
+        const spk = $('button', 'mks-btn', '🔊 发音'); spk.onclick = () => this.speak(e.kr);
+        const editBtn = $('button', 'mks-btn', '✎ 修改'); editBtn.onclick = () => { e._editing = true; this.render(); };
+        pop.append(spk, editBtn);
+        if (isSent) {
+          const bdBtn = $('button', 'mks-btn' + (e._showBreakdown ? ' on' : ''), '🧩 拆解');
+          bdBtn.onclick = () => { e._showBreakdown = !e._showBreakdown; this.render(); };
+          pop.appendChild(bdBtn);
+        } else {
+          const star = $('button', 'mks-btn' + (e.star ? ' on' : ''), e.star ? '★ 取消星' : '★ 标星');
+          star.onclick = async () => { e.star = !e.star; await this.plugin.saveData(this.plugin.data); this.render(); };
+          const plus = $('button', 'mks-btn', '🔁 +1');
+          plus.onclick = () => this.bumpErrorWeight(e.kr, e.zh, 1);
+          pop.append(star, plus);
+        }
+        const delBtn = $('button', 'mks-btn', '🗑 删除');
+        delBtn.style.color = '#B9382E';
+        delBtn.onclick = async () => {
+          this.plugin.data.entries = (this.plugin.data.entries || []).filter(x => x !== e);
+          await this.plugin.saveData(this.plugin.data);
+          new Notice(`已删除：${e.kr}`);
+          this.render();
+        };
+        pop.appendChild(delBtn);
+        row.appendChild(pop);
       }
-      const delBtn = $('button', 'mdl-btn', '🗑'); delBtn.title = '删除这条记录';
-      delBtn.onclick = async () => {
-        this.plugin.data.entries = (this.plugin.data.entries || []).filter(x => x !== e);
-        await this.plugin.saveData(this.plugin.data);
-        new Notice(`已删除：${e.kr}`);
-        this.render();
-      };
-      row.appendChild(delBtn);
       box.appendChild(row);
 
       if (isSent && e._showBreakdown) {
@@ -2410,15 +2419,17 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
     leftCol.appendChild(calWrap);
 
     const selList = entries.filter(e => e.date === this.selectedTodayDate);
+    const rightPaper = $('div', 'mdl-today-paper');
     const sec = $('div', 'mdl-sec');
     sec.style.marginTop = '0';
     sec.append(`${this.selectedTodayDate === today ? '今日 · ' : ''}${this.selectedTodayDate}（${selList.length} 条）`);
-    rightCol.appendChild(sec);
+    rightPaper.appendChild(sec);
     if (!selList.length) {
-      rightCol.appendChild($('p', 'mdl-empty', '这一天还没有记录，在上方输入即可直接记到今天'));
+      rightPaper.appendChild($('p', 'mdl-empty', '这一天还没有记录，在上方输入即可直接记到今天'));
     } else {
-      selList.forEach(e => renderEntryRow(rightCol, e));
+      selList.forEach(e => renderEntryRow(rightPaper, e));
     }
+    rightCol.appendChild(rightPaper);
     split.append(leftCol, rightCol);
     wrap.appendChild(split);
   }

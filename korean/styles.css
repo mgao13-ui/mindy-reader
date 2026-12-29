@@ -1593,6 +1593,50 @@
 }
 .mks-stk-crayon .mks-stk-deco { width: 100%; height: 100%; top: 0; background: transparent; }
 .mks-crayon-svg svg { width: 100%; height: auto; display: block; pointer-events: none; }
+
+/* 今日新记：右侧真实手账纸面 + 纯手写笔记 + 多邻国 Markdown 表格样式 */
+.mdl-today-paper {
+  padding: 20px 22px 24px; border-radius: 6px;
+  background-color: #FAF5EA;
+  background-image: url("../journal/papers/cream.jpg");
+  background-size: 320px auto; background-repeat: repeat;
+  border: 1px solid rgba(150, 128, 98, 0.22);
+  box-shadow: 0 8px 22px rgba(60, 42, 20, 0.08);
+}
+.theme-dark .mdl-today-paper {
+  background-color: #24201B; background-image: none;
+}
+.mdl-paper-row {
+  padding: 8px 0; border-bottom: 1px dashed rgba(150, 128, 98, 0.22);
+}
+.mdl-paper-row:last-child { border-bottom: none; }
+.mdl-paper-line {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; cursor: pointer;
+}
+.mdl-paper-kr {
+  font-family: var(--mdl-hand-kr, "MDLHandKR", "MindyKoreanFont"), sans-serif;
+  font-size: calc(17.5px * var(--kr-scale, 1)); color: #1D4E89; line-height: 1.5;
+}
+.mdl-paper-zh {
+  font-family: var(--mdl-hand-cn, "MDLHandCNZiyouBold", sans-serif);
+  font-size: 14.5px; color: #5C4B38;
+}
+.mdl-paper-note {
+  font-family: var(--mdl-hand-cn, "MDLHandCNZiyouBold", sans-serif);
+  font-size: 13.5px; color: #8B5326; margin-top: 2px; padding-left: 12px;
+}
+.theme-dark .mdl-paper-kr { color: #9AC2F5; }
+.theme-dark .mdl-paper-zh { color: #D4C5AE; }
+.mdl-md-unit table {
+  width: 100%; border-collapse: collapse; margin: 10px 0 14px; font-size: 13px;
+}
+.mdl-md-unit th, .mdl-md-unit td {
+  border: 1px solid var(--background-modifier-border); padding: 6px 8px; text-align: left;
+}
+.mdl-md-unit th {
+  background: color-mix(in srgb, var(--background-secondary) 80%, transparent); font-weight: 600;
+}
+.mdl-md-unit h4, .mdl-md-unit h5 { margin: 14px 0 6px; font-weight: 700; }
 .mks-stk-tools {
   position: absolute; right: 5px; top: 4px; display: flex; gap: 3px; opacity: 0.45;
 }
