@@ -1411,10 +1411,12 @@
 }
 .mks-ink-ico:hover { opacity: 1; }
 .mks-inline-pen {
-  flex: 1; min-width: 160px; border: none !important; outline: none !important; box-shadow: none !important;
+  width: 100%; flex: 1 1 100%; min-width: 160px; border: none !important; outline: none !important; box-shadow: none !important;
   background: transparent !important; padding: 2px 4px !important;
   font-family: var(--mdl-hand-kr, "MDLHandKR", "MindyKoreanFont"), var(--mdl-hand-cn, "MDLHandCNZiyouBold", sans-serif);
-  font-size: calc(15.5px * var(--kr-scale, 1)); line-height: 1.65;
+  font-size: calc(16px * var(--kr-scale, 1)); line-height: 1.65;
+  resize: none; overflow: hidden; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;
+  box-sizing: border-box;
 }
 .mks-inline-pen::placeholder { color: rgba(140, 126, 109, 0.55); font-size: 13px; }
 .mks-inline-ta { width: 100%; resize: vertical; }
@@ -1437,23 +1439,52 @@
   box-shadow: 0 2px 6px rgba(90, 65, 35, 0.08);
 }
 .mks-red-pen {
-  margin: 4px 0 2px 18px; padding: 2px 8px; border-left: 2px solid rgba(185, 56, 46, 0.45);
+  flex: 1 1 100%; width: 100%; box-sizing: border-box;
+  margin: 4px 0 4px 12px; padding: 3px 10px; border-left: 2px solid rgba(185, 56, 46, 0.45);
   color: #B9382E;
   font-family: var(--mdl-hand-kr, "MDLHandKR", "MindyKoreanFont"), var(--mdl-hand-cn, "MDLHandCNZiyouBold", sans-serif);
-  font-size: 14.5px; line-height: 1.55;
+  font-size: calc(17.5px * var(--kr-scale, 1)); line-height: 1.65;
+  white-space: normal; word-break: break-word; overflow-wrap: anywhere;
 }
 .mks-red-mark { font-weight: 700; margin-right: 4px; }
 .mks-red-corr { font-weight: 700; text-decoration: underline wavy rgba(185, 56, 46, 0.45); margin-right: 6px; }
+.mks-rp-inline {
+  flex: 1 1 100%; width: 100%; box-sizing: border-box; cursor: pointer;
+  padding: 2px 4px; line-height: 1.75;
+  font-family: var(--mdl-hand-kr, "MDLHandKR", "MindyKoreanFont"), var(--mdl-hand-cn, "MDLHandCNZiyouBold", sans-serif);
+  font-size: calc(16px * var(--kr-scale, 1));
+  white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;
+}
+.mks-rp-wrong {
+  text-decoration: line-through rgba(185, 56, 46, 0.85) 2px;
+  text-decoration-style: solid;
+  background: rgba(185, 56, 46, 0.08);
+  border-radius: 3px;
+  padding: 0 2px;
+}
+.mks-rp-fix {
+  color: #B9382E;
+  font-weight: 700;
+  margin-left: 3px;
+  border-bottom: 1.5px wavy rgba(185, 56, 46, 0.7);
+}
+.mks-rp-ins {
+  color: #B9382E;
+  font-weight: 700;
+  background: rgba(185, 56, 46, 0.08);
+  border-radius: 4px;
+  padding: 0 4px;
+}
 .mks-teacher-stamp {
   margin: 16px 0 10px; padding: 12px 14px; border-radius: 10px;
   border: 1.5px dashed rgba(185, 56, 46, 0.45); background: rgba(185, 56, 46, 0.04);
 }
 .mks-red-seal {
   display: inline-block; padding: 2px 10px; border: 1.5px solid #B9382E; border-radius: 4px;
-  color: #B9382E; font-weight: 700; font-size: 13px; transform: rotate(-1.5deg); margin-bottom: 6px;
+  color: #B9382E; font-weight: 700; font-size: 14px; transform: rotate(-1.5deg); margin-bottom: 6px;
 }
 .mks-teacher-sum {
-  color: #B9382E; font-size: 14.5px; line-height: 1.6;
+  color: #B9382E; font-size: calc(17.5px * var(--kr-scale, 1)); line-height: 1.65;
   font-family: var(--mdl-hand-cn, "MDLHandCNZiyouBold", sans-serif);
 }
 .mks-book-pager {

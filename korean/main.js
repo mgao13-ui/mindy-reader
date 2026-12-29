@@ -1094,7 +1094,7 @@ class KoreanCenterView extends ItemView {
     this.render();
   }
 
-  renderClickableKr(container, s, targetPattern) {
+  renderClickableKr(container, s, targetPattern, isMasked) {
     const text = s.kr || '';
     const marks = s.marks || [];
     const re = targetPattern ? new RegExp(`(${targetPattern})`, 'g') : null;
@@ -1102,14 +1102,56 @@ class KoreanCenterView extends ItemView {
       if (!tok || /^\s+$/.test(tok)) { container.appendChild(document.createTextNode(tok)); return; }
       const hitMark = marks.find(m => tok.includes(m.text) || m.text.includes(tok.replace(/[,.?!]+$/, '')));
       const sp = $('span', 'mks-word' + (re && re.test(tok) ? ' mks-gram' : '') + (hitMark ? ' ' + hitMark.cls : ''), tok);
-      sp.title = '点此查词与发音（也可划选文字标色）';
+      sp.title = isMasked ? '点此单听发音' : '点此查词与发音（也可划选文字标色）';
       sp.onclick = ev => {
         const sel = window.getSelection ? String(window.getSelection()).trim() : '';
         if (sel && sel.length > 0) return;
-        ev.stopPropagation(); this.lookupWord(tok, text);
+        ev.stopPropagation();
+        this.speak(tok);
+        if (!isMasked) this.lookupWord(tok, text);
       };
       container.appendChild(sp);
     });
+  }
+
+  makeAutoTextarea(cls, val, color, placeholder, onChange) {
+    const ta = $('textarea', cls);
+    ta.rows = 1;
+    if (placeholder) ta.placeholder = placeholder;
+    ta.value = val || '';
+    if (color) ta.style.color = color;
+    const fit = () => {
+      ta.style.height = 'auto';
+      ta.style.height = Math.max(26, ta.scrollHeight) + 'px';
+    };
+    setTimeout(fit, 0);
+    ta.oninput = () => {
+      fit();
+      onChange(ta.value, ta);
+    };
+    return ta;
+  }
+
+  renderRedPenInline(userTxt, corrTxt, penColor, onEdit) {
+    const box = $('div', 'mks-rp-inline');
+    box.style.color = penColor || '#1D4E89';
+    box.title = '点击可继续修改';
+    box.onclick = onEdit;
+    const ops = wordDiffHtml(userTxt, corrTxt);
+    ops.forEach((op, i) => {
+      if (i > 0) box.appendChild(document.createTextNode(' '));
+      if (op.kind === 'ok') {
+        box.appendChild(document.createTextNode(op.text));
+      } else if (op.kind === 'sub') {
+        box.appendChild($('span', 'mks-rp-wrong', op.wrong));
+        box.appendChild($('span', 'mks-rp-fix', op.right));
+      } else if (op.kind === 'del') {
+        box.appendChild($('span', 'mks-rp-wrong', op.wrong));
+      } else if (op.kind === 'ins') {
+        box.appendChild($('span', 'mks-rp-ins', `+${op.right}`));
+      }
+    });
+    return box;
   }
 
   renderHomeDashboard(wrap) {
@@ -1728,24 +1770,27 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
       writeBtn.onclick = () => { item._editing = !item._editing; this.render(); };
       main.append(chk, t, writeBtn);
 
-      if (item.sentence || item._editing) {
-        const inp = $('input', 'mks-inline-pen');
-        inp.placeholder = '';
-        inp.value = item.sentence || '';
-        inp.style.color = item.penColor || curPen;
-        inp.oninput = () => {
-          item.sentence = inp.value;
-          item.penColor = d.penColor || '#1D4E89';
-          inp.style.color = item.penColor;
-          this.plugin.saveData(d);
-        };
-        main.appendChild(inp);
-      }
       const vg = tRev && Array.isArray(tRev.vocab) ? tRev.vocab.find(x => x.idx === idx) : null;
+      if ((item.sentence || item._editing)) {
+        if (vg && vg.correction && item.sentence && !item._editing) {
+          main.appendChild(this.renderRedPenInline(item.sentence, vg.correction, item.penColor || curPen, () => {
+            item._editing = true;
+            this.render();
+          }));
+        } else {
+          const inp = this.makeAutoTextarea('mks-inline-pen', item.sentence || '', item.penColor || curPen, '', (v, el) => {
+            item.sentence = v;
+            item.penColor = d.penColor || '#1D4E89';
+            el.style.color = item.penColor;
+            this.plugin.saveData(d);
+          });
+          main.appendChild(inp);
+        }
+      }
       if (vg) {
         const red = $('div', 'mks-red-pen');
         red.append($('span', 'mks-red-mark', vg.mark || '✓'));
-        if (vg.correction) red.append($('span', 'mks-red-corr', ` → ${vg.correction}`));
+        if (vg.correction && !item.sentence) red.append($('span', 'mks-red-corr', vg.correction));
         if (vg.comment) red.append($('span', 'mks-red-cmt', ` ${vg.comment}`));
         main.appendChild(red);
       }
@@ -1884,12 +1929,27 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
       numBtn.onclick = async () => { await this.speak(s.kr, idx); };
       lineWrap.appendChild(numBtn);
 
-      const orig = $('div', 'mks-sent-orig mks-book-orig' + (d.blindMode && !s._peeked ? ' is-blind' : ''));
-      this.renderClickableKr(orig, s, cur.targetPattern);
-      orig.title = d.blindMode ? '点击听读 · 轻点小眼切换显示' : '点击文字直接听读';
+      const isMasked = !!(d.blindMode && !s._peeked);
+      const orig = $('div', 'mks-sent-orig mks-book-orig' + (isMasked ? ' is-blind' : ''));
+      this.renderClickableKr(orig, s, cur.targetPattern, isMasked);
+      orig.title = d.blindMode ? '点序号听整句 · 点单词单听 · 左右一抹遮盖/偷看' : '点击文字直接听读与查词';
+      let swipeX = null, swipeY = null, swiped = false;
+      orig.addEventListener('pointerdown', ev => {
+        swipeX = ev.clientX; swipeY = ev.clientY; swiped = false;
+      });
+      orig.addEventListener('pointerup', ev => {
+        if (swipeX === null || !d.blindMode) return;
+        const dx = ev.clientX - swipeX, dy = ev.clientY - swipeY;
+        swipeX = null; swipeY = null;
+        if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          swiped = true;
+          s._peeked = !s._peeked;
+          this.render();
+        }
+      });
       orig.onclick = async () => {
-        if (d.blindMode && !s._peeked) { s._peeked = true; this.render(); }
-        await this.speak(s.kr, idx);
+        if (swiped) { swiped = false; return; }
+        if (!isMasked) await this.speak(s.kr, idx);
       };
       const selBar = $('div', 'mks-selbar'); selBar.style.display = 'none';
       const showMarkBar = selText => {
@@ -1923,18 +1983,21 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
       };
       lineWrap.appendChild(orig);
 
+      if (d.blindMode) {
+        const peekBtn = $('button', 'mks-ink-ico mks-line-more', s._peeked ? '🙈' : '👁');
+        peekBtn.title = s._peeked ? '贴回纸条遮住' : '揭开偷看这句';
+        peekBtn.onclick = (e) => { e.stopPropagation(); s._peeked = !s._peeked; this.render(); };
+        lineWrap.appendChild(peekBtn);
+      }
+
       const toolsBtn = $('button', 'mks-ink-ico mks-line-more', '✎');
-      toolsBtn.title = '写笔记 / 语法 / 跟读';
+      toolsBtn.title = '跟读 / 语法 / 旁批';
       toolsBtn.onclick = (e) => { e.stopPropagation(); s._toolsOpen = !s._toolsOpen; this.render(); };
       lineWrap.appendChild(toolsBtn);
       row.appendChild(lineWrap);
 
       if (s._toolsOpen) {
         const pop = $('div', 'mks-line-pop');
-        const pBtn = $('button', 'mks-btn', '🔊 朗读');
-        pBtn.onclick = () => this.speak(s.kr, idx);
-        const chunkBtn = $('button', 'mks-btn' + (s._showChunks ? ' on' : ''), '🔊 分块听');
-        chunkBtn.onclick = () => { s._showChunks = !s._showChunks; this.render(); };
         const recBtn = $('button', 'mks-btn' + (this._recActive === idx ? ' on' : ''), this._recActive === idx ? '⏹ 停录' : '🎙 跟读');
         recBtn.onclick = () => this.toggleRecord(idx);
         const gramBtn = $('button', 'mks-btn', '🗺 语法');
@@ -1948,65 +2011,48 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
         };
         const writeNoteBtn = $('button', 'mks-btn', '✎ 旁批');
         writeNoteBtn.onclick = () => { s._showNote = true; s._showDict = true; this.render(); };
-        pop.append(pBtn, chunkBtn, recBtn, gramBtn, writeNoteBtn);
+        pop.append(recBtn, gramBtn, writeNoteBtn);
         if (this._recs[idx]) {
           const playRec = $('button', 'mks-btn', '▶ 回放');
           playRec.onclick = () => { const a = new Audio(this._recs[idx]); a.play().catch(() => {}); };
           pop.appendChild(playRec);
         }
-        if (d.blindMode) {
-          const hideBtn = $('button', 'mks-btn', s._peeked ? '🙈 遮住' : '👁 偷看');
-          hideBtn.onclick = () => { s._peeked = !s._peeked; this.render(); };
-          pop.appendChild(hideBtn);
-        }
         row.appendChild(pop);
-      }
-      if (s._showChunks) {
-        const chunks = splitChunks(s.kr);
-        const cBox = $('div', 'mks-chunk-ink-row');
-        chunks.forEach((chk, ci) => {
-          const lbl = (d.blindMode && !s._peeked) ? `🔊 块${ci + 1}` : `🔊 ${chk}`;
-          const cb = $('button', 'mks-chunk-ink', lbl);
-          cb.onclick = () => this.speak(chk, idx);
-          cBox.appendChild(cb);
-        });
-        row.appendChild(cBox);
       }
       row.appendChild(selBar);
 
       if (s.userNote || s._showNote) {
-        const unInp = $('input', 'mks-inline-pen mks-margin-pen');
-        unInp.placeholder = '旁批…';
-        unInp.value = s.userNote || '';
-        unInp.style.color = s.notePenColor || curPen;
-        unInp.oninput = () => {
-          s.userNote = unInp.value;
+        const unInp = this.makeAutoTextarea('mks-inline-pen mks-margin-pen', s.userNote || '', s.notePenColor || curPen, '旁批…', (v, el) => {
+          s.userNote = v;
           s.notePenColor = d.penColor || '#1D4E89';
-          unInp.style.color = s.notePenColor;
+          el.style.color = s.notePenColor;
           this.plugin.saveData(d);
-        };
+        });
         row.appendChild(unInp);
       }
 
+      const sg = tRev && Array.isArray(tRev.sentences) ? tRev.sentences.find(x => x.idx === idx) : null;
       if (s.note || s._showDict) {
-        const noteInp = $('input', 'mks-inline-pen');
-        noteInp.placeholder = '';
-        noteInp.value = s.note || '';
-        noteInp.style.color = s.penColor || curPen;
-        noteInp.oninput = () => {
-          s.note = noteInp.value;
-          s.penColor = d.penColor || '#1D4E89';
-          noteInp.style.color = s.penColor;
-          this.plugin.saveData(d);
-        };
-        row.appendChild(noteInp);
+        if (sg && sg.correction && s.note && !s._editingNote) {
+          row.appendChild(this.renderRedPenInline(s.note, sg.correction, s.penColor || curPen, () => {
+            s._editingNote = true;
+            this.render();
+          }));
+        } else {
+          const noteInp = this.makeAutoTextarea('mks-inline-pen', s.note || '', s.penColor || curPen, '', (v, el) => {
+            s.note = v;
+            s.penColor = d.penColor || '#1D4E89';
+            el.style.color = s.penColor;
+            this.plugin.saveData(d);
+          });
+          row.appendChild(noteInp);
+        }
       }
 
-      const sg = tRev && Array.isArray(tRev.sentences) ? tRev.sentences.find(x => x.idx === idx) : null;
       if (sg) {
         const red = $('div', 'mks-red-pen');
         red.append($('span', 'mks-red-mark', sg.mark || '✓'));
-        if (sg.correction) red.append($('span', 'mks-red-corr', ` → ${sg.correction}`));
+        if (sg.correction && !s.note) red.append($('span', 'mks-red-corr', sg.correction));
         if (sg.comment) red.append($('span', 'mks-red-cmt', ` ${sg.comment}`));
         row.appendChild(red);
       } else if (cur._graded && (String(s.note || '').trim() || !d.blindMode)) {
