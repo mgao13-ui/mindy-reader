@@ -1751,7 +1751,7 @@ class KoreanCenterView extends ItemView {
     const ov = document.body.createDiv('mdl-ov');
     ov.style.cssText = 'align-items:flex-end;justify-content:center;padding:16px;background:rgba(0,0,0,0.10);backdrop-filter:none;';
     const sh = ov.createDiv('mdl-sheet');
-    const baseShCss = 'width:min(720px,92vw);max-width:720px;height:auto;max-height:90vh;border-radius:18px;padding:20px 22px;display:flex;flex-direction:column;gap:10px;';
+    const baseShCss = 'width:min(720px,92vw);max-width:720px;height:auto;max-height:90vh;border-radius:18px;padding:20px 22px;display:flex;flex-direction:column;gap:10px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;';
     sh.style.cssText = baseShCss;
     const headRow = sh.createDiv();
     headRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;';
@@ -1802,7 +1802,7 @@ class KoreanCenterView extends ItemView {
       isFull = !isFull;
       fullBtn.textContent = isFull ? '🗗 还原' : '⛶ 全屏';
       if (isFull) {
-        sh.style.cssText = 'width:96vw;max-width:96vw;height:92vh;max-height:92vh;border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:10px;';
+        sh.style.cssText = 'width:96vw;max-width:96vw;height:92vh;max-height:92vh;border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:10px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;';
         canvasWrap.style.flex = '1';
         cv.style.height = '100%';
       } else {
@@ -1859,6 +1859,8 @@ class KoreanCenterView extends ItemView {
         p: ev.pressure && ev.pressure > 0 ? ev.pressure : 0.5
       };
     };
+    cv.addEventListener('touchstart', ev => ev.preventDefault(), { passive: false });
+    cv.addEventListener('touchmove', ev => ev.preventDefault(), { passive: false });
     cv.addEventListener('pointerdown', ev => {
       if (pencilOnly && ev.pointerType === 'touch') return;
       ev.preventDefault();

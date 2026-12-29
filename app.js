@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v173';
+  const APP_VERSION = 'v174';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -2478,7 +2478,7 @@
       const ov = (root || document.body).createDiv('mr-ov');
       ov.style.cssText = 'align-items:flex-end;justify-content:center;padding:16px;background:rgba(0,0,0,0.10);backdrop-filter:none;';
       const modal = ov.createDiv('mr-modal');
-      const baseModalCss = 'width:min(720px,92vw);max-width:720px;height:auto;max-height:90vh;border-radius:18px;padding:20px 22px;display:flex;flex-direction:column;gap:12px;';
+      const baseModalCss = 'width:min(720px,92vw);max-width:720px;height:auto;max-height:90vh;border-radius:18px;padding:20px 22px;display:flex;flex-direction:column;gap:12px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;';
       modal.style.cssText = baseModalCss;
       const headRow = modal.createDiv();
       headRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;';
@@ -2529,7 +2529,7 @@
         isFull = !isFull;
         fullBtn.textContent = isFull ? '🗗 还原' : '⛶ 全屏';
         if (isFull) {
-          modal.style.cssText = 'width:96vw;max-width:96vw;height:92vh;max-height:92vh;border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:10px;';
+          modal.style.cssText = 'width:96vw;max-width:96vw;height:92vh;max-height:92vh;border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:10px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;';
           canvasWrap.style.flex = '1';
           cv.style.height = '100%';
         } else {
@@ -2586,6 +2586,8 @@
           p: ev.pressure && ev.pressure > 0 ? ev.pressure : 0.5
         };
       };
+      cv.addEventListener('touchstart', ev => ev.preventDefault(), { passive: false });
+      cv.addEventListener('touchmove', ev => ev.preventDefault(), { passive: false });
       cv.addEventListener('pointerdown', ev => {
         if (pencilOnly && ev.pointerType === 'touch') return;
         ev.preventDefault();
