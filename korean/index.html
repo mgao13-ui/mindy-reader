@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="styles.css" />
   <style>
     html, body {
-      margin: 0; padding: 0; width: 100%; height: 100%;
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none;
       background: #FAF8F4; color: #2C2620;
       font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif;
       --background-primary: #FAF8F4;
@@ -35,7 +35,8 @@
     }
     .mdl-pwa-btn.on { background: #8B6F47; color: #fff; border-color: #8B6F47; }
     .mdl-pwa-spacer { margin-left: auto; }
-    #kr-app { height: calc(100% - 45px); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    #kr-app { height: calc(100% - 45px); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; }
+    #kr-app .mdl-root, #kr-app .mks-root { height: auto; min-height: 100%; overflow-y: visible; }
     .mdl-toast {
       position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 9999;
       background: rgba(30,28,24,0.9); color: #fff; padding: 8px 16px; border-radius: 999px;
@@ -73,7 +74,7 @@
     <button class="mdl-pwa-btn" id="btn-kr-key">🔑</button>
   </div>
   <div id="kr-app"></div>
-  <div class="mr-ver-tag">v146</div>
+  <div class="mr-ver-tag">v147</div>
   <script src="shim.js"></script>
   <script src="main.js"></script>
   <script>window.__bootKoreanCenter && window.__bootKoreanCenter();</script>
