@@ -1536,6 +1536,7 @@ html, body, #app {
   overflow-y: auto;
   overflow-x: hidden !important;
   -webkit-overflow-scrolling: touch;
+  padding: 12px 12px 28px !important;
 }
 .mr-page-vp {
   position: relative;
@@ -1551,13 +1552,14 @@ html, body, #app {
   gap: 0 !important;
   width: 1920px !important;
   max-width: 1920px !important;
-  align-items: flex-start;
+  align-items: stretch !important;
   justify-content: center;
 }
 .mr-body.is-a4-paged.is-two-spread .mr-a4-sheet {
   width: 960px !important;
   flex: 0 0 960px !important;
   margin: 0 !important;
+  min-height: 1260px !important;
 }
 .mr-body.is-a4-paged.is-two-spread .mr-a4-sheet.mr-spread-left {
   border-radius: 8px 2px 2px 8px;

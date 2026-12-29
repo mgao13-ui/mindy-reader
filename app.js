@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v206';
+  const APP_VERSION = 'v207';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1995,7 +1995,9 @@
         isTwo = (W >= 820 && W > H);
         body.classList.toggle('is-two-spread', isTwo);
         const targetW = isTwo ? 1920 : 960;
-        const wrapW = Math.max(280, W - 16);
+        const cs = getComputedStyle(wrap);
+        const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+        const wrapW = Math.max(280, W - padX - 4);
         body.style.zoom = wrapW < targetW ? String(Math.floor((wrapW / targetW) * 1000) / 1000) : '';
         if (this._goLastPage) {
           this._goLastPage = false;
