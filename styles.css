@@ -1650,6 +1650,7 @@ html, body, #app {
   border: none !important;
   max-width: 960px !important;
   width: 960px !important;
+  margin: 0 !important;
   padding: 12px 0 40px !important;
 }
 .mr-root:not(.mr-page-mode) .mr-body.is-a4-paged::before {

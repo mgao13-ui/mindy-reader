@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v211';
+  const APP_VERSION = 'v212';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -2018,7 +2018,13 @@
         const pTxt = isTwo && endP > pageIdx + 1 ? `${pageIdx + 1}-${endP}` : `${pageIdx + 1}`;
         footInfo.textContent = `第 ${pTxt}/${totalPages} 页 · ${(curChap.title || '').slice(0, 10)}`;
         st.pageRatio = pageIdx / Math.max(1, totalPages - 1);
-        requestAnimationFrame(() => this.renderIndexTabRail(root, body, st));
+        requestAnimationFrame(() => {
+          this.renderIndexTabRail(root, body, st);
+          if (body.isConnected && body.style.transform) {
+            const zNow = body.getBoundingClientRect().width / (body.offsetWidth || 960);
+            if (zNow > 0 && zNow < 0.999) vp.style.height = `${Math.round(body.offsetHeight * zNow)}px`;
+          }
+        });
         if (save) await this.saveAll();
       };
       const layout = (keepRatio = true) => {
