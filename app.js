@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v210';
+  const APP_VERSION = 'v211';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1074,11 +1074,25 @@
       if (!inPrint && bodyEl.parentElement && this.data?.settings?.pageMode !== 'page') {
         const applyZoom = () => {
           if (!bodyEl.isConnected) return;
-          const wrapEl = bodyEl.parentElement;
+          const vpEl = bodyEl.closest('.mr-page-vp');
+          const wrapEl = bodyEl.closest('.mr-body-wrap') || bodyEl.parentElement;
           const cs = getComputedStyle(wrapEl);
           const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
           const wrapW = Math.max(280, (wrapEl.clientWidth || window.innerWidth) - padX - 4);
-          bodyEl.style.zoom = wrapW < 960 ? String(Math.floor((wrapW / 960) * 1000) / 1000) : '';
+          const z = wrapW < 960 ? Math.floor((wrapW / 960) * 1000) / 1000 : 1;
+          if (z < 1) {
+            bodyEl.style.transformOrigin = 'top left';
+            bodyEl.style.transform = `scale(${z})`;
+            if (vpEl) { vpEl.style.width = `${Math.round(960 * z)}px`; vpEl.style.height = `${Math.round(bodyEl.offsetHeight * z)}px`; }
+          } else {
+            bodyEl.style.transform = ''; bodyEl.style.transformOrigin = '';
+            if (vpEl) { vpEl.style.width = '960px'; vpEl.style.height = ''; }
+          }
+          const rail = document.querySelector('.mr-tab-rail');
+          if (rail) {
+            const br = bodyEl.getBoundingClientRect();
+            rail.style.right = `${Math.max(0, Math.round(window.innerWidth - br.right))}px`;
+          }
         };
         applyZoom();
         if (this._a4ZoomHandler) window.removeEventListener('resize', this._a4ZoomHandler);
@@ -1404,7 +1418,7 @@
       const tp = this.curTypoPrefs(this.idx);
       wrap.style.setProperty('--mr-padx', `${tp.padX}px`);
       wrap.style.setProperty('--mr-pady', `${tp.padY}px`);
-      const vp = isPageMode ? wrap.createDiv('mr-page-vp') : wrap;
+      const vp = wrap.createDiv('mr-page-vp');
       const body = vp.createDiv('mr-body');
       body.style.fontSize = `${tp.fontSize}px`;
       body.style.setProperty('--mr-lh', String(tp.lineHeight));
@@ -1903,7 +1917,7 @@
           if (tb.chapterIdx !== this.idx) {
             this.idx = tb.chapterIdx;
             this._jumpToPara = tb.paraIdx || 0;
-            st.scrollRatio = 0;
+            st.scrollRatio = 0; st.pageRatio = 0;
             await this.persistTime();
             this.render();
           } else {
@@ -1917,6 +1931,15 @@
           }
         };
         rail.appendChild(btn);
+      });
+      requestAnimationFrame(() => {
+        if (!body.isConnected || !rail.isConnected) return;
+        const br = body.getBoundingClientRect();
+        if (br.width > 0) {
+          rail.style.right = `${Math.max(0, Math.round(window.innerWidth - br.right))}px`;
+          rail.style.top = `${Math.max(66, Math.round(br.top + 18))}px`;
+          rail.style.maxHeight = `${Math.max(160, Math.round(br.height - 36))}px`;
+        }
       });
     }
 
@@ -2014,7 +2037,17 @@
         const wrapW = Math.max(280, W - padX - 4);
         const zW = wrapW / targetW;
         const z = isTwo ? Math.min(1, zW, Math.max(0.42, (H - padY - 8) / 1260)) : Math.min(1, zW);
-        body.style.zoom = z < 1 ? String(Math.floor(z * 1000) / 1000) : '';
+        const zClean = z < 1 ? Math.floor(z * 1000) / 1000 : 1;
+        body.style.zoom = '';
+        if (zClean < 1) {
+          body.style.transformOrigin = 'top left';
+          body.style.transform = `scale(${zClean})`;
+          vp.style.width = `${Math.round(targetW * zClean)}px`;
+        } else {
+          body.style.transform = '';
+          body.style.transformOrigin = '';
+          vp.style.width = `${targetW}px`;
+        }
         if (this._goLastPage) {
           this._goLastPage = false;
           pageIdx = Math.max(0, totalPages - (isTwo ? 2 : 1));
@@ -2022,6 +2055,10 @@
           pageIdx = Math.min(Math.max(0, totalPages - 1), Math.round(st.pageRatio * Math.max(1, totalPages - 1)));
         }
         applyPage(false);
+        requestAnimationFrame(() => {
+          if (body.isConnected && zClean < 1) vp.style.height = `${Math.round(body.offsetHeight * zClean)}px`;
+          else vp.style.height = '';
+        });
       };
       this._jumpPageToPara = pEl => {
         if (!pEl || !sheets.length) return;
@@ -2072,7 +2109,11 @@
 
     bindDragAndResize(box, a, rot, onClick) {
       let dragging = false, moved = false, sx = 0, sy = 0, ox = 0, oy = 0;
-      const getZ = () => parseFloat(box.closest('.mr-body')?.style.zoom || '1') || 1;
+      const getZ = () => {
+        const b = box.closest('.mr-body');
+        if (!b || !b.offsetWidth) return 1;
+        return Math.max(0.2, b.getBoundingClientRect().width / b.offsetWidth);
+      };
       box.addEventListener('pointerdown', ev => {
         if (ev.button && ev.button !== 0) return;
         dragging = true; moved = false; sx = ev.clientX; sy = ev.clientY;
@@ -2297,7 +2338,7 @@ ${hist}
 
 请直接给出下一句回复（不要加前缀）：`;
           const reply = await this.askGemini(prompt);
-          ann.messages.push({ author: '🤖', text: reply, ts: Date.now() });
+          ann.messages.push({ author: '🤖', text: reply, ts: Date.now(), hideOnPage: true });
           await this.saveAll(); renderMsgs(); this.render();
         } catch (e) {
           Notice(e.message || 'AI 回复失败');
@@ -2570,6 +2611,8 @@ ${hist}
             printBody.innerHTML = liveBody.innerHTML;
             printBody.className = liveBody.className;
             printBody.style.zoom = '';
+            printBody.style.transform = '';
+            printBody.style.transformOrigin = '';
           }
         }
         stage.appendChild(shell);

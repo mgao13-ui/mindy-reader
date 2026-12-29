@@ -413,6 +413,8 @@ html, body, #app {
   margin: 0 auto;
   font-family: var(--font-text), -apple-system, "PingFang SC", sans-serif;
   line-height: var(--mr-lh, 1.85);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   font-kerning: none;
   font-variant-ligatures: none;
   user-select: text;
@@ -435,6 +437,7 @@ html, body, #app {
 }
 .mr-body p {
   margin: 0 0 var(--mr-pgap, 16px);
+  line-height: var(--mr-lh, 1.85);
   text-align: justify;
 }
 /* 京華老宋体-GJ 阅读字体（@font-face 由 main.js 动态注册，字体文件在 vault Fonts/） */
@@ -1544,7 +1547,7 @@ html, body, #app {
   margin: 0 auto;
 }
 .mr-root.mr-page-mode .mr-body {
-  margin: 0 auto !important;
+  margin: 0 !important;
 }
 .mr-body.is-a4-paged.is-two-spread {
   display: flex !important;
@@ -1659,7 +1662,7 @@ html, body, #app {
   border: 1px solid rgba(140, 120, 95, 0.22);
   border-radius: 4px;
   box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
-  padding: 44px 200px 52px;
+  padding: calc(24px + var(--mr-pady, 20px)) 200px calc(32px + var(--mr-pady, 20px));
   margin: 0 auto 22px;
   box-sizing: border-box;
 }
