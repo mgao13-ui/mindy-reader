@@ -1550,6 +1550,42 @@
   width: 44px; height: 10px; top: -5px; border-radius: 999px;
   background: rgba(155, 90, 44, 0.2);
 }
+.mks-stk-macaron-pink {
+  background-color: #FCE6EC;
+  background-image: linear-gradient(rgba(210,120,145,0.18) 1px, transparent 1px), linear-gradient(90deg, rgba(210,120,145,0.18) 1px, transparent 1px);
+  background-size: 14px 14px;
+  border-left: 3px dotted rgba(190,100,125,0.35);
+}
+.mks-stk-macaron-blue {
+  background-color: #E4F0FC;
+  background-image: linear-gradient(rgba(105,155,205,0.20) 1px, transparent 1px), linear-gradient(90deg, rgba(105,155,205,0.20) 1px, transparent 1px);
+  background-size: 14px 14px;
+  border-left: 3px dotted rgba(85,135,185,0.35);
+}
+.mks-stk-macaron-yellow {
+  background-color: #FDF5D2;
+  background-image: linear-gradient(rgba(195,165,85,0.20) 1px, transparent 1px), linear-gradient(90deg, rgba(195,165,85,0.20) 1px, transparent 1px);
+  background-size: 14px 14px;
+  border-left: 3px dotted rgba(175,145,65,0.35);
+}
+.mks-stk-macaron-pink .mks-stk-deco,
+.mks-stk-macaron-blue .mks-stk-deco,
+.mks-stk-macaron-yellow .mks-stk-deco {
+  width: 48px; height: 15px; background: rgba(255,255,255,0.68); box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+.mks-stk-kraft-tape {
+  min-height: 30px !important; height: 30px; padding: 4px 12px !important;
+  background: linear-gradient(90deg, rgba(212,184,140,0.88), rgba(200,168,120,0.92));
+  clip-path: polygon(2% 6%, 97% 0%, 100% 48%, 96% 96%, 1% 100%, 4% 52%);
+  box-shadow: 0 3px 8px rgba(60,42,20,0.14);
+}
+.mks-stk-kraft-tape .mks-stk-deco { width: 100%; height: 100%; top: 0; background: transparent; }
+.mks-stk-kraft-tape .mks-stk-ta { min-height: 20px; font-size: 12.5px; line-height: 1.2; }
+.mks-stk-crayon {
+  background: transparent !important; box-shadow: none !important; padding: 4px !important; min-height: 32px !important;
+}
+.mks-stk-crayon .mks-stk-deco { width: 100%; height: 100%; top: 0; background: transparent; }
+.mks-crayon-svg svg { width: 100%; height: auto; display: block; pointer-events: none; }
 .mks-stk-tools {
   position: absolute; right: 5px; top: 4px; display: flex; gap: 3px; opacity: 0.45;
 }
