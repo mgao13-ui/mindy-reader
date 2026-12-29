@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v201';
+  const APP_VERSION = 'v202';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1492,7 +1492,12 @@
         relQuick.onclick = () => this.openRelationsModal(root);
         if (vParas) {
           const reBtn = vActs.createEl('button', { cls: 'mr-fmt-btn', text: '🔄 重译本回' });
-          reBtn.onclick = () => this.translateChapterToVernacular(this.idx, null, true);
+          reBtn.onclick = () => {
+            if (!gh.geminiKey()) { Notice('请先在右上角 🔑 设置中填写 Gemini API Key'); return; }
+            if (window.confirm('确认使用你的 Gemini API Key 重新翻译本回吗？')) {
+              this.translateChapterToVernacular(this.idx, null, true);
+            }
+          };
           if (curChap.title) {
             const h2 = body.createEl('h2', { cls: 'mr-story-title' });
             h2.dataset.para = '-1';
@@ -1506,14 +1511,15 @@
             h2.innerHTML = this.paraHtml(curChap.title, -1);
           }
           const box = body.createDiv('mr-vern-loading');
-          const msg = box.createDiv({ cls: 'mr-vern-status', text: '✨ 准备将本回原文逐段译为现代白话文…' });
-          const btn = box.createEl('button', { cls: 'mr-btn', text: '✨ 立即翻译本回' });
-          btn.onclick = () => this.translateChapterToVernacular(this.idx, msg, false);
-          if (gh.geminiKey() && !this._translatingKey) {
-            setTimeout(() => { if (box.isConnected) this.translateChapterToVernacular(this.idx, msg, false); }, 50);
-          } else if (!gh.geminiKey()) {
-            msg.textContent = '⚠️ 需要先在右上角 🔑 设置中填写 Gemini API Key，才能自动将本回译为现代白话文。';
-          }
+          const msg = box.createDiv({ cls: 'mr-vern-status', text: '📄 本回暂无预译白话版（已为你保留原文，不会自动消耗 API Token）' });
+          const btn = box.createEl('button', { cls: 'mr-btn', text: '✨ 使用我的 API 翻译本回' });
+          btn.onclick = () => {
+            if (!gh.geminiKey()) { Notice('请先在右上角 🔑 设置中填写 Gemini API Key'); return; }
+            if (window.confirm('确认消耗你的 Gemini API Key 额度翻译本回吗？')) {
+              this.translateChapterToVernacular(this.idx, msg, false);
+            }
+          };
+          renderPlainParas(curChap.paras);
         }
       } else if (storyChap) {
         body.createEl('h2', { cls: 'mr-story-title', text: storyChap.title });
