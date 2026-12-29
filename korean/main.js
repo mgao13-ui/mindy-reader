@@ -1553,26 +1553,27 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
 }`;
       let raw = '';
       let lastErr = '';
-      for (const m of ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest']) {
+      for (const m of ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash']) {
         const ac = new AbortController();
-        const timer = setTimeout(() => ac.abort(), 15000);
+        const timer = setTimeout(() => ac.abort(), 25000);
         try {
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             signal: ac.signal,
             body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: { temperature: 0.3, responseMimeType: 'application/json' }
+              contents: [{ role: 'user', parts: [{ text: prompt }] }],
+              generationConfig: { temperature: 0.3 }
             })
           });
           clearTimeout(timer);
           if (res.ok) {
             const j = await res.json();
-            raw = j?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            raw = (j?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
             if (raw) break;
           } else {
-            lastErr = `${m}: HTTP ${res.status}`;
+            const ej = await res.json().catch(() => ({}));
+            lastErr = `${m}: ${ej?.error?.message || ('HTTP ' + res.status)}`;
           }
         } catch (err) {
           clearTimeout(timer);
