@@ -1644,6 +1644,13 @@ html, body, #app {
   overflow-x: hidden !important;
   touch-action: pan-y;
 }
+.mr-root.mr-immersive .mr-topbar,
+.mr-root.mr-immersive .mr-foot {
+  display: none !important;
+}
+.mr-root.mr-immersive .mr-body-wrap {
+  padding: 4px !important;
+}
 .mr-body.is-a4-paged {
   background: transparent !important;
   box-shadow: none !important;

@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v215';
+  const APP_VERSION = 'v216';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1213,6 +1213,7 @@
       root.classList.toggle('mr-is-dark', isDark);
       root.classList.toggle('mr-is-light', !isDark);
       root.classList.toggle('mr-font-jinghua', cfg.fontFamily === 'jinghua');
+      root.classList.toggle('mr-immersive', !!this._immersive);
       this.applyCommentFont();
       const isPageMode = cfg.pageMode === 'page';
       root.classList.toggle('mr-page-mode', isPageMode);
@@ -1283,6 +1284,16 @@
       const aaBtn = top.createEl('button', { cls: 'mr-btn', text: 'Aa' });
       aaBtn.title = '排版与阅读';
       aaBtn.onclick = () => this.openPrefsModal(root);
+
+      const immBtn = top.createEl('button', { cls: 'mr-btn' + (this._immersive ? ' on' : ''), text: '⛶' });
+      immBtn.title = '沉浸式全屏阅读（轻点页面中央恢复顶底栏）';
+      immBtn.onclick = () => {
+        this._immersive = !this._immersive;
+        root.classList.toggle('mr-immersive', this._immersive);
+        immBtn.classList.toggle('on', this._immersive);
+        if (this._immersive) Notice('已进入沉浸阅读 · 轻点屏幕中央恢复菜单', 1600);
+        requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+      };
 
       const prevTop = top.createEl('button', { cls: 'mr-btn mr-chap-top', text: '上章' });
       prevTop.title = '上一章';
@@ -1428,6 +1439,16 @@
       }
 
       const wrap = main.createDiv('mr-body-wrap');
+      wrap.addEventListener('click', ev => {
+        if (!this._immersive) return;
+        if (ev.target.closest('.mr-inline-thread, .mr-page-sticker, .mr-index-tab, .mr-selbar, .mr-btn, mark, button, a, input, textarea')) return;
+        if (window.getSelection()?.toString()?.trim()) return;
+        if (Math.abs(ev.clientX - window.innerWidth / 2) > window.innerWidth * 0.32) return;
+        this._immersive = false;
+        root.classList.remove('mr-immersive');
+        immBtn.classList.remove('on');
+        requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+      });
       const tp = this.curTypoPrefs(this.idx);
       wrap.style.setProperty('--mr-padx', `${tp.padX}px`);
       wrap.style.setProperty('--mr-pady', `${tp.padY}px`);
@@ -2263,6 +2284,11 @@
       fBtn.onclick = () => {
         sel.removeAllRanges(); bar.remove();
         this.openIndexTabModal(root, paraIdx, txt);
+      };
+      const stkSelBtn = bar.createEl('button', { cls: 'mr-btn', text: '➴ 贴纸' });
+      stkSelBtn.onclick = () => {
+        sel.removeAllRanges(); bar.remove();
+        this.openReaderSketchModal(root, null);
       };
     }
 
@@ -3476,6 +3502,7 @@ ${hist}
         root.classList.toggle('mr-is-dark', isDark);
         root.classList.toggle('mr-is-light', !isDark);
         root.classList.toggle('mr-font-jinghua', cfg.fontFamily === 'jinghua');
+      root.classList.toggle('mr-immersive', !!this._immersive);
         this.applyPaperBg();
       }
       const wrap = document.querySelector('.mr-body-wrap');
