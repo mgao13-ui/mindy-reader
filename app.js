@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v163';
+  const APP_VERSION = 'v164';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1122,6 +1122,13 @@
       stkBtn.title = '手绘箭头与笔记贴纸';
       stkBtn.onclick = () => { this.drawer = this.drawer === 'stickers' ? '' : 'stickers'; this.render(); };
 
+      const flagBtn = top.createEl('button', { cls: 'mr-icon-btn', text: '🔖' });
+      flagBtn.title = '贴一个透明彩色侧面书签（随时跳转回这里）';
+      flagBtn.onclick = () => {
+        const curP = body.querySelector('[data-para]');
+        this.openIndexTabModal(root, curP ? Number(curP.dataset.para) : 0, '');
+      };
+
       const aaBtn = top.createEl('button', { cls: 'mr-btn', text: 'Aa' });
       aaBtn.title = '排版与阅读';
       aaBtn.onclick = () => this.openPrefsModal(root);
@@ -1599,10 +1606,111 @@
         fp.onclick = async () => { if (this.idx > 0) { this.idx--; st.scrollRatio = 0; await this.persistTime(); this.render(); } };
         fn.onclick = async () => { if (this.idx < this.activeBook.chapters.length - 1) { this.idx++; st.scrollRatio = 0; await this.persistTime(); this.render(); } };
         requestAnimationFrame(() => {
+          if (this._jumpToPara !== undefined) {
+            const pEl = body.querySelector(`[data-para="${this._jumpToPara}"]`);
+            this._jumpToPara = undefined;
+            if (pEl) {
+              pEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              pEl.classList.add('mr-flash');
+              setTimeout(() => pEl.classList.remove('mr-flash'), 1500);
+              return;
+            }
+          }
           if (keepScrollTop !== null) wrap.scrollTop = keepScrollTop;
           else if (st.scrollRatio > 0) wrap.scrollTop = st.scrollRatio * Math.max(1, wrap.scrollHeight - wrap.clientHeight);
         });
       }
+      this.renderIndexTabRail(root, body, st);
+    }
+
+    renderIndexTabRail(root, body, st) {
+      root.querySelectorAll('.mr-tab-rail').forEach(x => x.remove());
+      const tabs = st.indexTabs || [];
+      if (!tabs.length) return;
+      const rail = root.createDiv('mr-tab-rail');
+      tabs.forEach((tb, ti) => {
+        const btn = rail.createDiv('mr-index-tab' + (tb.chapterIdx === this.idx ? ' is-here' : ''));
+        btn.style.setProperty('--tab-c', tb.color || '#5CE176');
+        btn.title = `${this.activeBook.chapters[tb.chapterIdx]?.title || ''} · ${tb.label || tb.quote || '书签'}`;
+        btn.createSpan({ cls: 'mr-index-tip' });
+        btn.createSpan({ cls: 'mr-index-lbl', text: (tb.label || tb.quote || `第${tb.chapterIdx + 1}章`).slice(0, 6) });
+        const del = btn.createEl('button', { cls: 'mr-index-del', text: '×' });
+        del.title = '撕掉这个书签';
+        del.onclick = async ev => {
+          ev.stopPropagation();
+          st.indexTabs.splice(ti, 1);
+          await this.saveAll();
+          this.renderIndexTabRail(root, body, st);
+        };
+        btn.onclick = async () => {
+          if (tb.chapterIdx !== this.idx) {
+            this.idx = tb.chapterIdx;
+            this._jumpToPara = tb.paraIdx || 0;
+            st.scrollRatio = 0;
+            await this.persistTime();
+            this.render();
+          } else {
+            const pEl = body.querySelector(`[data-para="${tb.paraIdx || 0}"]`);
+            if (pEl) {
+              pEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              pEl.classList.add('mr-flash');
+              setTimeout(() => pEl.classList.remove('mr-flash'), 1500);
+            }
+          }
+        };
+      });
+    }
+
+    openIndexTabModal(root, paraIdx, quote) {
+      const st = this.bookState(this.activeBook.vaultPath);
+      const ov = root.createDiv('mr-ov');
+      const modal = ov.createDiv('mr-modal');
+      modal.style.maxWidth = '360px';
+      modal.createDiv({ cls: 'mr-modal-quote', text: quote ? `🔖「${quote.slice(0, 26)}」` : `🔖 添加侧面透明索引书签（第 ${this.idx + 1} 章）` });
+      const colors = [
+        { c: '#38B6FF', n: '天蓝' },
+        { c: '#5CE176', n: '荧光绿' },
+        { c: '#F6EE48', n: '柠檬黄' },
+        { c: '#FF66B2', n: '桃粉' },
+        { c: '#FFA63E', n: '亮橙' }
+      ];
+      let chosen = colors[1].c;
+      const cRow = modal.createDiv('mr-pen-row mr-color-row');
+      cRow.style.margin = '10px 0';
+      cRow.createSpan({ cls: 'mr-dim', text: '签色' });
+      colors.forEach((it, idx) => {
+        const b = cRow.createEl('button', { cls: 'mr-color-dot' + (idx === 1 ? ' on' : '') });
+        b.style.background = it.c;
+        b.title = it.n;
+        b.onclick = () => {
+          chosen = it.c;
+          cRow.querySelectorAll('.mr-color-dot').forEach(x => x.classList.remove('on'));
+          b.classList.add('on');
+        };
+      });
+      const inp = modal.createEl('input', { cls: 'mr-inp', attr: { type: 'text', placeholder: '写个短标签（如：重读 / 伏笔 / 这段）', value: (quote || '').slice(0, 6) } });
+      inp.style.width = '100%';
+      const fRow = modal.createDiv('mr-foot-acts');
+      fRow.style.marginTop = '12px';
+      const okBtn = fRow.createEl('button', { cls: 'mr-btn on', text: '📌 贴到侧面' });
+      okBtn.onclick = async () => {
+        st.indexTabs = st.indexTabs || [];
+        st.indexTabs.push({
+          id: 'it' + Date.now().toString(36),
+          chapterIdx: this.idx,
+          paraIdx: paraIdx ?? 0,
+          quote: quote || '',
+          label: inp.value.trim() || (quote || '').slice(0, 6) || `第${this.idx + 1}章`,
+          color: chosen,
+          ts: Date.now()
+        });
+        await this.saveAll();
+        ov.remove();
+        this.render();
+      };
+      const cancelBtn = fRow.createEl('button', { cls: 'mr-btn', text: '取消' });
+      cancelBtn.onclick = () => ov.remove();
+      ov.onclick = e => { if (e.target === ov) ov.remove(); };
     }
 
     setupPagination(root, wrap, vp, body, st, footInfo, fp, fn, curChap) {
@@ -1800,6 +1908,11 @@
         const ann = { id: 'a' + Date.now().toString(36), chapterIdx: this.idx, paraIdx, quote: txt, occ, pen: 'underline', mode: this.storyMode ? 'story' : 'orig', messages: [], ts: Date.now() };
         sel.removeAllRanges(); bar.remove();
         this.openBubbleModal(root, ann, true);
+      };
+      const fBtn = bar.createEl('button', { cls: 'mr-btn', text: '🔖 索引签' });
+      fBtn.onclick = () => {
+        sel.removeAllRanges(); bar.remove();
+        this.openIndexTabModal(root, paraIdx, txt);
       };
     }
 
