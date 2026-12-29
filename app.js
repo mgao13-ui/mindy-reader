@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v174';
+  const APP_VERSION = 'v175';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1414,13 +1414,27 @@
       // Freehand floating arrows & note stickers on page (paragraph-anchored so they move with text)
       body.style.position = 'relative';
       const paraSlots = Array.from(body.querySelectorAll('.mr-para-slot'));
+      const SKETCH_PAPERS = {
+        cream: 'https://mgao13-ui.github.io/mindy-reader/assets/paper_cream.jpg',
+        ribbed: 'https://mgao13-ui.github.io/mindy-reader/assets/paper_ribbed.jpg',
+        creased: 'https://mgao13-ui.github.io/mindy-reader/assets/paper_creased.jpg',
+        crinkle: 'https://mgao13-ui.github.io/mindy-reader/assets/paper_crinkle.jpg'
+      };
       (st.stickers || []).filter(s => s.chapterIdx === this.idx && (this.storyMode ? s.mode === 'story' : (!s.mode || s.mode === 'orig'))).forEach(s => {
         const isNote = s.kind === 'note';
-        const def = isNote ? null : NOTE_STICKERS.find(x => x.id === s.kind);
-        if (!isNote && !def) return;
+        const isSketch = s.kind === 'sketch' && s.img;
+        const def = (isNote || isSketch) ? null : NOTE_STICKERS.find(x => x.id === s.kind);
+        if (!isNote && !isSketch && !def) return;
         const host = (typeof s.paraIdx === 'number' && paraSlots[s.paraIdx]) ? paraSlots[s.paraIdx] : body;
-        const el = host.createDiv('mr-page-sticker' + (isNote ? ' is-note' : ''));
-        if (isNote) {
+        const el = host.createDiv('mr-page-sticker' + (isNote ? ' is-note' : '') + (isSketch ? ' is-sketch' : ''));
+        if (isSketch) {
+          if (s.bg && SKETCH_PAPERS[s.bg]) {
+            el.style.backgroundImage = `url("${SKETCH_PAPERS[s.bg]}")`;
+            el.style.backgroundSize = '320px';
+            el.style.borderRadius = '4px';
+            el.style.boxShadow = '0 4px 14px rgba(40,28,14,0.12)';
+          }
+        } else if (isNote) {
           el.style.background = s.bg || '#FFF6C7';
           if ((s.bg || '').includes('linear-gradient')) el.style.backgroundSize = '14px 14px';
           el.style.color = '#2B241D';
@@ -1436,11 +1450,16 @@
           ? `translate(-50%, -50%) rotate(${s.rot || 0}deg)`
           : `translate(-50%, -50%) rotate(${s.rot || 0}deg) scale(${s.scale || 1})`;
         const inner = el.createDiv('mr-stk-body');
-        if (s.kind === 'sketch' && s.img) {
+        if (isSketch) {
           const im = document.createElement('img');
           im.src = s.img;
-          im.style.cssText = `width:${Math.round(180 * (s.scale || 1))}px;height:auto;display:block;pointer-events:none;border-radius:4px;`;
+          im.style.cssText = 'width:190px;height:auto;display:block;pointer-events:none;border-radius:4px;';
           inner.appendChild(im);
+          el.addEventListener('click', ev => {
+            if (el.dataset.dragged === '1') { el.dataset.dragged = '0'; return; }
+            if (ev.target.closest('.mr-stk-tools, .mr-ann-resize')) return;
+            this.openSketchZoomModal(root, s, SKETCH_PAPERS);
+          });
         } else if (isNote) {
           inner.style.fontSize = `${(16 * (s.scale || 1)).toFixed(1)}px`;
           inner.innerHTML = formatCommentHtml(s.text || '');
@@ -2473,6 +2492,31 @@
       holder.innerHTML = arc.html;
     }
 
+    openSketchZoomModal(root, s, paperMap) {
+      const ov = (root || document.body).createDiv('mr-ov');
+      ov.style.cssText = 'align-items:center;justify-content:center;padding:16px;';
+      const modal = ov.createDiv('mr-modal');
+      modal.style.cssText = 'width:min(760px,94vw);max-width:760px;height:auto;max-height:90vh;border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;';
+      const hd = modal.createDiv();
+      hd.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;';
+      hd.createDiv({ cls: 'mr-modal-quote', text: '🔍 手写笔记放大查看' });
+      const actRow = hd.createDiv();
+      actRow.style.cssText = 'display:flex;gap:8px;';
+      const edBtn = actRow.createEl('button', { cls: 'mr-btn on', text: '✎ 编辑' });
+      edBtn.onclick = () => { ov.remove(); this.openReaderSketchModal(root, s); };
+      const clsBtn = actRow.createEl('button', { cls: 'mr-btn', text: '关闭' });
+      clsBtn.onclick = () => ov.remove();
+      const box = modal.createDiv();
+      box.style.cssText = 'border-radius:12px;overflow:hidden;border:1px solid rgba(140,126,109,0.25);background-size:320px;';
+      if (s.bg && paperMap && paperMap[s.bg]) box.style.backgroundImage = `url("${paperMap[s.bg]}")`;
+      else box.style.background = '#FAF6EE';
+      const im = document.createElement('img');
+      im.src = s.img;
+      im.style.cssText = 'width:100%;height:auto;display:block;';
+      box.appendChild(im);
+      ov.onclick = e => { if (e.target === ov) ov.remove(); };
+    }
+
     openReaderSketchModal(root, existing) {
       const st = this.bookState(this.activeBook.vaultPath);
       const ov = (root || document.body).createDiv('mr-ov');
@@ -2542,15 +2586,21 @@
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 
       const updateBgPreview = () => {
+        const P_URL = {
+          cream: 'https://mgao13-ui.github.io/mindy-reader/assets/paper_cream.jpg',
+          ribbed: 'https://mgao13-ui.github.io/mindy-reader/assets/paper_ribbed.jpg',
+          creased: 'https://mgao13-ui.github.io/mindy-reader/assets/paper_creased.jpg',
+          crinkle: 'https://mgao13-ui.github.io/mindy-reader/assets/paper_crinkle.jpg'
+        };
         if (bgMode === 'transparent') {
           canvasWrap.style.background = 'repeating-conic-gradient(rgba(0,0,0,0.03) 0% 25%, transparent 0% 50%) 50% / 16px 16px';
-        } else if (bgMode === 'sticky') {
-          canvasWrap.style.background = '#FFF7D6';
+        } else if (P_URL[bgMode]) {
+          canvasWrap.style.background = `url("${P_URL[bgMode]}") center / 320px repeat`;
         } else {
-          canvasWrap.style.background = '#FCFBF7 linear-gradient(rgba(160,150,135,0.16) 1px, transparent 1px) 0 0 / 20px 20px';
+          canvasWrap.style.background = 'repeating-conic-gradient(rgba(0,0,0,0.03) 0% 25%, transparent 0% 50%) 50% / 16px 16px';
         }
       };
-      [['transparent', '透明底'], ['sticky', '米黄便利贴'], ['grid', '方格纸']].forEach(([id, lbl]) => {
+      [['transparent', '透明底'], ['cream', '暖白纸'], ['ribbed', '竖纹纸'], ['creased', '牛皮纸'], ['crinkle', '皱纹纸']].forEach(([id, lbl]) => {
         const b = bgBar.createEl('button', { cls: 'mr-btn' + (bgMode === id ? ' on' : ''), text: lbl });
         b.onclick = () => {
           bgMode = id;
@@ -2627,34 +2677,30 @@
       foot.style.marginTop = '10px';
       const saveBtn = foot.createEl('button', { cls: 'mr-btn on', text: '📌 贴到书页' });
       saveBtn.onclick = async () => {
-        const outCv = document.createElement('canvas');
-        outCv.width = cv.width; outCv.height = cv.height;
-        const octx = outCv.getContext('2d');
-        if (bgMode === 'sticky') {
-          octx.fillStyle = '#FFF7D6';
-          octx.fillRect(0, 0, outCv.width, outCv.height);
-        } else if (bgMode === 'grid') {
-          octx.fillStyle = '#FCFBF7';
-          octx.fillRect(0, 0, outCv.width, outCv.height);
-          octx.strokeStyle = 'rgba(160,150,135,0.22)';
-          octx.lineWidth = 1;
-          for (let x = 0; x < outCv.width; x += 32) { octx.beginPath(); octx.moveTo(x, 0); octx.lineTo(x, outCv.height); octx.stroke(); }
-          for (let y = 0; y < outCv.height; y += 32) { octx.beginPath(); octx.moveTo(0, y); octx.lineTo(outCv.width, y); octx.stroke(); }
-        }
-        octx.drawImage(cv, 0, 0);
-        const dataUrl = outCv.toDataURL('image/png');
+        const dataUrl = cv.toDataURL('image/png');
         if (existing) {
           existing.img = dataUrl;
           existing.bg = bgMode;
         } else {
           const wrapEl = document.querySelector('.mr-body-wrap');
+          const vpEl = document.querySelector('.mr-vp') || wrapEl;
+          const vr = vpEl ? vpEl.getBoundingClientRect() : null;
           const targetY = wrapEl ? (wrapEl.getBoundingClientRect().top + 180) : 220;
-          const slots = Array.from(document.querySelectorAll('.mr-body .mr-para-slot'));
-          let bestIdx = 0, bestDist = Infinity, relY = 16;
-          slots.forEach((sl, idx) => {
+          const allSlots = Array.from(document.querySelectorAll('.mr-body .mr-para-slot'));
+          const visibleSlots = vr ? allSlots.filter(sl => {
+            const r = sl.getBoundingClientRect();
+            return r.right > vr.left + 4 && r.left < vr.right - 4;
+          }) : allSlots;
+          const slots = visibleSlots.length ? visibleSlots : allSlots;
+          let bestIdx = 0, bestDist = Infinity, relY = 24;
+          slots.forEach(sl => {
             const r = sl.getBoundingClientRect();
             const d = targetY < r.top ? r.top - targetY : (targetY > r.bottom ? targetY - r.bottom : 0);
-            if (d < bestDist) { bestDist = d; bestIdx = idx; relY = Math.round(Math.max(4, Math.min(r.height || 40, targetY - r.top))); }
+            if (d < bestDist) {
+              bestDist = d;
+              bestIdx = Number(sl.dataset.para ?? allSlots.indexOf(sl));
+              relY = Math.round(Math.max(8, Math.min(r.height || 40, targetY - r.top)));
+            }
           });
           st.stickers = st.stickers || [];
           st.stickers.push({

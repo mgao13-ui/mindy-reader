@@ -1817,13 +1817,13 @@ class KoreanCenterView extends ItemView {
     const updateBgPreview = () => {
       if (bgMode === 'transparent') {
         canvasWrap.style.background = 'repeating-conic-gradient(rgba(0,0,0,0.03) 0% 25%, transparent 0% 50%) 50% / 16px 16px';
-      } else if (bgMode === 'sticky') {
-        canvasWrap.style.background = '#FFF7D6';
+      } else if (PAPER_MAP[bgMode]) {
+        canvasWrap.style.background = `url("${PAPER_MAP[bgMode]}") center / 320px repeat`;
       } else {
-        canvasWrap.style.background = '#FCFBF7 linear-gradient(rgba(160,150,135,0.16) 1px, transparent 1px) 0 0 / 20px 20px';
+        canvasWrap.style.background = 'repeating-conic-gradient(rgba(0,0,0,0.03) 0% 25%, transparent 0% 50%) 50% / 16px 16px';
       }
     };
-    [['transparent', '透明底'], ['sticky', '米黄便利贴'], ['grid', '方格纸']].forEach(([id, lbl]) => {
+    [['transparent', '透明底'], ['cream', '暖白纸'], ['ribbed', '竖纹纸'], ['creased', '牛皮纸'], ['crinkle', '皱纹纸']].forEach(([id, lbl]) => {
       const b = bgBar.createEl('button', { cls: 'mdl-pwa-btn' + (bgMode === id ? ' on' : ''), text: lbl });
       b.onclick = () => {
         bgMode = id;
@@ -1901,22 +1901,7 @@ class KoreanCenterView extends ItemView {
     const saveBtn = foot.createEl('button', { cls: 'mdl-pwa-btn on', text: '📌 贴到本页' });
     saveBtn.style.flex = '1';
     saveBtn.onclick = async () => {
-      const outCv = document.createElement('canvas');
-      outCv.width = cv.width; outCv.height = cv.height;
-      const octx = outCv.getContext('2d');
-      if (bgMode === 'sticky') {
-        octx.fillStyle = '#FFF7D6';
-        octx.fillRect(0, 0, outCv.width, outCv.height);
-      } else if (bgMode === 'grid') {
-        octx.fillStyle = '#FCFBF7';
-        octx.fillRect(0, 0, outCv.width, outCv.height);
-        octx.strokeStyle = 'rgba(160,150,135,0.22)';
-        octx.lineWidth = 1;
-        for (let x = 0; x < outCv.width; x += 32) { octx.beginPath(); octx.moveTo(x, 0); octx.lineTo(x, outCv.height); octx.stroke(); }
-        for (let y = 0; y < outCv.height; y += 32) { octx.beginPath(); octx.moveTo(0, y); octx.lineTo(outCv.width, y); octx.stroke(); }
-      }
-      octx.drawImage(cv, 0, 0);
-      const dataUrl = outCv.toDataURL('image/png');
+      const dataUrl = cv.toDataURL('image/png');
       const d = this.plugin.data;
       if (existingFn) {
         existingFn.img = dataUrl;
@@ -2774,12 +2759,31 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       const delB = $('button', 'mks-stk-tbtn', '✕');
       delB.onclick = async e => { e.stopPropagation(); cur.freeNotes.splice(fi, 1); await this.plugin.saveData(d); this.render(); };
       if (fn.img) {
+        if (fn.bg && PAPER_MAP[fn.bg]) {
+          box.style.backgroundImage = `url("${PAPER_MAP[fn.bg]}")`;
+          box.style.backgroundSize = '320px';
+        }
         const edB = $('button', 'mks-stk-tbtn', '✎'); edB.title = '继续手写';
         edB.onclick = e => { e.stopPropagation(); this.openSketchPadModal(cur, fn); };
         tools.append(edB, rotH, delB);
         const img = document.createElement('img');
         img.src = fn.img;
         img.style.cssText = 'width:100%;height:auto;display:block;pointer-events:none;border-radius:4px;';
+        img.parentElement;
+        box.onclick = ev => {
+          if (ev.target.closest('.mks-stk-tools, .mks-res-handle, .mks-fn-drag')) return;
+          const zOv = document.body.createDiv('mdl-ov');
+          zOv.style.cssText = 'align-items:center;justify-content:center;padding:16px;';
+          const zSh = zOv.createDiv('mdl-sheet');
+          zSh.style.cssText = 'width:min(760px,94vw);max-width:760px;height:auto;border-radius:18px;padding:18px 20px;';
+          const zBox = zSh.createDiv();
+          zBox.style.cssText = 'border-radius:12px;overflow:hidden;background-size:320px;';
+          if (fn.bg && PAPER_MAP[fn.bg]) zBox.style.backgroundImage = `url("${PAPER_MAP[fn.bg]}")`;
+          else zBox.style.background = '#FAF6EE';
+          const zi = document.createElement('img'); zi.src = fn.img; zi.style.cssText = 'width:100%;height:auto;display:block;';
+          zBox.appendChild(zi);
+          zOv.onclick = e => { if (e.target === zOv) zOv.remove(); };
+        };
         const resH = $('div', 'mks-res-handle', '◢');
         box.append(dragBar, tools, img, resH);
         attachTransform(box, fn, dragBar, rotH, resH);
