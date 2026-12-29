@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v191';
+  const APP_VERSION = 'v192';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -2029,7 +2029,9 @@
       let rsz = false, rsx = 0, rsy = 0, rsw = 195, rss = 1;
       const calc = ev => {
         const dx = ev.clientX - rsx, dy = ev.clientY - rsy;
-        const nw = Math.max(90, Math.min(460, Math.round(rsw + dx)));
+        const sheetEl = box.closest('.mr-a4-sheet') || box.closest('.mr-body');
+        const maxW = Math.max(460, Math.round((sheetEl ? sheetEl.clientWidth : 920) - 32));
+        const nw = Math.max(90, Math.min(maxW, Math.round(rsw + dx)));
         const effDy = Math.abs(dy) > 10 ? (dy > 0 ? dy - 10 : dy + 10) : 0;
         const ns = Math.max(0.7, Math.min(2.0, Math.round((rss + effDy / 140) * 100) / 100));
         return { nw, ns };
