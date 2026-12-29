@@ -1466,12 +1466,21 @@
   color: #B9382E;
   font-weight: 700;
   margin-left: 3px;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, transparent 42%, rgba(255, 224, 102, 0.58) 42%, rgba(255, 224, 102, 0.58) 92%, transparent 92%);
   border-bottom: 1.5px wavy rgba(185, 56, 46, 0.7);
+}
+.mks-red-hl {
+  padding: 0 3px;
+  border-radius: 3px;
+  font-weight: 700;
+  background: linear-gradient(180deg, transparent 42%, rgba(255, 224, 102, 0.58) 42%, rgba(255, 224, 102, 0.58) 92%, transparent 92%);
 }
 .mks-rp-ins {
   color: #B9382E;
   font-weight: 700;
-  background: rgba(185, 56, 46, 0.08);
+  background: linear-gradient(180deg, transparent 42%, rgba(255, 224, 102, 0.58) 42%, rgba(255, 224, 102, 0.58) 92%, transparent 92%);
   border-radius: 4px;
   padding: 0 4px;
 }

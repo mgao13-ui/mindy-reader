@@ -1481,39 +1481,52 @@ class KoreanCenterView extends ItemView {
     renderListInto(wrap);
   }
 
+  appendRedComment(el, text) {
+    const str = String(text || '');
+    const parts = str.split(/(「[^」]+」|'[^'\n]{1,30}')/g);
+    parts.forEach(p => {
+      if (!p) return;
+      if ((p.startsWith('「') && p.endsWith('」')) || (p.startsWith("'") && p.endsWith("'"))) {
+        el.appendChild($('span', 'mks-red-hl', p.slice(1, -1)));
+      } else {
+        el.appendChild(document.createTextNode(p));
+      }
+    });
+  }
+
   async gradeWithTeacher(cur) {
     if (!cur || this._grading) return;
     const d = this.plugin.data;
     const vList = (d.dailyVocab || {})[cur.id] || [];
     const sents = cur.sentences || [];
-    const hasInput = vList.some(v => (v.sentence || '').trim()) || sents.some(s => (s.note || '').trim());
+    const speakTxt = (cur.speakText || '').trim();
+    const writtenVocab = vList.map((v, i) => ({ i, v })).filter(x => (x.v.sentence || '').trim());
+    const writtenSents = sents.map((s, i) => ({ i, s })).filter(x => (x.s.note || '').trim());
+    const hasInput = writtenVocab.length > 0 || writtenSents.length > 0 || !!speakTxt;
     const key = window.MindyReaderGH?.geminiKey?.() || localStorage.getItem('mr_gemini_key') || '';
     if (!key || !hasInput) {
       cur._graded = !cur._graded;
       if (!key) new Notice(cur._graded ? '未配置 Gemini Key，已开启本地红笔逐字比对' : '已收起批改');
-      else new Notice(cur._graded ? '已开启本地红笔比对（写上造句或听写后点我可请 AI 老师逐句批改）' : '已收起批改');
+      else new Notice(cur._graded ? '已开启本地红笔比对（写上造句、听写或口头造句后点我可请 AI 老师批改）' : '已收起批改');
       this.render();
       return;
     }
     this._grading = true;
     this.render();
     try {
-      const prompt = `你是一位温柔、细心的韩语私人老师，正在用红笔批改学生 Mindy 的实体手账作业本（只用中文大白话点评，简短自然，像真人在本子空白处批注）。
+      const prompt = `你是一位严谨直接的韩语老师，正在批改学生写的韩语练习。
+规则：
+1. 只批改下面列出的学生已写内容，绝对不要写"加油""辛苦了""没关系""下次注意"等任何客套话或总评。
+2. 直接指出哪个词错了、为什么错、怎么改；把需要记住的重点词或语法用「」括起来（会用荧光笔高光画出）。
 课程：${cur.title}（${cur.id}）
 核心语法：${(cur.grammar || []).join('；')}
 
-【今日3词造句】
-${vList.map((v, i) => `${i}. 词「${v.raw}」｜学生造句：「${v.sentence || '（未写）'}」`).join('\n')}
-
-【逐句精听听写】
-${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note || '（未写）'}」`).join('\n')}
-
+${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. 词「${x.v.raw}」｜学生写：「${x.v.sentence}」`).join('\n')}\n` : ''}${writtenSents.length ? `【精听听写】\n${writtenSents.map(x => `${x.i}. 原文：「${x.s.kr}」｜学生写：「${x.s.note}」`).join('\n')}\n` : ''}${speakTxt ? `【口头造句】\n学生写：「${speakTxt}」\n` : ''}
 请严格返回 JSON（不要 markdown 代码块），格式如下：
 {
-  "stamp": "优 / A+（或良等两三字评语）",
-  "summary": "1-2句温暖具体的老师手写总评",
-  "vocab": [{"idx": 0, "mark": "✓或△或✗", "correction": "若完全正确留空，有误写正确韩语", "comment": "1句老师红笔批注"}],
-  "sentences": [{"idx": 0, "mark": "✓或△或✗", "correction": "若完全正确留空，有误指出错处或正确写法", "comment": "1句关于连读/助词/听力的红笔提醒"}]
+  "vocab": [${writtenVocab.map(x => `{"idx": ${x.i}, "mark": "✓或△或✗", "correction": "完全正确留空，有误写正确韩语整句", "comment": "1句直接批注，重点用「」括起"}`).join(', ')}],
+  "sentences": [${writtenSents.map(x => `{"idx": ${x.i}, "mark": "✓或△或✗", "correction": "完全正确留空，有误写正确韩语整句", "comment": "1句直接批注，重点用「」括起"}`).join(', ')}],
+  "oral": ${speakTxt ? '{"mark": "✓或△或✗", "correction": "完全正确留空，有误写正确韩语整句", "comment": "1句直接批注，重点用「」括起"}' : 'null'}
 }`;
       let raw = '';
       for (const m of ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest']) {
@@ -1787,11 +1800,13 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
           main.appendChild(inp);
         }
       }
-      if (vg) {
+      if (vg && (item.sentence || '').trim()) {
         const red = $('div', 'mks-red-pen');
         red.append($('span', 'mks-red-mark', vg.mark || '✓'));
-        if (vg.correction && !item.sentence) red.append($('span', 'mks-red-corr', vg.correction));
-        if (vg.comment) red.append($('span', 'mks-red-cmt', ` ${vg.comment}`));
+        if (vg.comment) {
+          red.appendChild(document.createTextNode(' '));
+          this.appendRedComment(red, vg.comment);
+        }
         main.appendChild(red);
       }
       row.appendChild(main);
@@ -2049,11 +2064,13 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
         }
       }
 
-      if (sg) {
+      if (sg && (s.note || '').trim()) {
         const red = $('div', 'mks-red-pen');
         red.append($('span', 'mks-red-mark', sg.mark || '✓'));
-        if (sg.correction && !s.note) red.append($('span', 'mks-red-corr', sg.correction));
-        if (sg.comment) red.append($('span', 'mks-red-cmt', ` ${sg.comment}`));
+        if (sg.comment) {
+          red.appendChild(document.createTextNode(' '));
+          this.appendRedComment(red, sg.comment);
+        }
         row.appendChild(red);
       } else if (cur._graded && (String(s.note || '').trim() || !d.blindMode)) {
         const diffBox = $('div', 'mks-diff');
@@ -2077,25 +2094,31 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
     sSec.append('🗣️ 口头造句');
     pageWrap.appendChild(sSec);
     if (cur.speakPrompt) pageWrap.appendChild($('div', 'mks-hint', cur.speakPrompt));
-    const ta = $('textarea', 'mks-inline-pen mks-inline-ta');
-    ta.rows = 2; ta.placeholder = '';
-    ta.value = cur.speakText || '';
-    ta.style.color = cur.speakPenColor || curPen;
-    ta.oninput = () => {
-      cur.speakText = ta.value;
-      cur.speakPenColor = d.penColor || '#1D4E89';
-      ta.style.color = cur.speakPenColor;
-      this.plugin.saveData(d);
-    };
-    pageWrap.appendChild(ta);
-    if (cur.speakFeedback) pageWrap.appendChild(renderFeedback($('div', 'mks-zh mks-feedback'), cur.speakFeedback));
-
-    if (tRev) {
-      const stampBox = $('div', 'mks-teacher-stamp');
-      stampBox.appendChild($('div', 'mks-red-seal', `${tRev.stamp || '优'} · ${tRev.date || todayIso()} 批`));
-      if (tRev.summary) stampBox.appendChild($('div', 'mks-teacher-sum', tRev.summary));
-      pageWrap.appendChild(stampBox);
+    const og = tRev && tRev.oral ? tRev.oral : null;
+    if (og && og.correction && (cur.speakText || '').trim() && !cur._editingOral) {
+      pageWrap.appendChild(this.renderRedPenInline(cur.speakText, og.correction, cur.speakPenColor || curPen, () => {
+        cur._editingOral = true;
+        this.render();
+      }));
+    } else {
+      const ta = this.makeAutoTextarea('mks-inline-pen mks-inline-ta', cur.speakText || '', cur.speakPenColor || curPen, '', (v, el) => {
+        cur.speakText = v;
+        cur.speakPenColor = d.penColor || '#1D4E89';
+        el.style.color = cur.speakPenColor;
+        this.plugin.saveData(d);
+      });
+      pageWrap.appendChild(ta);
     }
+    if (og && (cur.speakText || '').trim()) {
+      const red = $('div', 'mks-red-pen');
+      red.append($('span', 'mks-red-mark', og.mark || '✓'));
+      if (og.comment) {
+        red.appendChild(document.createTextNode(' '));
+        this.appendRedComment(red, og.comment);
+      }
+      pageWrap.appendChild(red);
+    }
+    if (cur.speakFeedback) pageWrap.appendChild(renderFeedback($('div', 'mks-zh mks-feedback'), cur.speakFeedback));
 
     const det = $('details', 'mks-details');
     det.appendChild($('summary', '', '中文对照（听完再点开）'));
