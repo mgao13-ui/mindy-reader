@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v213';
+  const APP_VERSION = 'v214';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1091,7 +1091,7 @@
           const rail = document.querySelector('.mr-tab-rail');
           if (rail) {
             const br = bodyEl.getBoundingClientRect();
-            rail.style.right = `${Math.max(0, Math.round(window.innerWidth - br.right))}px`;
+            rail.style.right = `${Math.max(2, Math.round(window.innerWidth - br.right - 34))}px`;
           }
         };
         applyZoom();
@@ -1892,13 +1892,14 @@
       });
 
       const rail = root.createDiv('mr-tab-rail');
-      const stagger = [4, 16, 8, 22, 12, 2, 18, 10];
+      const stagger = [4, 18, 8, 24, 12, 2, 20, 14];
       ordered.forEach(({ tb, ti }, idx) => {
         const btn = document.createElement('div');
         btn.className = 'mr-index-tab' + (tb.chapterIdx === this.idx ? ' is-here' : '');
         btn.style.setProperty('--tab-c', tb.color || '#5CE176');
         const h = Math.abs(String(tb.id || tb.label || idx).split('').reduce((s, c) => (s * 31 + c.charCodeAt(0)) | 0, 0));
-        btn.style.paddingRight = `${7 + stagger[(h + idx) % stagger.length]}px`;
+        const outShift = stagger[(h + idx) % stagger.length];
+        btn.style.marginRight = `${outShift}px`;
         btn.style.zIndex = String(10 + idx);
         btn.title = `${this.activeBook.chapters[tb.chapterIdx]?.title || ''} · ${tb.label || tb.quote || '书签'}`;
         const tip = document.createElement('span'); tip.className = 'mr-index-tip';
@@ -1936,7 +1937,7 @@
         if (!body.isConnected || !rail.isConnected) return;
         const br = body.getBoundingClientRect();
         if (br.width > 0) {
-          rail.style.right = `${Math.max(0, Math.round(window.innerWidth - br.right))}px`;
+          rail.style.right = `${Math.max(2, Math.round(window.innerWidth - br.right - 34))}px`;
           rail.style.top = `${Math.max(66, Math.round(br.top + 18))}px`;
           rail.style.maxHeight = `${Math.max(160, Math.round(br.height - 36))}px`;
         }
