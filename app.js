@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v190';
+  const APP_VERSION = 'v191';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -4032,49 +4032,6 @@ ${hist}
             const n = parseInt(v || '', 10);
             if (n > 0 && n <= 600) { this.data.settings.dailyGoalMin = n; this.saveAll(); this.render(); }
           };
-
-          // Built-in focus reading timer (3x3 style)
-          const tWrap = goalCard.createDiv('mr-home-timer');
-          const fmtClock = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-          const curTimerSec = () => (this._homeTimerAcc || 0) + (this._homeTimerOn ? Math.floor((Date.now() - this._homeTimerStart) / 1000) : 0);
-          const tBtn = tWrap.createEl('button', { cls: 'mr-btn' + (this._homeTimerOn ? ' on' : ''), text: this._homeTimerOn ? `⏸ ${fmtClock(curTimerSec())}` : (curTimerSec() > 0 ? `▶ ${fmtClock(curTimerSec())}` : '⏱ 计时') });
-          if (this._homeTimerTick) clearInterval(this._homeTimerTick);
-          if (this._homeTimerOn) {
-            this._homeTimerTick = setInterval(() => {
-              if (!tBtn.isConnected) { clearInterval(this._homeTimerTick); return; }
-              tBtn.textContent = `⏸ ${fmtClock(curTimerSec())}`;
-            }, 1000);
-          }
-          tBtn.onclick = (ev) => {
-            ev.stopPropagation();
-            if (this._homeTimerOn) {
-              this._homeTimerAcc = curTimerSec();
-              this._homeTimerOn = false;
-            } else {
-              this._homeTimerStart = Date.now();
-              this._homeTimerOn = true;
-            }
-            this.render();
-          };
-          if (curTimerSec() >= 5) {
-            const saveTBtn = tWrap.createEl('button', { cls: 'mr-btn', text: '✓ 记入' });
-            saveTBtn.onclick = async (ev) => {
-              ev.stopPropagation();
-              const addSec = curTimerSec();
-              this._homeTimerOn = false; this._homeTimerAcc = 0;
-              const td = todayKey();
-              if (hst.readTodayDate !== td) { hst.readTodayDate = td; hst.readTodaySec = 0; }
-              hst.readTodaySec = (hst.readTodaySec || 0) + addSec;
-              hst.readTotalSec = (hst.readTotalSec || 0) + addSec;
-              hst.lastReadAt = Date.now();
-              this.data.dailyLog = this.data.dailyLog || {};
-              const pd = this.data.dailyLog[td] || { sec: 0, bookPath: heroEntry.vaultPath };
-              this.data.dailyLog[td] = { sec: (pd.sec || 0) + addSec, bookPath: heroEntry.vaultPath };
-              await this.saveAll();
-              Notice(`已记入今日阅读 ${fmtTime(addSec)} ✓`);
-              this.render();
-            };
-          }
         }
 
         this.renderDailyQuoteCard(wrap);
