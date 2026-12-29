@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v207';
+  const APP_VERSION = 'v208';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1064,7 +1064,10 @@
       if (!inPrint && bodyEl.parentElement && this.data?.settings?.pageMode !== 'page') {
         const applyZoom = () => {
           if (!bodyEl.isConnected) return;
-          const wrapW = Math.max(280, (bodyEl.parentElement.clientWidth || window.innerWidth) - 16);
+          const wrapEl = bodyEl.parentElement;
+          const cs = getComputedStyle(wrapEl);
+          const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+          const wrapW = Math.max(280, (wrapEl.clientWidth || window.innerWidth) - padX - 4);
           bodyEl.style.zoom = wrapW < 960 ? String(Math.floor((wrapW / 960) * 1000) / 1000) : '';
         };
         applyZoom();
@@ -1997,8 +2000,11 @@
         const targetW = isTwo ? 1920 : 960;
         const cs = getComputedStyle(wrap);
         const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+        const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
         const wrapW = Math.max(280, W - padX - 4);
-        body.style.zoom = wrapW < targetW ? String(Math.floor((wrapW / targetW) * 1000) / 1000) : '';
+        const zW = wrapW / targetW;
+        const z = isTwo ? Math.min(1, zW, Math.max(0.42, (H - padY - 8) / 1260)) : Math.min(1, zW);
+        body.style.zoom = z < 1 ? String(Math.floor(z * 1000) / 1000) : '';
         if (this._goLastPage) {
           this._goLastPage = false;
           pageIdx = Math.max(0, totalPages - (isTwo ? 2 : 1));
@@ -2056,6 +2062,7 @@
 
     bindDragAndResize(box, a, rot, onClick) {
       let dragging = false, moved = false, sx = 0, sy = 0, ox = 0, oy = 0;
+      const getZ = () => parseFloat(box.closest('.mr-body')?.style.zoom || '1') || 1;
       box.addEventListener('pointerdown', ev => {
         if (ev.button && ev.button !== 0) return;
         dragging = true; moved = false; sx = ev.clientX; sy = ev.clientY;
@@ -2065,16 +2072,18 @@
       });
       box.addEventListener('pointermove', ev => {
         if (!dragging) return;
-        const dx = ev.clientX - sx, dy = ev.clientY - sy;
-        if (!moved && (Math.abs(dx) > 5 || Math.abs(dy) > 5)) { moved = true; box.classList.add('mr-dragging'); }
-        if (moved) box.style.transform = `translate(${ox + dx}px, ${oy + dy}px) rotate(${rot}deg)`;
+        const z = getZ();
+        const dx = (ev.clientX - sx) / z, dy = (ev.clientY - sy) / z;
+        if (!moved && (Math.abs(ev.clientX - sx) > 5 || Math.abs(ev.clientY - sy) > 5)) { moved = true; box.classList.add('mr-dragging'); }
+        if (moved) box.style.transform = `translate(${Math.round(ox + dx)}px, ${Math.round(oy + dy)}px) rotate(${rot}deg)`;
       });
       const endDrag = async ev => {
         if (!dragging) return;
         dragging = false; box.classList.remove('mr-dragging');
         if (moved || Math.abs(ev.clientX - sx) > 4 || Math.abs(ev.clientY - sy) > 4) {
           box._dragAt = Date.now();
-          const nv = { x: Math.round(ox + ev.clientX - sx), y: Math.round(oy + ev.clientY - sy) };
+          const z = getZ();
+          const nv = { x: Math.round(ox + (ev.clientX - sx) / z), y: Math.round(oy + (ev.clientY - sy) / z) };
           a.offset = nv;
           a.offsetCompact = nv;
           await this.saveAll();
@@ -2087,7 +2096,8 @@
       const rh = box.createDiv('mr-ann-resize');
       let rsz = false, rsx = 0, rsy = 0, rsw = 195, rss = 1;
       const calc = ev => {
-        const dx = ev.clientX - rsx, dy = ev.clientY - rsy;
+        const z = getZ();
+        const dx = (ev.clientX - rsx) / z, dy = (ev.clientY - rsy) / z;
         const sheetEl = box.closest('.mr-a4-sheet') || box.closest('.mr-body');
         const maxW = Math.max(460, Math.round((sheetEl ? sheetEl.clientWidth : 920) - 32));
         const nw = Math.max(90, Math.min(maxW, Math.round(rsw + dx)));
@@ -2099,7 +2109,7 @@
         ev.stopPropagation();
         if (ev.button && ev.button !== 0) return;
         rsz = true; rsx = ev.clientX; rsy = ev.clientY;
-        rsw = box.getBoundingClientRect().width || a.width || 195;
+        rsw = box.offsetWidth || a.width || 195;
         rss = a.scale || 1;
         box.classList.add('mr-dragging');
         try { rh.setPointerCapture(ev.pointerId); } catch (e) {}
