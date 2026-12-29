@@ -1059,11 +1059,28 @@ class KoreanCenterView extends ItemView {
     const todayStr = todayIso();
     const todayLesson = lessons.find(l => l.id === todayStr) || lessons[0];
 
-    const top = $('div', 'mks-topbar');
-    top.appendChild($('span', 'mks-h1', '韩语精听 · Vitamin'));
-    top.appendChild($('span', 'mks-spacer'));
+    // 1. 温暖手账风「今日主课」Hero 卡片（对标读书页的摊开书本体验）
     if (todayLesson) {
-      const goBtn = $('button', 'mks-daytab on', `▶ 打开今日（${todayLesson.dayLabel}）`);
+      const hero = $('div', 'mks-hero-card');
+      const hLeft = $('div', 'mks-hero-left');
+      const badgeRow = $('div', 'mks-hero-badges');
+      badgeRow.append(
+        $('span', 'mks-hero-badge', `📅 ${todayLesson.dayLabel}`),
+        $('span', 'mks-hero-wk', todayLesson.week || '')
+      );
+      const hTitle = $('div', 'mks-hero-title', todayLesson.title);
+      const tvList = (d.dailyVocab || {})[todayLesson.id] || [];
+      const tvDone = tvList.filter(x => x.done).length;
+      const tsDone = (todayLesson.sentences || []).filter(x => x.status === 'done').length;
+      const tsTot = (todayLesson.sentences || []).length;
+      const progTxt = tsTot
+        ? `今日 3 词 ${tvDone}/${tvList.length || 3} · 精听句 ${tsDone}/${tsTot}`
+        : `今日 3 词 ${tvDone}/${tvList.length || 3} · 随时开听`;
+      const hSub = $('div', 'mks-hero-sub', progTxt);
+      hLeft.append(badgeRow, hTitle, hSub);
+
+      const hRight = $('div', 'mks-hero-right');
+      const goBtn = $('button', 'mks-hero-go', '▶ 开始今日精听');
       goBtn.onclick = async () => {
         d.activeDayId = todayLesson.id;
         this.studyPage = 'day';
@@ -1071,9 +1088,47 @@ class KoreanCenterView extends ItemView {
         await this.plugin.saveData(d);
         this.render();
       };
-      top.appendChild(goBtn);
+      hRight.appendChild(goBtn);
+      hero.append(hLeft, hRight);
+      wrap.appendChild(hero);
     }
-    wrap.appendChild(top);
+
+    // 2. 学习节奏条 + 每日一句韩语（带发音）
+    const activeDays = lessons.filter(l => {
+      const vl = (d.dailyVocab || {})[l.id] || [];
+      return vl.some(x => x.done) || (l.sentences || []).some(s => s.status === 'done') || !!l.rawMd;
+    }).length;
+    const masteredCnt = Object.values(d.wordbank || {}).filter(w => w && w.status === 'mastered').length;
+    const goalBar = $('div', 'mks-momentum-bar');
+    goalBar.append(
+      $('span', 'mks-mom-item', `🔥 累计学习 ${activeDays} 课`),
+      $('span', 'mks-mom-sep', '·'),
+      $('span', 'mks-mom-item', `✨ 掌握 ${masteredCnt} 词`),
+      $('span', 'mks-mom-sep', '·'),
+      $('span', 'mks-mom-item', `📚 总库 ${this.masterUnits.length} 单元`)
+    );
+    wrap.appendChild(goalBar);
+
+    const quotePool = [];
+    lessons.forEach(l => (l.sentences || []).forEach(s => { if (s.ko && s.zh) quotePool.push({ ko: s.ko, zh: s.zh }); }));
+    if (!quotePool.length) {
+      (this.libItems || []).forEach(it => { if (it.ko && it.zh) quotePool.push({ ko: it.ko, zh: it.zh }); });
+    }
+    if (quotePool.length) {
+      let hash = 0;
+      for (let i = 0; i < todayStr.length; i++) hash = (hash * 31 + todayStr.charCodeAt(i)) >>> 0;
+      const pick = quotePool[hash % quotePool.length];
+      const qCard = $('div', 'mks-daily-quote');
+      const qTop = $('div', 'mks-dq-top');
+      qTop.append($('span', 'mks-dq-lbl', '✨ 每日一句韩语'));
+      const spk = $('button', 'mks-dq-spk', '🔊 发音');
+      spk.onclick = () => this.speak(pick.ko);
+      qTop.appendChild(spk);
+      const qKo = $('div', 'mks-dq-ko', pick.ko);
+      const qZh = $('div', 'mks-dq-zh', pick.zh);
+      qCard.append(qTop, qKo, qZh);
+      wrap.appendChild(qCard);
+    }
 
     const search = $('input', 'mks-search');
     search.placeholder = '搜索语法 / 标题 / 单词…';
