@@ -1762,6 +1762,7 @@ class KoreanCenterView extends ItemView {
     let penCol = '#24201C';
     let penW = 3;
     let erasing = false;
+    let pencilOnly = ('ontouchstart' in window);
     let bgMode = existingFn?.bg || 'transparent';
     const history = [];
 
@@ -1778,6 +1779,13 @@ class KoreanCenterView extends ItemView {
     });
     const erBtn = bar1.createEl('button', { cls: 'mdl-pwa-btn', text: '橡皮' });
     erBtn.onclick = () => { erasing = !erasing; erBtn.classList.toggle('on', erasing); };
+    const pOnlyBtn = bar1.createEl('button', { cls: 'mdl-pwa-btn' + (pencilOnly ? ' on' : ''), text: pencilOnly ? '✏️ 仅Pencil' : '👆 含手指' });
+    pOnlyBtn.title = '开启后手掌和手指不会误触画布';
+    pOnlyBtn.onclick = () => {
+      pencilOnly = !pencilOnly;
+      pOnlyBtn.classList.toggle('on', pencilOnly);
+      pOnlyBtn.textContent = pencilOnly ? '✏️ 仅Pencil' : '👆 含手指';
+    };
     const undoBtn = bar1.createEl('button', { cls: 'mdl-pwa-btn', text: '↩ 撤销' });
     const clrBtn = bar1.createEl('button', { cls: 'mdl-pwa-btn', text: '清空' });
 
@@ -1842,7 +1850,7 @@ class KoreanCenterView extends ItemView {
     };
     clrBtn.onclick = () => { pushHist(); ctx.clearRect(0, 0, cv.width, cv.height); };
 
-    let drawing = false, lx = 0, ly = 0;
+    let drawing = false, lx = 0, ly = 0, mx = 0, my = 0;
     const getPt = ev => {
       const r = cv.getBoundingClientRect();
       return {
@@ -1852,17 +1860,19 @@ class KoreanCenterView extends ItemView {
       };
     };
     cv.addEventListener('pointerdown', ev => {
+      if (pencilOnly && ev.pointerType === 'touch') return;
       ev.preventDefault();
       cv.setPointerCapture(ev.pointerId);
       pushHist();
       drawing = true;
       const pt = getPt(ev);
-      lx = pt.x; ly = pt.y;
+      lx = pt.x; ly = pt.y; mx = pt.x; my = pt.y;
     });
     cv.addEventListener('pointermove', ev => {
-      if (!drawing) return;
+      if (!drawing || (pencilOnly && ev.pointerType === 'touch')) return;
       ev.preventDefault();
       const pt = getPt(ev);
+      const midX = (lx + pt.x) / 2, midY = (ly + pt.y) / 2;
       ctx.save();
       if (erasing) {
         ctx.globalCompositeOperation = 'destination-out';
@@ -1874,11 +1884,11 @@ class KoreanCenterView extends ItemView {
         ctx.lineWidth = penW * 2 * scale;
       }
       ctx.beginPath();
-      ctx.moveTo(lx, ly);
-      ctx.lineTo(pt.x, pt.y);
+      ctx.moveTo(mx, my);
+      ctx.quadraticCurveTo(lx, ly, midX, midY);
       ctx.stroke();
       ctx.restore();
-      lx = pt.x; ly = pt.y;
+      lx = pt.x; ly = pt.y; mx = midX; my = midY;
     });
     const endDraw = () => { drawing = false; };
     cv.addEventListener('pointerup', endDraw);
