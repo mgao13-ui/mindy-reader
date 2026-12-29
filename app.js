@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v218';
+  const APP_VERSION = 'v219';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -2671,7 +2671,7 @@ ${hist}
           }
         }
         stage.appendChild(shell);
-        stage.style.cssText = 'display:block;position:fixed;left:-99999px;top:0;width:960px;';
+        stage.style.cssText = 'display:block;position:fixed;left:0;top:0;width:960px;z-index:-99;opacity:0.01;pointer-events:none;';
         document.body.appendChild(stage);
         shell.querySelectorAll('.mr-body:not(.is-a4-paged)').forEach(bEl => this.paginateBodyIntoSheets(bEl));
         stage.querySelectorAll('.mr-inline-thread[data-ann-id]').forEach(box => {
@@ -2701,7 +2701,7 @@ ${hist}
                 sh.style.backgroundImage = 'none';
                 sh.style.boxShadow = 'none';
                 sh.style.border = 'none';
-                const canvas = await window.html2canvas(sh, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
+                const canvas = await window.html2canvas(sh, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, scrollX: 0, scrollY: 0, windowWidth: 960 });
                 const img = document.createElement('img');
                 img.className = 'mr-print-img';
                 img.src = canvas.toDataURL('image/png');
