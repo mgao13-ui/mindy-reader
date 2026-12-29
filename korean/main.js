@@ -2307,21 +2307,19 @@ class KoreanCenterView extends ItemView {
     applyFontVars(root, this.plugin.data);
     const wrap = $('div', 'mdl-wrap');
 
+    const isVocabGroup = ['today', 'library', 'review'].includes(this.tab);
+    const activeDock = isVocabGroup ? 'vocab' : this.tab;
+    const titleMap = {
+      study: '🎧 精听·Vitamin',
+      grammar: '🗺 语法地图',
+      today: '📚 词库中心',
+      library: '📚 词库中心',
+      review: '📚 词库中心',
+      recordings: `🎙 录音对比 (${(this.plugin.data.recordings || []).length})`
+    };
+
     const top = $('div', 'mdl-topbar-clean');
-    const tabStrip = $('div', 'mdl-tab-strip');
-    [
-      ['study', '🎧 精听·Vitamin'],
-      ['grammar', '🗺 语法地图'],
-      ['today', '📝 今日新记'],
-      ['library', `📚 多邻国(${this.masterUnits.length})`],
-      ['review', '🔄 复习词库'],
-      ['recordings', `🎙 录音(${(this.plugin.data.recordings || []).length})`]
-    ].forEach(([k, lbl]) => {
-      const b = $('button', 'mdl-tab-pill' + (this.tab === k ? ' on' : ''), lbl);
-      b.onclick = () => { this.stopAudio(); this.tab = k; this.query = ''; this.render(); };
-      tabStrip.appendChild(b);
-    });
-    top.appendChild(tabStrip);
+    top.appendChild($('div', 'mdl-page-title', titleMap[this.tab] || '🇰🇷 韩语学习'));
 
     const utilBox = $('div', 'mdl-top-utils');
     const dictToggle = $('button', 'mdl-util-btn' + (this.showQuickDict ? ' on' : ''), '🔍');
@@ -2333,6 +2331,20 @@ class KoreanCenterView extends ItemView {
     utilBox.append(dictToggle, fontToggle);
     top.appendChild(utilBox);
     wrap.appendChild(top);
+
+    if (isVocabGroup) {
+      const vSeg = $('div', 'mdl-seg-bar');
+      [
+        ['today', '📝 今日新记'],
+        ['library', `📚 多邻国(${this.masterUnits.length})`],
+        ['review', '🔄 复习词库']
+      ].forEach(([k, lbl]) => {
+        const b = $('button', 'mdl-seg-btn' + (this.tab === k ? ' on' : ''), lbl);
+        b.onclick = () => { this.stopAudio(); this.tab = k; this.query = ''; this.render(); };
+        vSeg.appendChild(b);
+      });
+      wrap.appendChild(vSeg);
+    }
 
     if (this.showFontDrawer) {
       const fBox = $('div', 'mdl-font-drawer');
@@ -2394,6 +2406,34 @@ class KoreanCenterView extends ItemView {
     else if (this.tab === 'library') this.renderLibrary(wrap);
     else if (this.tab === 'review') this.renderReview(wrap);
     else this.renderRecordings(wrap);
+
+    // 底部悬浮胶囊导航（进入具体精听课 day 模式时自动隐藏，保持专注）
+    const inActiveLesson = this.tab === 'study' && this.studyPage === 'day';
+    if (!inActiveLesson) {
+      const dock = $('div', 'mdl-bottom-dock');
+      [
+        ['study', '🎧', '精听'],
+        ['grammar', '🗺', '语法'],
+        ['vocab', '📚', '词库'],
+        ['recordings', '🎙', '录音']
+      ].forEach(([id, ic, lb]) => {
+        const b = $('button', 'mdl-dock-btn' + (activeDock === id ? ' on' : ''));
+        b.append($('span', 'mdl-dock-ic', ic), $('span', 'mdl-dock-lb', lb));
+        b.onclick = () => {
+          this.stopAudio();
+          if (id === 'vocab') {
+            this.tab = isVocabGroup ? this.tab : (this._lastVocabTab || 'today');
+          } else {
+            if (isVocabGroup) this._lastVocabTab = this.tab;
+            this.tab = id;
+          }
+          this.query = '';
+          this.render();
+        };
+        dock.appendChild(b);
+      });
+      root.appendChild(dock);
+    }
 
     if (this.dictState) {
       const d = this.plugin.data;
