@@ -1632,8 +1632,8 @@ html, body, #app {
   background: transparent !important;
   box-shadow: none !important;
   border: none !important;
-  max-width: min(100%, 960px) !important;
-  width: min(100%, 960px) !important;
+  max-width: 960px !important;
+  width: 960px !important;
   padding: 12px 0 40px !important;
 }
 .mr-root:not(.mr-page-mode) .mr-body.is-a4-paged::before {
@@ -1646,7 +1646,7 @@ html, body, #app {
   border: 1px solid rgba(140, 120, 95, 0.22);
   border-radius: 4px;
   box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
-  padding: 44px clamp(16px, 20.8%, 200px) 52px;
+  padding: 44px 200px 52px;
   margin: 0 auto 22px;
   box-sizing: border-box;
 }
@@ -1663,23 +1663,21 @@ html, body, #app {
   background-position: center;
   border-color: rgba(255, 255, 255, 0.12);
 }
-@media (max-width: 720px) {
-  .mr-a4-sheet {
-    padding: 28px 18px 42px;
-  }
+.mr-body.is-a4-paged .mr-inline-thread:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) {
+  width: 185px;
+  max-width: 185px;
 }
-@media (min-width: 721px) {
-  .mr-body.is-a4-paged .mr-inline-thread:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) {
-    width: min(185px, 33%);
-    max-width: min(185px, 33%);
-  }
-  .mr-body.is-a4-paged .mr-inline-thread.mr-ann-near-left:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) {
-    left: calc(-1 * min(196px, 35%));
-    right: auto;
-  }
-  .mr-body.is-a4-paged .mr-inline-thread.mr-ann-near-right:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) {
-    right: calc(-1 * min(196px, 35%));
-    left: auto;
+.mr-body.is-a4-paged .mr-inline-thread.mr-ann-near-left:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) {
+  left: -196px;
+  right: auto;
+}
+.mr-body.is-a4-paged .mr-inline-thread.mr-ann-near-right:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) {
+  right: -196px;
+  left: auto;
+}
+@media (max-width: 720px) {
+  .mr-body-wrap:has(.mr-body.is-a4-paged) {
+    padding: 10px 6px 80px !important;
   }
 }
 .mr-sheet-num {

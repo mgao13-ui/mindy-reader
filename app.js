@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v195';
+  const APP_VERSION = 'v196';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -967,10 +967,14 @@
     paginateBodyIntoSheets(bodyEl) {
       if (!bodyEl || !bodyEl.isConnected) return;
       if (/活着/.test(this.activeBook?.title || '')) return;
+      const inPrint = !!bodyEl.closest('#mr-print-stage');
+      if (!inPrint && this.data?.settings?.mobileFitMode) return;
       const kids = Array.from(bodyEl.children).filter(el => !el.classList.contains('mr-a4-sheet'));
       if (!kids.length) return;
-      const sheetW = Math.min(960, Math.round(bodyEl.parentElement?.getBoundingClientRect().width || 960));
-      const maxContentH = Math.max(760, Math.round(sheetW * 1.18));
+      const prevW = bodyEl.style.width, prevMW = bodyEl.style.maxWidth;
+      bodyEl.style.width = '560px';
+      bodyEl.style.maxWidth = '560px';
+      const maxContentH = 1133;
       const groups = [[]];
       let curH = 0;
       kids.forEach(el => {
@@ -983,6 +987,8 @@
           curH += h;
         }
       });
+      bodyEl.style.width = prevW;
+      bodyEl.style.maxWidth = prevMW;
       bodyEl.classList.add('is-a4-paged');
       groups.forEach((grp, gi) => {
         const sheet = document.createElement('div');
@@ -999,6 +1005,17 @@
         const mk = box.parentElement && box.parentElement.querySelector(`mark[data-ann="${box.dataset.annId}"]`);
         if (mk) box.style.top = `${mk.offsetTop}px`;
       });
+      if (!inPrint && bodyEl.parentElement) {
+        const applyZoom = () => {
+          if (!bodyEl.isConnected) return;
+          const wrapW = Math.max(280, (bodyEl.parentElement.clientWidth || window.innerWidth) - 12);
+          bodyEl.style.zoom = wrapW < 960 ? (wrapW / 960).toFixed(4) : '';
+        };
+        applyZoom();
+        if (this._a4ZoomHandler) window.removeEventListener('resize', this._a4ZoomHandler);
+        this._a4ZoomHandler = applyZoom;
+        window.addEventListener('resize', this._a4ZoomHandler);
+      }
     }
 
     paraHtml(t, paraIdx) {
@@ -2489,6 +2506,7 @@ ${hist}
           if (printBody) {
             printBody.innerHTML = liveBody.innerHTML;
             printBody.className = liveBody.className;
+            printBody.style.zoom = '';
           }
         }
         stage.appendChild(shell);
@@ -3095,14 +3113,15 @@ ${hist}
       hd.createDiv({ cls: 'mr-sheet-title', text: '排版与阅读' });
       const clsBtn = hd.createEl('button', { cls: 'mr-sheet-x', text: '✕' });
 
-      // 0. 阅读模式（连续滚动默认 / 仿真翻页）
+      // 0. 阅读模式（A4 笔记版默认 / 手机纯读不分页 / 仿真翻页）
       sheet.createDiv({ cls: 'mr-pref-lbl', text: '阅读模式' });
       const pmRow = sheet.createDiv('mr-chip-row');
-      [['scroll', '📜 连续滚动'], ['page', '📖 仿真翻页']].forEach(([val, lbl]) => {
-        const cur = cfg.pageMode || 'scroll';
+      [['a4', '📄 A4 笔记版'], ['mobile', '📱 手机适配（纯读）'], ['page', '📖 仿真翻页']].forEach(([val, lbl]) => {
+        const cur = cfg.pageMode === 'page' ? 'page' : (cfg.mobileFitMode ? 'mobile' : 'a4');
         const b = pmRow.createEl('button', { cls: 'mr-chip' + (cur === val ? ' on' : ''), text: lbl });
         b.onclick = () => {
-          cfg.pageMode = val;
+          cfg.pageMode = val === 'page' ? 'page' : 'scroll';
+          cfg.mobileFitMode = val === 'mobile';
           pmRow.querySelectorAll('.mr-chip').forEach(x => x.classList.remove('on'));
           b.classList.add('on');
         };
