@@ -966,6 +966,23 @@
 .theme-dark .mdl-root .mks-diff-ok, .theme-dark .mks-root .mks-diff-ok { color: #7ed492 !important; }
 
 /* 事前易错红线 */
+.mks-float-selbar {
+  position: fixed;
+  left: 50%;
+  bottom: max(76px, calc(16px + env(safe-area-inset-bottom, 0px)));
+  transform: translateX(-50%);
+  z-index: 95;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--background-primary) 92%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.22);
+}
 .mks-conj-card {
   margin: 10px 0 8px;
   padding: 10px 12px;
@@ -986,7 +1003,24 @@
 .mks-conj-ex {
   font-size: 12.5px; line-height: 1.5; color: var(--text-muted); padding-left: 4px;
 }
-.theme-dark .mks-conj-card {
+.theme-dark .mks-float-selbar {
+  position: fixed;
+  left: 50%;
+  bottom: max(76px, calc(16px + env(safe-area-inset-bottom, 0px)));
+  transform: translateX(-50%);
+  z-index: 95;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--background-primary) 92%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.22);
+}
+.mks-conj-card {
   background: rgba(217, 152, 95, 0.08);
   border-color: rgba(217, 152, 95, 0.32);
 }

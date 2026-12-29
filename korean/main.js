@@ -1606,6 +1606,120 @@ class KoreanCenterView extends ItemView {
     });
   }
 
+  checkKoreanSelection(scopeEl, cur) {
+    const sel = window.getSelection ? window.getSelection() : null;
+    const txt = sel ? sel.toString().trim() : '';
+    document.querySelectorAll('.mks-float-selbar').forEach(x => {
+      if (!txt || txt.length > 300) x.remove();
+    });
+    if (!txt || txt.length > 300 || !sel.rangeCount) return;
+    const range = sel.getRangeAt(0);
+    if (!scopeEl || !scopeEl.contains(range.commonAncestorContainer)) return;
+    const existing = document.querySelector('.mks-float-selbar');
+    if (existing && existing.dataset.txt === txt) return;
+    if (existing) existing.remove();
+
+    const rect = range.getBoundingClientRect();
+    const bar = document.createElement('div');
+    bar.className = 'mks-float-selbar';
+    bar.dataset.txt = txt;
+    const isTouch = 'ontouchstart' in window || window.innerWidth < 820;
+    if (!isTouch) {
+      bar.style.bottom = 'auto';
+      bar.style.transform = 'none';
+      bar.style.top = `${Math.max(52, rect.top - 48)}px`;
+      bar.style.left = `${Math.min(window.innerWidth - 320, Math.max(12, rect.left))}px`;
+    }
+    bar.addEventListener('mousedown', e => e.preventDefault());
+    bar.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+
+    const spkBtn = $('button', 'mks-btn', '🔊 朗读');
+    spkBtn.onclick = () => { this.speak(txt); };
+
+    const noteBtn = $('button', 'mks-btn', '💬 批注');
+    noteBtn.onclick = async () => {
+      sel.removeAllRanges(); bar.remove();
+      if (!cur) return;
+      const d = this.plugin.data;
+      cur.freeNotes = cur.freeNotes || [];
+      cur.freeNotes.push({ id: 'fn' + Date.now().toString(36), text: `「${txt}」\n`, color: d.penColor || '#1D4E89', x: 8, y: 12 });
+      await this.plugin.saveData(d);
+      this.render();
+    };
+
+    const aiBtn = $('button', 'mks-btn on', '🤖 问 AI');
+    aiBtn.onclick = () => {
+      sel.removeAllRanges(); bar.remove();
+      this.openKoreanAskAiModal(txt, cur);
+    };
+
+    const starBtn = $('button', 'mks-btn', '⭐ 收藏');
+    starBtn.onclick = async () => {
+      sel.removeAllRanges(); bar.remove();
+      await this.toggleStarWord(txt, '');
+    };
+
+    bar.append(spkBtn, noteBtn, aiBtn, starBtn);
+    document.body.appendChild(bar);
+  }
+
+  openKoreanAskAiModal(quote, cur) {
+    const ov = document.body.createDiv('mdl-ov');
+    const sh = ov.createDiv('mdl-sheet');
+    sh.createDiv({ text: '🤖 问 AI 老师' }).style.cssText = 'font-weight:700;font-size:16px;margin-bottom:8px;';
+    const qBox = sh.createDiv({ text: `「${quote}」` });
+    qBox.style.cssText = 'font-size:13px;color:#8A4A1D;background:rgba(155,90,44,0.08);padding:8px 10px;border-radius:8px;margin-bottom:10px;max-height:18vh;overflow-y:auto;';
+    const histBox = sh.createDiv();
+    histBox.style.cssText = 'background:var(--background-secondary);border:1px solid var(--background-modifier-border);border-radius:10px;padding:10px;min-height:110px;max-height:36vh;overflow-y:auto;font-size:13.5px;line-height:1.6;white-space:pre-wrap;margin-bottom:10px;';
+    histBox.textContent = '点下面快速提问，或自己输入想问的内容～';
+
+    const ask = async (userQ) => {
+      const key = window.MindyReaderGH?.geminiKey?.() || localStorage.getItem('mr_gemini_key') || '';
+      if (!key) { histBox.textContent = '请先点右上角 🔑 填入 Gemini API Key'; return; }
+      histBox.textContent = '思考中…';
+      const prompt = `学生选中了韩语学习页面上的这段内容：「${quote}」\n${cur ? `当前课程：${cur.title}\n` : ''}学生提问：${userQ}\n请用简明清晰的中文回答，直接解释词义、词干变形或语法用法，不要客套话。`;
+      const chosen = localStorage.getItem('mr_gemini_model') || 'auto';
+      const allModels = this.getAvailableGeminiModels().filter(m => m !== 'auto');
+      const tryModels = chosen !== 'auto' ? [chosen] : allModels;
+      let ans = '', errTxt = '';
+      for (const m of tryModels) {
+        try {
+          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }] })
+          });
+          if (r.ok) {
+            const j = await r.json();
+            ans = (j?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+            if (ans) break;
+          } else {
+            const ej = await r.json().catch(() => ({}));
+            errTxt = `${m}: ${ej?.error?.message || ('HTTP ' + r.status)}`;
+          }
+        } catch (e) { errTxt = e.message; }
+      }
+      histBox.textContent = ans || (`请求失败：${errTxt || '请检查网络或切换模型'}`);
+    };
+
+    const quickRow = sh.createDiv();
+    quickRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;';
+    [['讲讲语法/变形', '这段话里的语法和词干变形是什么？请拆解。'], ['为什么这样改', '为什么这里要这样改？对比一下常见错误。'], ['举2个例句', '用这个词或句型再造2个日常韩语例句并附中文。']].forEach(([lbl, q]) => {
+      const qb = quickRow.createEl('button', { cls: 'mdl-pwa-btn', text: lbl });
+      qb.onclick = () => ask(q);
+    });
+
+    const ta = sh.createEl('textarea', { cls: 'mdl-inp', placeholder: '输入你想问的问题…' });
+    ta.rows = 2;
+    const row = sh.createDiv();
+    row.style.cssText = 'display:flex;gap:8px;margin-top:8px;';
+    const go = row.createEl('button', { cls: 'mdl-pwa-btn on', text: '发送给 AI' });
+    go.style.flex = '1';
+    go.onclick = () => { if (ta.value.trim()) ask(ta.value.trim()); };
+    const cls = row.createEl('button', { cls: 'mdl-pwa-btn', text: '关闭' });
+    cls.onclick = () => ov.remove();
+    ov.onclick = e => { if (e.target === ov) ov.remove(); };
+  }
+
   getAvailableGeminiModels() {
     const base = [
       'auto',
@@ -3333,6 +3447,21 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
 
     root.appendChild(wrap);
     root.scrollTop = scrollTop;
+
+    // 绑定选中文字浮窗（兼容 iPad Safari 手指拖选）：支持 批注 / 问AI / 朗读 / 收藏
+    const curLesson = this.tab === 'study' && this.studyPage === 'day'
+      ? (this.plugin.data.lessons || []).find(l => l.id === this.studyId)
+      : null;
+    if (this._krSelHandler) document.removeEventListener('selectionchange', this._krSelHandler);
+    let selTimer = null;
+    this._krSelHandler = () => {
+      if (!wrap.isConnected) return;
+      clearTimeout(selTimer);
+      selTimer = setTimeout(() => this.checkKoreanSelection(wrap, curLesson), 180);
+    };
+    document.addEventListener('selectionchange', this._krSelHandler);
+    wrap.addEventListener('mouseup', () => setTimeout(() => this.checkKoreanSelection(wrap, curLesson), 30));
+    wrap.addEventListener('touchend', () => setTimeout(() => this.checkKoreanSelection(wrap, curLesson), 160));
   }
 
   renderDictCard(inline) {
