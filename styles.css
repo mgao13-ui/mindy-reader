@@ -624,11 +624,29 @@ html, body, #app {
 .mr-drawer {
   border-bottom: 1px dashed color-mix(in srgb, var(--background-modifier-border) 60%, transparent);
   background: transparent !important;
-  max-height: 46vh;
+  width: 100%;
+  box-sizing: border-box;
+  max-height: 72vh;
   overflow-y: auto;
-  padding: 10px 18px 14px;
+  overflow-x: hidden;
+  padding: 12px 18px 18px;
   flex-shrink: 0;
 }
+.mr-ann-item {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 4px;
+  border-bottom: 1px dashed color-mix(in srgb, var(--background-modifier-border) 55%, transparent);
+  cursor: pointer;
+}
+.mr-ann-q, .mr-ann-n {
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.mr-ann-q { font-weight: 600; font-size: 13.5px; color: var(--text-normal); }
+.mr-ann-n { font-size: 13px; color: var(--text-muted); margin-top: 3px; }
 .mr-drawer-head {
   font-size: 12px;
   font-weight: 600;
