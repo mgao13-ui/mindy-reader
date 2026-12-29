@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v130';
+  const APP_VERSION = 'v131';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -3746,13 +3746,33 @@
           const perRow = window.innerWidth >= 720 ? 8 : (window.innerWidth >= 480 ? 6 : 5);
           for (let r = 0; r < list.length; r += perRow) {
             const row = shelfBox.createDiv('mr-spine-row mr-spines-mode');
-            list.slice(r, r + perRow).forEach((entry, idx) => {
+            const chunk = list.slice(r, r + perRow);
+            const standing = [];
+            const stacked = [];
+            chunk.forEach(entry => {
+              const st = this.bookState(entry.vaultPath);
+              const pct = st.totalChapters ? Math.round((((st.chapterIdx || 0) + 1) / st.totalChapters) * 100) : 0;
+              if ((pct >= 100 || st.finishedDate) && chunk.length > 2) stacked.push(entry);
+              else standing.push(entry);
+            });
+            const renderSpineItem = (parent, entry, idx, isFlat) => {
+              const st = this.bookState(entry.vaultPath);
+              const totC = st.totalChapters || 0;
               const cleanTitle = (entry.title || '').replace(/\s*[（(][^）)]*[）)]/g, '').trim() || entry.title;
               const isSel = this.selectedSpinePath === entry.vaultPath;
-              const sp = row.createDiv('mr-real-spine' + (isSel ? ' is-pulled' : ''));
+              const isCur = entry.vaultPath === this.data.lastActivePath;
+              const cls = 'mr-real-spine' + (isFlat ? ' is-flat' : '') + (isCur && !isFlat ? ' is-leaning' : '') + (isSel ? ' is-pulled' : '');
+              const sp = parent.createDiv(cls);
               sp.title = entry.title;
               sp.style.backgroundColor = this.spineColor(entry.title);
-              sp.style.height = `${156 + ((idx * 7) % 18)}px`;
+              const thick = totC >= 80 ? 54 : totC >= 30 ? 46 : totC >= 12 ? 38 : (32 + ((idx * 5) % 10));
+              if (isFlat) {
+                sp.style.width = `${138 + ((idx * 9) % 24)}px`;
+                sp.style.height = `${Math.max(28, Math.round(thick * 0.72))}px`;
+              } else {
+                sp.style.width = `${thick}px`;
+                sp.style.height = `${152 + ((idx * 7) % 22)}px`;
+              }
               const tEl = sp.createDiv({ cls: 'mr-real-spine-t', text: cleanTitle });
               tEl.style.fontFamily = `'KingHwaOldSong-GJ', "Songti SC", serif`;
               this.extractCover(entry).then(async url => {
@@ -3766,7 +3786,12 @@
                 if (isSel) this.openBookSheet(root, entry);
                 else { this.selectedSpinePath = entry.vaultPath; this.render(); }
               };
-            });
+            };
+            standing.forEach((entry, idx) => renderSpineItem(row, entry, idx, false));
+            if (stacked.length) {
+              const stackBox = row.createDiv('mr-spine-stack');
+              stacked.forEach((entry, idx) => renderSpineItem(stackBox, entry, idx, true));
+            }
             shelfBox.createDiv('mr-shelf-ledge');
           }
           if (this.selectedSpinePath) {
