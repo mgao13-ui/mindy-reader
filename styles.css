@@ -468,7 +468,20 @@ html, body, #app {
   -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='64' viewBox='0 0 320 64' preserveAspectRatio='none'><path d='M294 41C270 55 200 62 148 60C96 58 40 52 22 43C8 35 14 22 40 15C84 4 178 3 236 9C276 13 298 25 292 44C289 52 280 55 272 55' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' vector-effect='non-scaling-stroke'/></svg>") center / 100% 100% no-repeat;
   mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='64' viewBox='0 0 320 64' preserveAspectRatio='none'><path d='M294 41C270 55 200 62 148 60C96 58 40 52 22 43C8 35 14 22 40 15C84 4 178 3 236 9C276 13 298 25 292 44C289 52 280 55 272 55' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' vector-effect='non-scaling-stroke'/></svg>") center / 100% 100% no-repeat;
 }
-.mr-pen-frame { background: transparent; box-shadow: 0 0 0 1.6px var(--mr-ann, #2E7D6B); border-radius: 4px; }
+.mr-pen-frame {
+  position: relative;
+  background: transparent;
+  box-shadow: none;
+}
+.mr-pen-frame::after {
+  content: '';
+  position: absolute;
+  inset: -3px -5px;
+  pointer-events: none;
+  background: var(--mr-ann, #2E7D6B);
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='48' viewBox='0 0 240 48' preserveAspectRatio='none'><path d='M8 8C64 6 172 7 232 6C234 19 233 31 232 42C168 43 66 41 7 42C6 29 7 18 8 8Z' fill='none' stroke='black' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/></svg>") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='48' viewBox='0 0 240 48' preserveAspectRatio='none'><path d='M8 8C64 6 172 7 232 6C234 19 233 31 232 42C168 43 66 41 7 42C6 29 7 18 8 8Z' fill='none' stroke='black' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/></svg>") center / 100% 100% no-repeat;
+}
 .mr-pen-wave {
   background-color: transparent !important;
   background-image: var(--mr-svg, url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='11' viewBox='0 0 140 11'><path d='M1 6.5C4.5 4 7.5 4 11 6.5C14.5 9 17.5 9 21 6.5C24.5 4 27.5 4 31 6.5C34.5 9 37.5 9 41 6.5C44.5 4 47.5 4 51 6.5C54.5 9 57.5 9 61 6.5C64.5 4 67.5 4 71 6.5C74.5 9 77.5 9 81 6.5C84.5 4 87.5 4 91 6.5C94.5 9 97.5 9 101 6.5C104.5 4 107.5 4 111 6.5C114.5 9 117.5 9 121 6.5C124.5 4 127.5 4 131 6.5C134.5 9 137.5 9 139 7' fill='none' stroke='%237D4FA6' stroke-width='1.7' stroke-linecap='round'/></svg>"));

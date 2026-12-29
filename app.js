@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v162';
+  const APP_VERSION = 'v163';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -966,9 +966,14 @@
 
     paraHtml(t, paraIdx) {
       const st = this.bookState(this.activeBook.vaultPath);
-      const findRange = (str, q) => {
+      const findRange = (str, q, occ = 0) => {
         if (!str || !q) return null;
-        const s = str.indexOf(q);
+        let pos = 0, s = -1;
+        for (let k = 0; k <= (occ || 0); k++) {
+          s = str.indexOf(q, pos);
+          if (s < 0) break;
+          pos = s + 1;
+        }
         if (s >= 0) return { start: s, end: s + q.length };
         const nq = q.replace(/\s+/g, '');
         if (!nq) return null;
@@ -977,14 +982,19 @@
         for (let i = 0; i < str.length; i++) {
           if (!/\s/.test(str[i])) { nt += str[i]; idxMap.push(i); }
         }
-        const ns = nt.indexOf(nq);
+        let npos = 0, ns = -1;
+        for (let k = 0; k <= (occ || 0); k++) {
+          ns = nt.indexOf(nq, npos);
+          if (ns < 0) break;
+          npos = ns + 1;
+        }
         if (ns < 0) return null;
         return { start: idxMap[ns], end: idxMap[ns + nq.length - 1] + 1 };
       };
       const anns = (st.annotations || []).filter(a => a.chapterIdx === this.idx && a.paraIdx === paraIdx && a.quote && (this.storyMode ? a.mode === 'story' : (!a.mode || a.mode === 'orig')));
       const spans = [];
       for (const a of anns) {
-        const rg = findRange(t, a.quote);
+        const rg = findRange(t, a.quote, a.occ || 0);
         if (rg) spans.push({ start: rg.start, end: rg.end, ann: a });
       }
       const linkifyFootnotes = (htmlStr) => {
@@ -1750,6 +1760,15 @@
       while (node && node !== body && !(node.dataset && node.dataset.para !== undefined)) node = node.parentNode;
       if (!node || !node.dataset) return;
       const paraIdx = Number(node.dataset.para);
+      let occ = 0;
+      try {
+        const pre = range.cloneRange();
+        pre.selectNodeContents(node);
+        pre.setEnd(range.startContainer, range.startOffset);
+        const beforeTxt = pre.toString();
+        let p = 0;
+        while ((p = beforeTxt.indexOf(txt, p)) >= 0) { occ++; p += 1; }
+      } catch (_) {}
       const existing = document.querySelector('.mr-selbar');
       if (existing && existing.dataset.txt === txt && existing.dataset.para === String(paraIdx)) return;
       if (existing) existing.remove();
@@ -1771,14 +1790,14 @@
         b.onclick = async () => {
           const st = this.bookState(this.activeBook.vaultPath);
           st.annotations = st.annotations || [];
-          st.annotations.push({ id: 'a' + Date.now().toString(36), chapterIdx: this.idx, paraIdx, quote: txt, pen: p.id, mode: this.storyMode ? 'story' : 'orig', messages: [], ts: Date.now() });
+          st.annotations.push({ id: 'a' + Date.now().toString(36), chapterIdx: this.idx, paraIdx, quote: txt, occ, pen: p.id, mode: this.storyMode ? 'story' : 'orig', messages: [], ts: Date.now() });
           sel.removeAllRanges(); bar.remove();
           await this.saveAll(); this.render();
         };
       });
       const cBtn = bar.createEl('button', { cls: 'mr-btn on', text: '💬 批注' });
       cBtn.onclick = () => {
-        const ann = { id: 'a' + Date.now().toString(36), chapterIdx: this.idx, paraIdx, quote: txt, pen: 'underline', mode: this.storyMode ? 'story' : 'orig', messages: [], ts: Date.now() };
+        const ann = { id: 'a' + Date.now().toString(36), chapterIdx: this.idx, paraIdx, quote: txt, occ, pen: 'underline', mode: this.storyMode ? 'story' : 'orig', messages: [], ts: Date.now() };
         sel.removeAllRanges(); bar.remove();
         this.openBubbleModal(root, ann, true);
       };

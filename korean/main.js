@@ -1747,6 +1747,163 @@ class KoreanCenterView extends ItemView {
     ov.onclick = e => { if (e.target === ov) ov.remove(); };
   }
 
+  openSketchPadModal(cur, existingFn) {
+    const ov = document.body.createDiv('mdl-ov');
+    const sh = ov.createDiv('mdl-sheet');
+    sh.style.maxWidth = '540px';
+    sh.createDiv({ text: '✏️ 手写画板（支持 Apple Pencil / 手写）' }).style.cssText = 'font-weight:700;font-size:15.5px;margin-bottom:8px;';
+
+    let penCol = '#24201C';
+    let penW = 3;
+    let erasing = false;
+    let bgMode = existingFn?.bg || 'transparent';
+    const history = [];
+
+    const bar1 = sh.createDiv();
+    bar1.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;';
+    [['#24201C', '墨'], ['#1D4E89', '蓝'], ['#B9382E', '红'], ['#2E6F40', '绿'], ['#6B4C7A', '紫']].forEach(([c, lbl]) => {
+      const b = bar1.createEl('button', { cls: 'mdl-pwa-btn', text: lbl });
+      b.style.cssText = `border-color:${c};color:${c};font-weight:700;`;
+      b.onclick = () => { erasing = false; penCol = c; };
+    });
+    [['细', 2], ['中', 3.5], ['粗', 6]].forEach(([lbl, w]) => {
+      const b = bar1.createEl('button', { cls: 'mdl-pwa-btn', text: lbl });
+      b.onclick = () => { erasing = false; penW = w; };
+    });
+    const erBtn = bar1.createEl('button', { cls: 'mdl-pwa-btn', text: '橡皮' });
+    erBtn.onclick = () => { erasing = !erasing; erBtn.classList.toggle('on', erasing); };
+    const undoBtn = bar1.createEl('button', { cls: 'mdl-pwa-btn', text: '↩ 撤销' });
+    const clrBtn = bar1.createEl('button', { cls: 'mdl-pwa-btn', text: '清空' });
+
+    const bgBar = sh.createDiv();
+    bgBar.style.cssText = 'display:flex;gap:6px;align-items:center;margin-bottom:8px;font-size:12px;';
+    bgBar.createSpan({ text: '贴纸底：' });
+    const canvasWrap = sh.createDiv();
+    canvasWrap.style.cssText = 'position:relative;border:1px dashed rgba(140,126,109,0.45);border-radius:10px;overflow:hidden;background:#FCFBF7;';
+    const cv = document.createElement('canvas');
+    cv.width = 960; cv.height = 560;
+    cv.style.cssText = 'width:100%;height:260px;display:block;touch-action:none;cursor:crosshair;';
+    canvasWrap.appendChild(cv);
+    const ctx = cv.getContext('2d');
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+    const updateBgPreview = () => {
+      if (bgMode === 'transparent') {
+        canvasWrap.style.background = 'repeating-conic-gradient(rgba(0,0,0,0.03) 0% 25%, transparent 0% 50%) 50% / 16px 16px';
+      } else if (bgMode === 'sticky') {
+        canvasWrap.style.background = '#FFF7D6';
+      } else {
+        canvasWrap.style.background = '#FCFBF7 linear-gradient(rgba(160,150,135,0.16) 1px, transparent 1px) 0 0 / 20px 20px';
+      }
+    };
+    [['transparent', '透明底'], ['sticky', '米黄便利贴'], ['grid', '方格纸']].forEach(([id, lbl]) => {
+      const b = bgBar.createEl('button', { cls: 'mdl-pwa-btn' + (bgMode === id ? ' on' : ''), text: lbl });
+      b.onclick = () => {
+        bgMode = id;
+        bgBar.querySelectorAll('button').forEach(x => x.classList.remove('on'));
+        b.classList.add('on');
+        updateBgPreview();
+      };
+    });
+    updateBgPreview();
+
+    if (existingFn && existingFn.img) {
+      const im = new Image();
+      im.onload = () => { ctx.drawImage(im, 0, 0, cv.width, cv.height); };
+      im.src = existingFn.img;
+    }
+
+    const pushHist = () => {
+      if (history.length > 20) history.shift();
+      history.push(ctx.getImageData(0, 0, cv.width, cv.height));
+    };
+    undoBtn.onclick = () => {
+      const prev = history.pop();
+      if (prev) ctx.putImageData(prev, 0, 0);
+    };
+    clrBtn.onclick = () => { pushHist(); ctx.clearRect(0, 0, cv.width, cv.height); };
+
+    let drawing = false, lx = 0, ly = 0;
+    const getPt = ev => {
+      const r = cv.getBoundingClientRect();
+      return {
+        x: (ev.clientX - r.left) * (cv.width / r.width),
+        y: (ev.clientY - r.top) * (cv.height / r.height),
+        p: ev.pressure && ev.pressure > 0 ? ev.pressure : 0.5
+      };
+    };
+    cv.addEventListener('pointerdown', ev => {
+      ev.preventDefault();
+      cv.setPointerCapture(ev.pointerId);
+      pushHist();
+      drawing = true;
+      const pt = getPt(ev);
+      lx = pt.x; ly = pt.y;
+    });
+    cv.addEventListener('pointermove', ev => {
+      if (!drawing) return;
+      ev.preventDefault();
+      const pt = getPt(ev);
+      ctx.save();
+      if (erasing) {
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.lineWidth = penW * 7;
+      } else {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.strokeStyle = penCol;
+        const scale = ev.pointerType === 'pen' ? (0.65 + pt.p * 1.1) : 1;
+        ctx.lineWidth = penW * 2 * scale;
+      }
+      ctx.beginPath();
+      ctx.moveTo(lx, ly);
+      ctx.lineTo(pt.x, pt.y);
+      ctx.stroke();
+      ctx.restore();
+      lx = pt.x; ly = pt.y;
+    });
+    const endDraw = () => { drawing = false; };
+    cv.addEventListener('pointerup', endDraw);
+    cv.addEventListener('pointercancel', endDraw);
+
+    const foot = sh.createDiv();
+    foot.style.cssText = 'display:flex;gap:8px;margin-top:10px;';
+    const saveBtn = foot.createEl('button', { cls: 'mdl-pwa-btn on', text: '📌 贴到本页' });
+    saveBtn.style.flex = '1';
+    saveBtn.onclick = async () => {
+      const outCv = document.createElement('canvas');
+      outCv.width = cv.width; outCv.height = cv.height;
+      const octx = outCv.getContext('2d');
+      if (bgMode === 'sticky') {
+        octx.fillStyle = '#FFF7D6';
+        octx.fillRect(0, 0, outCv.width, outCv.height);
+      } else if (bgMode === 'grid') {
+        octx.fillStyle = '#FCFBF7';
+        octx.fillRect(0, 0, outCv.width, outCv.height);
+        octx.strokeStyle = 'rgba(160,150,135,0.22)';
+        octx.lineWidth = 1;
+        for (let x = 0; x < outCv.width; x += 32) { octx.beginPath(); octx.moveTo(x, 0); octx.lineTo(x, outCv.height); octx.stroke(); }
+        for (let y = 0; y < outCv.height; y += 32) { octx.beginPath(); octx.moveTo(0, y); octx.lineTo(outCv.width, y); octx.stroke(); }
+      }
+      octx.drawImage(cv, 0, 0);
+      const dataUrl = outCv.toDataURL('image/png');
+      const d = this.plugin.data;
+      if (existingFn) {
+        existingFn.img = dataUrl;
+        existingFn.bg = bgMode;
+      } else {
+        cur.freeNotes = cur.freeNotes || [];
+        cur.freeNotes.push({ id: 'fn' + Date.now().toString(36), img: dataUrl, bg: bgMode, x: 24, y: 120, w: 220, h: 128 });
+      }
+      await this.plugin.saveData(d);
+      ov.remove();
+      this.render();
+      new Notice('已贴到本页 📌');
+    };
+    const clsBtn = foot.createEl('button', { cls: 'mdl-pwa-btn', text: '取消' });
+    clsBtn.onclick = () => ov.remove();
+    ov.onclick = e => { if (e.target === ov) ov.remove(); };
+  }
+
   getAvailableGeminiModels() {
     const base = [
       'auto',
@@ -1983,6 +2140,9 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       await this.plugin.saveData(d);
       this.render();
     };
+    const sketchBtn = $('button', 'mks-btn', '🎨 手写画板');
+    sketchBtn.title = '用 Apple Pencil 或手指画涂鸦/手写备忘录，贴到纸面上';
+    sketchBtn.onclick = () => this.openSketchPadModal(cur, null);
     const stickerBtn = $('button', 'mks-btn' + (this._stkMenu ? ' on' : ''), '🏷 贴纸');
     stickerBtn.title = '选择不同样式的手账贴纸';
     stickerBtn.onclick = () => { this._stkMenu = !this._stkMenu; this.render(); };
@@ -2014,7 +2174,7 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       localStorage.setItem('mr_gemini_model', modelSel.value);
       new Notice(`已切换批改模型：${modelSel.value === 'auto' ? '自动轮询' : modelSel.value}`);
     };
-    ctrlRow.append(mkModeSel(), blindBtn, spd, playAllBtn, fullRecBtn, penPick, freeNoteBtn, stickerBtn, pdfBtn, gradeBtn, modelSel);
+    ctrlRow.append(mkModeSel(), blindBtn, spd, playAllBtn, fullRecBtn, penPick, freeNoteBtn, sketchBtn, stickerBtn, pdfBtn, gradeBtn, modelSel);
     wrap.appendChild(ctrlRow);
     if (this._pdfMenu) {
       const pMenu = $('div', 'mks-stk-picker');
@@ -2582,18 +2742,30 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       const rotH = $('button', 'mks-stk-tbtn', '⟳'); rotH.title = '按住拖动旋转';
       const delB = $('button', 'mks-stk-tbtn', '✕');
       delB.onclick = async e => { e.stopPropagation(); cur.freeNotes.splice(fi, 1); await this.plugin.saveData(d); this.render(); };
-      tools.append(rotH, delB);
-      const taFn = $('textarea', 'mks-stk-ta');
-      taFn.placeholder = '';
-      taFn.value = fn.text || '';
-      taFn.style.color = fn.penColor || curPen;
-      taFn.oninput = () => {
-        fn.text = taFn.value; fn.penColor = d.penColor || '#1D4E89';
-        taFn.style.color = fn.penColor; this.plugin.saveData(d);
-      };
-      const resH = $('div', 'mks-res-handle', '◢');
-      box.append(dragBar, tools, taFn, resH);
-      attachTransform(box, fn, dragBar, rotH, resH);
+      if (fn.img) {
+        const edB = $('button', 'mks-stk-tbtn', '✎'); edB.title = '继续手写';
+        edB.onclick = e => { e.stopPropagation(); this.openSketchPadModal(cur, fn); };
+        tools.append(edB, rotH, delB);
+        const img = document.createElement('img');
+        img.src = fn.img;
+        img.style.cssText = 'width:100%;height:auto;display:block;pointer-events:none;border-radius:4px;';
+        const resH = $('div', 'mks-res-handle', '◢');
+        box.append(dragBar, tools, img, resH);
+        attachTransform(box, fn, dragBar, rotH, resH);
+      } else {
+        tools.append(rotH, delB);
+        const taFn = $('textarea', 'mks-stk-ta');
+        taFn.placeholder = '';
+        taFn.value = fn.text || '';
+        taFn.style.color = fn.penColor || curPen;
+        taFn.oninput = () => {
+          fn.text = taFn.value; fn.penColor = d.penColor || '#1D4E89';
+          taFn.style.color = fn.penColor; this.plugin.saveData(d);
+        };
+        const resH = $('div', 'mks-res-handle', '◢');
+        box.append(dragBar, tools, taFn, resH);
+        attachTransform(box, fn, dragBar, rotH, resH);
+      }
       pageWrap.appendChild(box);
     });
 
