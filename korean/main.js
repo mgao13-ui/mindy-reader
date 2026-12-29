@@ -1079,7 +1079,7 @@ class KoreanCenterView extends ItemView {
   renderHomeDashboard(wrap) {
     const d = this.plugin.data;
     const lessons = d.lessons || [];
-    const todayStr = todayKey();
+    const todayStr = todayIso();
     const todayLesson = lessons.find(l => l.id === todayStr) || lessons[0];
 
     if (todayLesson) {
@@ -1437,7 +1437,7 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
       }
       const cleaned = raw.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
       const parsed = JSON.parse(cleaned);
-      cur.teacherReview = Object.assign({ date: todayKey() }, parsed);
+      cur.teacherReview = Object.assign({ date: todayIso() }, parsed);
       cur._graded = true;
       await this.plugin.saveData(d);
       new Notice('🧑‍🏫 老师已用红笔批改完这页作业！');
@@ -1954,7 +1954,7 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
 
     if (tRev) {
       const stampBox = $('div', 'mks-teacher-stamp');
-      stampBox.appendChild($('div', 'mks-red-seal', `${tRev.stamp || '优'} · ${tRev.date || todayKey()} 批`));
+      stampBox.appendChild($('div', 'mks-red-seal', `${tRev.stamp || '优'} · ${tRev.date || todayIso()} 批`));
       if (tRev.summary) stampBox.appendChild($('div', 'mks-teacher-sum', tRev.summary));
       pageWrap.appendChild(stampBox);
     }
