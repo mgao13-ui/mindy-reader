@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v185';
+  const APP_VERSION = 'v186';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -2158,10 +2158,25 @@
         aiBtn.disabled = true; aiOnlyBtn.disabled = true; aiBtn.textContent = '思考中…';
         try {
           const ch = this.activeBook.chapters[this.idx] || {};
-          const para = (ch.paras && ch.paras[ann.paraIdx]) || '';
+          const chapKey = (ch.title || '').trim();
+          const vChap = (this.activeBook.isVernacular && this.storyMode) ? ((this.activeBook.storyByTitle?.[chapKey]?.paras) || (st.vernacularCache?.[chapKey])) : null;
+          const activeParas = Array.isArray(vChap) && vChap.length ? vChap : (ch.paras || []);
+          const para = activeParas[ann.paraIdx] || '';
+          const nearby = activeParas.slice(Math.max(0, (ann.paraIdx || 0) - 1), (ann.paraIdx || 0) + 4).join('\n').slice(0, 900);
           const hist = ann.messages.map(m => `${m.author === 'me' ? 'Mindy' : '🤖'}: ${m.text}`).join('\n');
           const persona = gh.aiPersona() || '你是 Mindy 的读书搭子。语气自然真诚、有共情、直接聊书和她的感受，不说教不鸡汤。';
-          const prompt = `${persona} 回复控制在 1-4 句话。\n\n书名：《${this.activeBook.title}》\n章节：${ch.title || ''}\n划线句子：「${ann.quote}」\n所在段落：${para.slice(0, 300)}\n对话记录：\n${hist}\n\n请直接给出下一句回复（不要加前缀）：`;
+          const prompt = `${persona}
+要求：务必紧扣 Mindy 最后一条发言里具体问到或困惑的点直接回答（如果她在梳理人物关系、名词或易混点，直接帮她清晰理顺；不要答非所问或自顾自泛泛剧透无关情节）。回复控制在 1-5 句话。
+
+书名：《${this.activeBook.title}》
+章节：${ch.title || ''}
+划线句子：「${ann.quote}」
+所在段落：${para.slice(0, 350)}
+附近上下文：${nearby}
+对话记录：
+${hist}
+
+请直接给出下一句回复（不要加前缀）：`;
           const reply = await this.askGemini(prompt);
           ann.messages.push({ author: '🤖', text: reply, ts: Date.now() });
           await this.saveAll(); renderMsgs(); this.render();
