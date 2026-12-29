@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v205';
+  const APP_VERSION = 'v206';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1284,7 +1284,7 @@
           const addFlag = it.createEl('button', { cls: 'mr-toc-add-flag', text: '🔖' });
           addFlag.title = '在此章贴一个透明书签';
           addFlag.onclick = ev => { ev.stopPropagation(); this.openIndexTabModal(root, 0, '', ci); };
-          it.onclick = async () => { this.idx = ci; this.drawer = ''; st.scrollRatio = 0; await this.persistTime(); this.render(); };
+          it.onclick = async () => { this.idx = ci; this.drawer = ''; st.scrollRatio = 0; st.pageRatio = 0; this._goLastPage = false; await this.persistTime(); this.render(); };
 
           const chapTabs = (st.indexTabs || []).filter(t => t.chapterIdx === ci);
           chapTabs.forEach((tb, cti) => {
