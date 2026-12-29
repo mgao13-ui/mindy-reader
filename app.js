@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v203';
+  const APP_VERSION = 'v204';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1972,6 +1972,8 @@
         sheets.forEach((s, i) => {
           const vis = i === pageIdx || (isTwo && i === pageIdx + 1);
           s.style.display = vis ? '' : 'none';
+          s.classList.toggle('mr-spread-left', isTwo && i === pageIdx);
+          s.classList.toggle('mr-spread-right', isTwo && i === pageIdx + 1);
           if (!isTwo) s.style.marginBottom = '16px';
         });
         wrap.scrollTop = 0;
@@ -1991,7 +1993,7 @@
         const H = wrap.clientHeight || (window.innerHeight - 100);
         isTwo = (W >= 820 && W > H);
         body.classList.toggle('is-two-spread', isTwo);
-        const targetW = isTwo ? 1944 : 960;
+        const targetW = isTwo ? 1920 : 960;
         const wrapW = Math.max(280, W - 16);
         body.style.zoom = wrapW < targetW ? String(Math.floor((wrapW / targetW) * 1000) / 1000) : '';
         if (this._goLastPage) {

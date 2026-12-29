@@ -1548,9 +1548,9 @@ html, body, #app {
 .mr-body.is-a4-paged.is-two-spread {
   display: flex !important;
   flex-wrap: nowrap !important;
-  gap: 24px !important;
-  width: 1944px !important;
-  max-width: 1944px !important;
+  gap: 0 !important;
+  width: 1920px !important;
+  max-width: 1920px !important;
   align-items: flex-start;
   justify-content: center;
 }
@@ -1558,6 +1558,23 @@ html, body, #app {
   width: 960px !important;
   flex: 0 0 960px !important;
   margin: 0 !important;
+}
+.mr-body.is-a4-paged.is-two-spread .mr-a4-sheet.mr-spread-left {
+  border-radius: 8px 2px 2px 8px;
+  border-left: 3px solid rgba(145, 130, 108, 0.36);
+  box-shadow: inset -28px 0 32px -18px rgba(42, 30, 16, 0.24), -8px 12px 28px rgba(0, 0, 0, 0.14);
+}
+.mr-body.is-a4-paged.is-two-spread .mr-a4-sheet.mr-spread-right {
+  border-radius: 2px 8px 8px 2px;
+  border-right: 3px solid rgba(145, 130, 108, 0.36);
+  border-left-color: rgba(110, 95, 76, 0.28);
+  box-shadow: inset 28px 0 32px -18px rgba(42, 30, 16, 0.22), 8px 12px 28px rgba(0, 0, 0, 0.14);
+}
+.mr-root.mr-is-dark .mr-body.is-a4-paged.is-two-spread .mr-a4-sheet.mr-spread-left {
+  box-shadow: inset -30px 0 34px -16px rgba(0, 0, 0, 0.55), -8px 12px 28px rgba(0, 0, 0, 0.45);
+}
+.mr-root.mr-is-dark .mr-body.is-a4-paged.is-two-spread .mr-a4-sheet.mr-spread-right {
+  box-shadow: inset 30px 0 34px -16px rgba(0, 0, 0, 0.5), 8px 12px 28px rgba(0, 0, 0, 0.45);
 }
 
 /* 批注/回复内文字标注（高光、下划线、波浪线、加粗） */
