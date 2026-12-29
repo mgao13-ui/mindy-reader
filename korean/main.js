@@ -1814,20 +1814,25 @@ class KoreanCenterView extends ItemView {
     const ctx = cv.getContext('2d');
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 
+    const SKETCH_PAPERS = {
+      cream: '../journal/papers/cream.jpg',
+      ribbed: '../journal/papers/ribbed.jpg',
+      creased: '../journal/papers/creased.jpg',
+      crinkle: '../journal/papers/crinkle.jpg',
+      paperclip: '../journal/papers/paperclip.jpg',
+      vellum: '../journal/papers/folded-vellum.jpg',
+      spiral: '../journal/papers/spiral-grid.jpg'
+    };
     const updateBgPreview = () => {
       if (bgMode === 'transparent') {
         canvasWrap.style.background = 'repeating-conic-gradient(rgba(0,0,0,0.03) 0% 25%, transparent 0% 50%) 50% / 16px 16px';
-      } else if (bgMode === 'washi') {
-        canvasWrap.style.background = 'rgba(235, 219, 192, 0.72)';
-      } else if (bgMode === 'gridclip') {
-        canvasWrap.style.background = '#FCFBF7 linear-gradient(rgba(160,150,135,0.16) 1px, transparent 1px) 0 0 / 20px 20px';
-      } else if (PAPER_MAP[bgMode]) {
-        canvasWrap.style.background = `url("${PAPER_MAP[bgMode]}") center / 320px repeat`;
+      } else if (SKETCH_PAPERS[bgMode]) {
+        canvasWrap.style.background = `url("${SKETCH_PAPERS[bgMode]}") center / cover no-repeat`;
       } else {
         canvasWrap.style.background = 'repeating-conic-gradient(rgba(0,0,0,0.03) 0% 25%, transparent 0% 50%) 50% / 16px 16px';
       }
     };
-    [['transparent', '透明底'], ['cream', '暖白纸'], ['ribbed', '竖纹纸'], ['creased', '牛皮纸'], ['crinkle', '皱纹纸'], ['washi', '和纸胶带'], ['gridclip', '回形针方格']].forEach(([id, lbl]) => {
+    [['transparent', '透明底'], ['cream', '暖白纸'], ['ribbed', '竖纹纸'], ['creased', '牛皮纸'], ['crinkle', '皱纹纸'], ['paperclip', '回形针'], ['vellum', '硫酸纸'], ['spiral', '方格活页']].forEach(([id, lbl]) => {
       const b = bgBar.createEl('button', { cls: 'mdl-pwa-btn' + (bgMode === id ? ' on' : ''), text: lbl });
       b.onclick = () => {
         bgMode = id;
@@ -2802,15 +2807,19 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       const delB = $('button', 'mks-stk-tbtn', '✕');
       delB.onclick = async e => { e.stopPropagation(); cur.freeNotes.splice(fi, 1); await this.plugin.saveData(d); this.render(); };
       if (fn.img) {
-        if (fn.bg && PAPER_MAP[fn.bg]) {
-          box.style.backgroundImage = `url("${PAPER_MAP[fn.bg]}")`;
-          box.style.backgroundSize = '320px';
-        } else if (fn.bg === 'washi') {
-          box.style.background = 'rgba(235, 219, 192, 0.72)';
-          box.style.borderLeft = '2px dashed rgba(160,136,104,0.45)';
-          box.style.borderRight = '2px dashed rgba(160,136,104,0.45)';
-        } else if (fn.bg === 'gridclip') {
-          box.style.background = '#FCFBF7 linear-gradient(rgba(160,150,135,0.16) 1px, transparent 1px) 0 0 / 20px 20px';
+        const SKETCH_PAPERS = {
+          cream: '../journal/papers/cream.jpg',
+          ribbed: '../journal/papers/ribbed.jpg',
+          creased: '../journal/papers/creased.jpg',
+          crinkle: '../journal/papers/crinkle.jpg',
+          paperclip: '../journal/papers/paperclip.jpg',
+          vellum: '../journal/papers/folded-vellum.jpg',
+          spiral: '../journal/papers/spiral-grid.jpg'
+        };
+        if (fn.bg && SKETCH_PAPERS[fn.bg]) {
+          box.style.backgroundImage = `url("${SKETCH_PAPERS[fn.bg]}")`;
+          box.style.backgroundSize = 'cover';
+          box.style.backgroundPosition = 'center';
         }
         const edB = $('button', 'mks-stk-tbtn', '✎'); edB.title = '继续手写';
         edB.onclick = e => { e.stopPropagation(); this.openSketchPadModal(cur, fn); };

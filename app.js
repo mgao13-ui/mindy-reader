@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v179';
+  const APP_VERSION = 'v180';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1415,10 +1415,13 @@
       body.style.position = 'relative';
       const paraSlots = Array.from(body.querySelectorAll('.mr-para-slot'));
       const SKETCH_PAPERS = {
-        cream: 'https://mgao13-ui.github.io/mindy-reader/assets/paper_cream.jpg',
-        ribbed: 'https://mgao13-ui.github.io/mindy-reader/assets/paper_ribbed.jpg',
-        creased: 'https://mgao13-ui.github.io/mindy-reader/assets/paper_creased.jpg',
-        crinkle: 'https://mgao13-ui.github.io/mindy-reader/assets/paper_crinkle.jpg'
+        cream: 'journal/papers/cream.jpg',
+        ribbed: 'journal/papers/ribbed.jpg',
+        creased: 'journal/papers/creased.jpg',
+        crinkle: 'journal/papers/crinkle.jpg',
+        paperclip: 'journal/papers/paperclip.jpg',
+        vellum: 'journal/papers/folded-vellum.jpg',
+        spiral: 'journal/papers/spiral-grid.jpg'
       };
       (st.stickers || []).filter(s => s.chapterIdx === this.idx && (this.storyMode ? s.mode === 'story' : (!s.mode || s.mode === 'orig'))).forEach(s => {
         const isNote = s.kind === 'note';
@@ -1430,20 +1433,10 @@
         if (isSketch) {
           if (s.bg && SKETCH_PAPERS[s.bg]) {
             el.style.backgroundImage = `url("${SKETCH_PAPERS[s.bg]}")`;
-            el.style.backgroundSize = '320px';
+            el.style.backgroundSize = 'cover';
+            el.style.backgroundPosition = 'center';
             el.style.borderRadius = '4px';
             el.style.boxShadow = '0 4px 14px rgba(40,28,14,0.12)';
-          } else if (s.bg === 'washi') {
-            el.style.background = 'rgba(235, 219, 192, 0.72)';
-            el.style.borderLeft = '2px dashed rgba(160,136,104,0.45)';
-            el.style.borderRight = '2px dashed rgba(160,136,104,0.45)';
-            el.style.boxShadow = '0 3px 10px rgba(40,28,14,0.10)';
-          } else if (s.bg === 'gridclip') {
-            el.style.background = '#FCFBF7';
-            el.style.backgroundImage = 'linear-gradient(rgba(160,150,135,0.18) 1px, transparent 1px), linear-gradient(90deg, rgba(160,150,135,0.18) 1px, transparent 1px)';
-            el.style.backgroundSize = '16px 16px';
-            el.style.borderRadius = '4px';
-            el.style.boxShadow = '0 6px 16px rgba(40,28,14,0.12)';
           }
         } else if (isNote) {
           el.style.background = s.bg || '#FFF6C7';
@@ -2606,24 +2599,23 @@
 
       const updateBgPreview = () => {
         const P_URL = {
-          cream: 'https://mgao13-ui.github.io/mindy-reader/assets/paper_cream.jpg',
-          ribbed: 'https://mgao13-ui.github.io/mindy-reader/assets/paper_ribbed.jpg',
-          creased: 'https://mgao13-ui.github.io/mindy-reader/assets/paper_creased.jpg',
-          crinkle: 'https://mgao13-ui.github.io/mindy-reader/assets/paper_crinkle.jpg'
+          cream: 'journal/papers/cream.jpg',
+          ribbed: 'journal/papers/ribbed.jpg',
+          creased: 'journal/papers/creased.jpg',
+          crinkle: 'journal/papers/crinkle.jpg',
+          paperclip: 'journal/papers/paperclip.jpg',
+          vellum: 'journal/papers/folded-vellum.jpg',
+          spiral: 'journal/papers/spiral-grid.jpg'
         };
         if (bgMode === 'transparent') {
           canvasWrap.style.background = 'repeating-conic-gradient(rgba(0,0,0,0.03) 0% 25%, transparent 0% 50%) 50% / 16px 16px';
-        } else if (bgMode === 'washi') {
-          canvasWrap.style.background = 'rgba(235, 219, 192, 0.72)';
-        } else if (bgMode === 'gridclip') {
-          canvasWrap.style.background = '#FCFBF7 linear-gradient(rgba(160,150,135,0.16) 1px, transparent 1px) 0 0 / 20px 20px';
         } else if (P_URL[bgMode]) {
-          canvasWrap.style.background = `url("${P_URL[bgMode]}") center / 320px repeat`;
+          canvasWrap.style.background = `url("${P_URL[bgMode]}") center / cover no-repeat`;
         } else {
           canvasWrap.style.background = 'repeating-conic-gradient(rgba(0,0,0,0.03) 0% 25%, transparent 0% 50%) 50% / 16px 16px';
         }
       };
-      [['transparent', '透明底'], ['cream', '暖白纸'], ['ribbed', '竖纹纸'], ['creased', '牛皮纸'], ['crinkle', '皱纹纸'], ['washi', '和纸胶带'], ['gridclip', '回形针方格']].forEach(([id, lbl]) => {
+      [['transparent', '透明底'], ['cream', '暖白纸'], ['ribbed', '竖纹纸'], ['creased', '牛皮纸'], ['crinkle', '皱纹纸'], ['paperclip', '回形针'], ['vellum', '硫酸纸'], ['spiral', '方格活页']].forEach(([id, lbl]) => {
         const b = bgBar.createEl('button', { cls: 'mr-btn' + (bgMode === id ? ' on' : ''), text: lbl });
         b.onclick = () => {
           bgMode = id;
