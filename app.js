@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v204';
+  const APP_VERSION = 'v205';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1433,6 +1433,7 @@
             const tgt = mi === 0 ? a : m;
             const side = (mi > 0 && isAi) ? (nearSide === 'left' ? 'right' : 'left') : nearSide;
             const box = slot.createDiv(`mr-inline-thread mr-ann-near-${side}${edgeCls}`);
+            box.dataset.annId = a.id;
             if (!isFirst && !isLast && (ai > 0 || mi > 0)) box.style.marginTop = `${(ai + mi) * 48}px`;
             box.style.setProperty('--mr-ann', annCommentColor(a));
             const rot = ((annHash(a) + mi * 5) % 13 - 6) / 10;
@@ -2392,6 +2393,7 @@ ${hist}
                 const tgt = mi === 0 ? a : m;
                 const side = (mi > 0 && isAi) ? (nearSide === 'left' ? 'right' : 'left') : nearSide;
                 const box = slot.createDiv(`mr-inline-thread mr-ann-near-${side}${edgeCls}`);
+            box.dataset.annId = a.id;
                 if (!isFirst && !isLast && (ai > 0 || mi > 0)) box.style.marginTop = `${(ai + mi) * 44}px`;
                 box.style.setProperty('--mr-ann', annCommentColor(a));
                 if (!isFirst && !isLast) box.dataset.annId = a.id;
