@@ -1617,7 +1617,13 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
         ['binderclip', '🗜 长尾夹叠纸'],
         ['tag', '🏷 麻绳吊牌'],
         ['envelope', '✉️ 封蜡信封'],
-        ['ticket', '🎫 复古邮票标']
+        ['ticket', '🎫 复古邮票标'],
+        ['macaron-pink', '🌸 粉揉皱方格'],
+        ['macaron-blue', '🩵 蓝揉皱方格'],
+        ['macaron-yellow', '🍋 黄揉皱方格'],
+        ['kraft-tape', '🩹 斜贴牛皮胶带'],
+        ['crayon-oval', '⭕ 油画棒圈'],
+        ['crayon-wave', '〰️ 油画棒波浪']
       ].forEach(([stId, stLbl]) => {
         const sb = $('button', 'mks-paper-chip', stLbl);
         sb.onclick = async () => {
@@ -2124,7 +2130,7 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
       box.style.transform = `rotate(${stk.rot || 0}deg)`;
       const topDeco = $('div', 'mks-stk-deco');
       const tools = $('div', 'mks-stk-tools');
-      const stCycle = ['washi', 'curled', 'gridclip', 'binderclip', 'tag', 'envelope', 'ticket'];
+      const stCycle = ['washi', 'curled', 'gridclip', 'binderclip', 'tag', 'envelope', 'ticket', 'macaron-pink', 'macaron-blue', 'macaron-yellow', 'kraft-tape', 'crayon-oval', 'crayon-wave'];
       const chBtn = $('button', 'mks-stk-tbtn', '↻');
       chBtn.title = '切换纸张贴纸样式';
       chBtn.onclick = async (e) => {
@@ -2142,17 +2148,27 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
       };
       tools.append(chBtn, rotH, delBtn);
       const taStk = $('textarea', 'mks-stk-ta');
-      taStk.placeholder = '写点什么…';
-      taStk.value = stk.text || '';
-      taStk.style.color = stk.penColor || curPen;
-      taStk.oninput = () => {
-        stk.text = taStk.value;
-        stk.penColor = d.penColor || '#1D4E89';
-        taStk.style.color = stk.penColor;
-        this.plugin.saveData(d);
-      };
       const resH = $('div', 'mks-res-handle', '◢');
-      box.append(topDeco, tools, taStk, resH);
+      if (stk.style === 'crayon-oval' || stk.style === 'crayon-wave') {
+        box.classList.add('mks-stk-crayon');
+        const svgEl = $('div', 'mks-crayon-svg');
+        svgEl.style.color = stk.penColor || curPen;
+        svgEl.innerHTML = stk.style === 'crayon-oval'
+          ? '<svg viewBox="0 0 120 56" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 32 C 8 14, 42 5, 72 8 C 102 11, 114 24, 104 39 C 94 52, 50 53, 22 45 C 8 40, 11 22, 30 14" opacity="0.84"/><path d="M18 30 C 16 17, 46 9, 74 11 C 99 14, 109 27, 98 37" stroke-width="1.5" opacity="0.5"/></svg>'
+          : '<svg viewBox="0 0 140 28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 16 Q 22 6, 38 16 T 70 16 T 102 16 T 134 14" opacity="0.86"/><path d="M10 19 Q 26 10, 42 19 T 74 19 T 106 18" stroke-width="1.3" opacity="0.5"/></svg>';
+        box.append(topDeco, tools, svgEl, resH);
+      } else {
+        taStk.placeholder = stk.style === 'kraft-tape' ? '' : '写点什么…';
+        taStk.value = stk.text || '';
+        taStk.style.color = stk.penColor || curPen;
+        taStk.oninput = () => {
+          stk.text = taStk.value;
+          stk.penColor = d.penColor || '#1D4E89';
+          taStk.style.color = stk.penColor;
+          this.plugin.saveData(d);
+        };
+        box.append(topDeco, tools, taStk, resH);
+      }
       attachTransform(box, stk, topDeco, rotH, resH);
       pageWrap.appendChild(box);
     });

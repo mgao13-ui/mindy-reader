@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v131';
+  const APP_VERSION = 'v132';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -264,6 +264,9 @@
     { id: '#FCE8EE', label: '淡粉', value: '#FCE8EE' },
     { id: '#E6F4EA', label: '淡绿', value: '#E6F4EA' },
     { id: '#EFE4D2', label: '牛皮纸', value: '#EFE4D2' },
+    { id: 'grid-pink', label: '粉方格', value: 'linear-gradient(rgba(210,120,145,0.18) 1px, transparent 1px), linear-gradient(90deg, rgba(210,120,145,0.18) 1px, transparent 1px), #FCE6EC' },
+    { id: 'grid-blue', label: '蓝方格', value: 'linear-gradient(rgba(105,155,205,0.20) 1px, transparent 1px), linear-gradient(90deg, rgba(105,155,205,0.20) 1px, transparent 1px), #E4F0FC' },
+    { id: 'grid-yellow', label: '黄方格', value: 'linear-gradient(rgba(195,165,85,0.20) 1px, transparent 1px), linear-gradient(90deg, rgba(195,165,85,0.20) 1px, transparent 1px), #FDF5D2' },
   ];
   const PAPER_WALLPAPERS = [
     { id: 'paper-white', label: '白页', file: 'papers/paper-white.jpg', bg: '#F7F5F0' },
@@ -292,6 +295,9 @@
     { id: 'stk-flower', label: '🌸', text: '🌸' },
     { id: 'stk-leaf', label: '🍃', text: '🍃' },
     { id: 'stk-spark', label: '✨', text: '✨' },
+    { id: 'crayon-oval', label: '⭕油画棒', svg: '<svg viewBox="0 0 76 38" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M10 22 C 6 10, 26 4, 44 6 C 63 8, 72 16, 66 26 C 60 35, 34 36, 17 31 C 7 28, 8 16, 20 11" opacity="0.82"/><path d="M14 20 C 12 12, 30 7, 46 8 C 61 10, 68 18, 62 25" stroke-width="1.3" opacity="0.55"/></svg>' },
+    { id: 'crayon-wave', label: '〰️油画棒', svg: '<svg viewBox="0 0 76 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 13 Q 13 5, 22 13 T 40 13 T 58 13 T 72 11" opacity="0.85"/><path d="M6 15 Q 15 8, 24 15 T 42 15 T 59 14" stroke-width="1.1" opacity="0.5"/></svg>' },
+    { id: 'kraft-tape', label: '🩹胶带', svg: '<svg viewBox="0 0 76 26" fill="none"><polygon points="5,4 71,2 74,21 3,23" fill="#D4B88C" opacity="0.84"/><rect x="28" y="2" width="18" height="21" fill="#C4A474" opacity="0.55"/></svg>' },
   ];
 
   function todayKey() {
@@ -1032,9 +1038,13 @@
       const isPageMode = cfg.pageMode === 'page';
       root.classList.toggle('mr-page-mode', isPageMode);
       if (!cfg.bgMode) cfg.bgMode = 'paper';
-      if ((this.activeBook || this.activeArchive) && (cfg.bgMode === 'paper' || cfg.bgMode === 'paper-random' || /^paper-/.test(cfg.bgMode))) {
-        root.classList.add('mr-bg-paper');
+      const useBookPaper = !!(this.activeBook || this.activeArchive) && (cfg.bgMode === 'paper' || cfg.bgMode === 'paper-random' || /^paper-/.test(cfg.bgMode));
+      root.classList.toggle('mr-bg-paper', useBookPaper);
+      if (useBookPaper) {
         this.applyPaperBg();
+      } else {
+        root.style.removeProperty('--mr-paper-img');
+        root.style.removeProperty('--mr-paper-bg');
       }
 
       if (this.activeArchive) {
@@ -1343,6 +1353,7 @@
         const el = host.createDiv('mr-page-sticker' + (isNote ? ' is-note' : ''));
         if (isNote) {
           el.style.background = s.bg || '#FFF6C7';
+          if ((s.bg || '').includes('linear-gradient')) el.style.backgroundSize = '14px 14px';
           el.style.color = '#2B241D';
           const w = s.width || 190;
           el.style.width = `${w}px`;
@@ -2009,6 +2020,7 @@
               const el = host.createDiv('mr-page-sticker' + (isNote ? ' is-note' : ''));
               if (isNote) {
                 el.style.background = s.bg || '#FFF6C7';
+                if ((s.bg || '').includes('linear-gradient')) el.style.backgroundSize = '14px 14px';
                 el.style.color = '#2B241D';
                 el.style.width = `${s.width || 190}px`;
                 el.style.maxWidth = 'none';
