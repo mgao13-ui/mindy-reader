@@ -2307,42 +2307,56 @@ class KoreanCenterView extends ItemView {
     applyFontVars(root, this.plugin.data);
     const wrap = $('div', 'mdl-wrap');
 
-    const top = $('div', 'mdl-topbar');
+    const top = $('div', 'mdl-topbar-clean');
+    const tabStrip = $('div', 'mdl-tab-strip');
     [
       ['study', '🎧 精听·Vitamin'],
       ['grammar', '🗺 语法地图'],
       ['today', '📝 今日新记'],
-      ['library', `📚 多邻国总库（${this.masterUnits.length}）`],
+      ['library', `📚 多邻国(${this.masterUnits.length})`],
       ['review', '🔄 复习词库'],
-      ['recordings', `🎙 录音对比（${(this.plugin.data.recordings || []).length}）`]
+      ['recordings', `🎙 录音(${(this.plugin.data.recordings || []).length})`]
     ].forEach(([k, lbl]) => {
-      const b = $('button', 'mdl-tab' + (this.tab === k ? ' on' : ''), lbl);
+      const b = $('button', 'mdl-tab-pill' + (this.tab === k ? ' on' : ''), lbl);
       b.onclick = () => { this.stopAudio(); this.tab = k; this.query = ''; this.render(); };
-      top.appendChild(b);
+      tabStrip.appendChild(b);
     });
-    top.appendChild($('span', 'mdl-spacer'));
-    const fontSt = fontSettingsOf(this.plugin.data);
-    const mkFontPick = (label, aria, options, value, key) => {
-      const lab = $('label', 'mdl-fontpick', label);
-      const sel = $('select', 'mdl-select');
-      sel.setAttribute('aria-label', aria);
-      options.forEach(f => {
-        const o = $('option', '', f.label);
-        o.value = f.id;
-        sel.appendChild(o);
-      });
-      sel.value = value;
-      sel.onchange = () => this.plugin.setFontSetting(key, sel.value);
-      lab.appendChild(sel);
-      return lab;
-    };
-    top.appendChild(mkFontPick('✎ 韩语', '韩语手写字体', KR_FONTS, fontSt.krFont, 'krFont'));
-    top.appendChild(mkFontPick('中文', '中文手写字体', CN_FONTS, fontSt.cnFont, 'cnFont'));
-    const dictToggle = $('button', 'mdl-tab' + (this.showQuickDict ? ' on' : ''), '🔍 查词');
-    dictToggle.title = '在当前页面快速查词（也可一键打开右侧栏查词）';
+    top.appendChild(tabStrip);
+
+    const utilBox = $('div', 'mdl-top-utils');
+    const dictToggle = $('button', 'mdl-util-btn' + (this.showQuickDict ? ' on' : ''), '🔍');
+    dictToggle.title = '快速查词';
     dictToggle.onclick = () => { this.showQuickDict = !this.showQuickDict; this.render(); };
-    top.appendChild(dictToggle);
+    const fontToggle = $('button', 'mdl-util-btn' + (this.showFontDrawer ? ' on' : ''), 'Aa');
+    fontToggle.title = '手写字体设置';
+    fontToggle.onclick = () => { this.showFontDrawer = !this.showFontDrawer; this.render(); };
+    utilBox.append(dictToggle, fontToggle);
+    top.appendChild(utilBox);
     wrap.appendChild(top);
+
+    if (this.showFontDrawer) {
+      const fBox = $('div', 'mdl-font-drawer');
+      const fontSt = fontSettingsOf(this.plugin.data);
+      const mkFontPick = (label, aria, options, value, key) => {
+        const lab = $('label', 'mdl-fontpick', label);
+        const sel = $('select', 'mdl-select');
+        sel.setAttribute('aria-label', aria);
+        options.forEach(f => {
+          const o = $('option', '', f.label);
+          o.value = f.id;
+          sel.appendChild(o);
+        });
+        sel.value = value;
+        sel.onchange = () => this.plugin.setFontSetting(key, sel.value);
+        lab.appendChild(sel);
+        return lab;
+      };
+      fBox.append(
+        mkFontPick('✎ 韩语', '韩语手写字体', KR_FONTS, fontSt.krFont, 'krFont'),
+        mkFontPick('中文', '中文手写字体', CN_FONTS, fontSt.cnFont, 'cnFont')
+      );
+      wrap.appendChild(fBox);
+    }
 
     if (this.showQuickDict) {
       const qBox = $('div', 'mdl-qdict');
