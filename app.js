@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v183';
+  const APP_VERSION = 'v184';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1212,7 +1212,7 @@
           rowTop.createDiv({ cls: 'mr-ann-q', text: `第 ${a.chapterIdx + 1} 章 · 「${a.quote}」` }).style.flex = '1';
           const btns = rowTop.createDiv();
           btns.style.cssText = 'display:flex;gap:4px;flex-shrink:0;';
-          const edB = btns.createEl('button', { cls: 'mr-btn', text: '✎' });
+          const edB = btns.createEl('button', { cls: 'mr-btn', text: '✎ 打开' });
           edB.title = '打开这条批注';
           edB.onclick = ev => {
             ev.stopPropagation();
@@ -1222,7 +1222,7 @@
             this.render();
             this.openBubbleModal(document.querySelector('.mr-root'), a, false);
           };
-          const delB = btns.createEl('button', { cls: 'mr-btn', text: '🗑' });
+          const delB = btns.createEl('button', { cls: 'mr-btn', text: '🗑 删除' });
           delB.title = '删除这条批注';
           delB.onclick = async ev => {
             ev.stopPropagation();
