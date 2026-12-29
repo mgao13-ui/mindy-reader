@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v175';
+  const APP_VERSION = 'v176';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1433,6 +1433,17 @@
             el.style.backgroundSize = '320px';
             el.style.borderRadius = '4px';
             el.style.boxShadow = '0 4px 14px rgba(40,28,14,0.12)';
+          } else if (s.bg === 'washi') {
+            el.style.background = 'rgba(235, 219, 192, 0.72)';
+            el.style.borderLeft = '2px dashed rgba(160,136,104,0.45)';
+            el.style.borderRight = '2px dashed rgba(160,136,104,0.45)';
+            el.style.boxShadow = '0 3px 10px rgba(40,28,14,0.10)';
+          } else if (s.bg === 'gridclip') {
+            el.style.background = '#FCFBF7';
+            el.style.backgroundImage = 'linear-gradient(rgba(160,150,135,0.18) 1px, transparent 1px), linear-gradient(90deg, rgba(160,150,135,0.18) 1px, transparent 1px)';
+            el.style.backgroundSize = '16px 16px';
+            el.style.borderRadius = '4px';
+            el.style.boxShadow = '0 6px 16px rgba(40,28,14,0.12)';
           }
         } else if (isNote) {
           el.style.background = s.bg || '#FFF6C7';
@@ -2594,13 +2605,17 @@
         };
         if (bgMode === 'transparent') {
           canvasWrap.style.background = 'repeating-conic-gradient(rgba(0,0,0,0.03) 0% 25%, transparent 0% 50%) 50% / 16px 16px';
+        } else if (bgMode === 'washi') {
+          canvasWrap.style.background = 'rgba(235, 219, 192, 0.72)';
+        } else if (bgMode === 'gridclip') {
+          canvasWrap.style.background = '#FCFBF7 linear-gradient(rgba(160,150,135,0.16) 1px, transparent 1px) 0 0 / 20px 20px';
         } else if (P_URL[bgMode]) {
           canvasWrap.style.background = `url("${P_URL[bgMode]}") center / 320px repeat`;
         } else {
           canvasWrap.style.background = 'repeating-conic-gradient(rgba(0,0,0,0.03) 0% 25%, transparent 0% 50%) 50% / 16px 16px';
         }
       };
-      [['transparent', '透明底'], ['cream', '暖白纸'], ['ribbed', '竖纹纸'], ['creased', '牛皮纸'], ['crinkle', '皱纹纸']].forEach(([id, lbl]) => {
+      [['transparent', '透明底'], ['cream', '暖白纸'], ['ribbed', '竖纹纸'], ['creased', '牛皮纸'], ['crinkle', '皱纹纸'], ['washi', '和纸胶带'], ['gridclip', '回形针方格']].forEach(([id, lbl]) => {
         const b = bgBar.createEl('button', { cls: 'mr-btn' + (bgMode === id ? ' on' : ''), text: lbl });
         b.onclick = () => {
           bgMode = id;
@@ -3703,6 +3718,52 @@
       return palette[Math.abs(h) % palette.length];
     }
 
+    getDailyQuoteList() {
+      const pool = [];
+      const seen = new Set();
+      const add = (bookName, text) => {
+        const t = String(text || '').trim();
+        if (!t || t.length < 6 || seen.has(t)) return;
+        seen.add(t);
+        pool.push({ bookName, text: t });
+      };
+      (this.bookEntries || []).forEach(e => {
+        const st = this.bookState(e.vaultPath);
+        (st.annotations || []).forEach(a => { if (a.quote && a.quote.length >= 8) add(e.title, a.quote); });
+      });
+      [
+        ['红楼梦', '满纸荒唐言，一把辛酸泪。都云作者痴，谁解其中味？'],
+        ['红楼梦', '世事洞明皆学问，人情练达即文章。'],
+        ['小王子', '真正重要的东西，用眼睛是看不见的，只有用心才能看清。'],
+        ['小王子', '你在你的玫瑰花身上耗费的时间，使得你的玫瑰花变得如此重要。'],
+        ['月亮与六便士', '满地都是六便士，他却抬头看见了月亮。'],
+        ['边城', '这个人也许永远不回来了，也许明天回来！'],
+        ['围城', '婚姻是一座围城，城外的人想进去，城里的人想出来。'],
+        ['活着', '人是为了活着本身而活着的，而不是为了活着之外的任何事物所活着。'],
+        ['人生十二法则', '把自己当成你需要照顾的人去善待。']
+      ].forEach(([b, q]) => add(b, q));
+      if (this.data.dailyQuote && this.data.dailyQuote.text) {
+        add(this.data.dailyQuote.bookName || '书摘', this.data.dailyQuote.text);
+      }
+      return pool;
+    }
+
+    renderDailyQuoteCard(wrap) {
+      const pool = this.getDailyQuoteList();
+      if (!pool.length) return;
+      const daySeed = Math.floor(Date.now() / 86400000);
+      if (this._dqOffset === undefined) this._dqOffset = 0;
+      const dq = pool[(daySeed + this._dqOffset) % pool.length];
+      const qCard = wrap.createDiv('mr-quote-card');
+      const qTop = qCard.createDiv();
+      qTop.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;';
+      qTop.createDiv({ cls: 'mr-dim', text: `✨ 每日一句 · 《${dq.bookName}》` });
+      const nxt = qTop.createEl('button', { cls: 'mr-ann-link', text: '↻ 换一句' });
+      nxt.style.cssText = 'font-size:11.5px;color:var(--text-muted);width:auto;';
+      nxt.onclick = e => { e.stopPropagation(); this._dqOffset = (this._dqOffset + 1) % pool.length; this.render(); };
+      qCard.createDiv({ cls: 'mr-quote-text', text: `“${dq.text}”` });
+    }
+
     renderShelf(root) {
       const wrap = root.createDiv('mr-shelf');
       const tabTitles = { reading: '阅读', shelf: '书库', stats: '统计' };
@@ -3851,12 +3912,7 @@
           }
         }
 
-        const dq = this.data.dailyQuote;
-        if (dq && dq.text) {
-          const qCard = wrap.createDiv('mr-quote-card');
-          qCard.createDiv({ cls: 'mr-dim', text: `✨ 每日一句 · 《${dq.bookName}》` });
-          qCard.createDiv({ cls: 'mr-quote-text', text: `“${dq.text}”` });
-        }
+        this.renderDailyQuoteCard(wrap);
 
         const recHead = wrap.createDiv('mr-sec-head');
         recHead.createSpan({ cls: 'mr-sec-title', text: '最近读过' });
@@ -4234,12 +4290,7 @@
           hero.onclick = () => this.openBookSheet(root, heroEntry);
         }
 
-        const dq = this.data.dailyQuote;
-        if (dq && dq.text) {
-          const qCard = wrap.createDiv('mr-quote-card');
-          qCard.createDiv({ cls: 'mr-dim', text: `✨ 每日一句 · 《${dq.bookName}》` });
-          qCard.createDiv({ cls: 'mr-quote-text', text: `“${dq.text}”` });
-        }
+        this.renderDailyQuoteCard(wrap);
 
         const secHead = wrap.createDiv('mr-sec-head');
         secHead.createSpan({ cls: 'mr-sec-title', text: '全部藏书' });
