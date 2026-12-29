@@ -1328,12 +1328,11 @@
 
 /* 实体手账书页：真实纸张、无边框彩笔直写、纸条遮盖、红笔老师批注、翻页器 */
 .mks-bookmark-bar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
-  padding: 6px 10px; margin: 4px 0 12px; border-radius: 999px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 8px 14px; margin: 4px 0 12px; border-radius: 18px;
   background: rgba(255, 253, 249, 0.88);
   border: 1px solid rgba(130, 108, 82, 0.18);
   box-shadow: 0 4px 12px rgba(60, 42, 20, 0.05);
-  overflow: hidden;
 }
 .mks-bookmark-bar .mks-mode-sel {
   border-radius: 999px !important; border: none !important;
