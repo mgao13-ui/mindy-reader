@@ -2048,9 +2048,11 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
           this.tab = 'grammar';
           this.render();
         };
-        const writeNoteBtn = $('button', 'mks-btn', '✎ 旁批');
-        writeNoteBtn.onclick = () => { s._showNote = true; s._showDict = true; this.render(); };
-        pop.append(recBtn, gramBtn, writeNoteBtn);
+        const writeDictBtn = $('button', 'mks-btn' + (s._showDict ? ' on' : ''), '✍ 听写');
+        writeDictBtn.onclick = () => { s._showDict = !s._showDict; this.render(); };
+        const writeNoteBtn = $('button', 'mks-btn' + (s._showNote ? ' on' : ''), '✎ 旁批');
+        writeNoteBtn.onclick = () => { s._showNote = !s._showNote; this.render(); };
+        pop.append(recBtn, gramBtn, writeDictBtn, writeNoteBtn);
         if (this._recs[idx]) {
           const playRec = $('button', 'mks-btn', '▶ 回放');
           playRec.onclick = () => { const a = new Audio(this._recs[idx]); a.play().catch(() => {}); };
@@ -2060,7 +2062,7 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       }
       row.appendChild(selBar);
 
-      if (s.userNote || s._showNote) {
+      if ((s.userNote || '').trim() || s._showNote) {
         const unInp = this.makeAutoTextarea('mks-inline-pen mks-margin-pen', s.userNote || '', s.notePenColor || curPen, '旁批…', (v, el) => {
           s.userNote = v;
           s.notePenColor = d.penColor || '#1D4E89';
@@ -2072,7 +2074,7 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
 
       const sg = tRev && Array.isArray(tRev.sentences) ? tRev.sentences.find(x => x.idx === idx) : null;
       const sPair = $('div', 'mks-grade-pair');
-      if (s.note || s._showDict) {
+      if ((s.note || '').trim() || s._showDict) {
         if (sg && (sg.correction || (sg.edits && sg.edits.length)) && s.note && !s._editingNote) {
           sPair.appendChild(this.renderRedPenInline(s.note, sg.correction, s.penColor || curPen, () => {
             s._editingNote = true;
