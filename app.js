@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v180';
+  const APP_VERSION = 'v181';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1601,11 +1601,19 @@
               s.y = Math.round(oy + ev.clientY - sy);
             }
             await this.saveAll();
-          } else { el.classList.toggle('is-sel'); }
+          } else if (!isSketch) { el.classList.toggle('is-sel'); }
         };
         el.addEventListener('pointerup', endS);
         el.addEventListener('pointercancel', endS);
       });
+      if (!window._mrStkClearBound) {
+        window._mrStkClearBound = true;
+        document.addEventListener('pointerdown', ev => {
+          if (!ev.target.closest('.mr-page-sticker')) {
+            document.querySelectorAll('.mr-page-sticker.is-sel').forEach(x => x.classList.remove('is-sel'));
+          }
+        });
+      }
 
       // Chapter sticky notes
       const rawNote = String((st.chapterNotes || {})[this.idx] || '');
