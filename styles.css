@@ -1670,7 +1670,7 @@ html, body, #app {
   border: 1px solid rgba(140, 120, 95, 0.22);
   border-radius: 4px;
   box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
-  padding: calc(24px + var(--mr-pady, 20px)) 200px calc(32px + var(--mr-pady, 20px));
+  padding: calc(24px + var(--mr-pady, 20px)) var(--mr-sheet-padx, 200px) calc(32px + var(--mr-pady, 20px));
   margin: 0 auto 22px;
   box-sizing: border-box;
 }
@@ -1765,7 +1765,7 @@ html, body, #app {
     background: #FFFFFF !important;
     background-image: none !important;
     margin: 0 auto !important;
-    padding: 36px 200px 44px !important;
+    padding: 36px var(--mr-sheet-padx, 200px) 44px !important;
     min-height: 0 !important;
     max-height: 1240px !important;
     overflow: hidden !important;

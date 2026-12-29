@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v217';
+  const APP_VERSION = 'v218';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -994,9 +994,11 @@
       if (!inPrint && this.data?.settings?.mobileFitMode && this.data?.settings?.pageMode !== 'page') return;
       const kids = Array.from(bodyEl.children).filter(el => !el.classList.contains('mr-a4-sheet'));
       if (!kids.length) return;
+      const tpMeasure = this.curTypoPrefs(this.idx);
+      const textW = Math.max(320, 960 - (tpMeasure.sheetPadX ?? 200) * 2);
       const prevW = bodyEl.style.width, prevMW = bodyEl.style.maxWidth;
-      bodyEl.style.width = '560px';
-      bodyEl.style.maxWidth = '560px';
+      bodyEl.style.width = `${textW}px`;
+      bodyEl.style.maxWidth = `${textW}px`;
       const maxContentH = 1133;
       const splitSlot = (el, remH) => {
         const pEl = el.classList?.contains('mr-para-slot') && el.querySelector('p');
@@ -1452,11 +1454,13 @@
       const tp = this.curTypoPrefs(this.idx);
       wrap.style.setProperty('--mr-padx', `${tp.padX}px`);
       wrap.style.setProperty('--mr-pady', `${tp.padY}px`);
+      wrap.style.setProperty('--mr-sheet-padx', `${tp.sheetPadX}px`);
       const vp = wrap.createDiv('mr-page-vp');
       const body = vp.createDiv('mr-body');
       body.style.fontSize = `${tp.fontSize}px`;
       body.style.setProperty('--mr-lh', String(tp.lineHeight));
       body.style.setProperty('--mr-pgap', `${tp.paraGap}px`);
+      body.style.setProperty('--mr-sheet-padx', `${tp.sheetPadX}px`);
       if (cfg.fontFamily === 'songti') body.style.fontFamily = '"Songti SC", "STSong", "Noto Serif SC", serif';
 
       const curChap = this.activeBook.chapters[this.idx] || { title: '', paras: [] };
@@ -3376,26 +3380,30 @@ ${hist}
       const bioBtn = featRow.createEl('button', { cls: 'mr-chip' + (cfg.bionic ? ' on' : ''), text: `仿生阅读 ${cfg.bionic ? '开' : '关'}` });
       bioBtn.onclick = () => { cfg.bionic = !cfg.bionic; bioBtn.classList.toggle('on', !!cfg.bionic); bioBtn.textContent = `仿生阅读 ${cfg.bionic ? '开' : '关'}`; };
 
-      // 4. 排版滑块（默认仅针对本回，可切换或一键应用到全局）
+      // 4. 排版滑块（默认仅针对本回，可切换、一键应用到全局或恢复默认）
       const stTypo = this.activeBook ? this.bookState(this.activeBook.vaultPath) : null;
       if (stTypo) stTypo.chapterTypo = stTypo.chapterTypo || {};
       let typoScope = this.activeBook ? 'chap' : 'global';
+      const isA4Book = !!(this.activeBook && !/活着/.test(this.activeBook.title || '') && (cfg.pageMode === 'page' || !cfg.mobileFitMode));
+      const sliders = [];
+      const syncSliders = () => {
+        const tpCur = typoScope === 'chap' ? this.curTypoPrefs(this.idx) : {
+          fontSize: cfg.fontSize || 17, lineHeight: cfg.lineHeight || 1.85,
+          paraGap: cfg.paraGap ?? 16, padY: cfg.padY ?? 20, padX: cfg.padX ?? 28,
+          sheetPadX: cfg.sheetPadX ?? 200
+        };
+        sliders.forEach(([k, inp, vEl, unit]) => {
+          inp.value = String(tpCur[k]);
+          vEl.textContent = `${tpCur[k]}${unit}`;
+        });
+      };
       if (this.activeBook) {
         sheet.createDiv({ cls: 'mr-pref-lbl', text: '字号与间距生效范围' });
         const scRow = sheet.createDiv('mr-chip-row');
         const chapChip = scRow.createEl('button', { cls: 'mr-chip on', text: `📍 仅本回（第 ${this.idx + 1} 章）` });
         const globChip = scRow.createEl('button', { cls: 'mr-chip', text: '🌐 应用到全局' });
-        const applyAllBtn = scRow.createEl('button', { cls: 'mr-chip', text: '✨ 将本回参数同步到全局' });
-        const syncSliders = () => {
-          const tpCur = typoScope === 'chap' ? this.curTypoPrefs(this.idx) : {
-            fontSize: cfg.fontSize || 17, lineHeight: cfg.lineHeight || 1.85,
-            paraGap: cfg.paraGap ?? 16, padY: cfg.padY ?? 20, padX: cfg.padX ?? 28
-          };
-          sliders.forEach(([k, inp, vEl, unit]) => {
-            inp.value = String(tpCur[k]);
-            vEl.textContent = `${tpCur[k]}${unit}`;
-          });
-        };
+        const applyAllBtn = scRow.createEl('button', { cls: 'mr-chip', text: '✨ 同步本回到全局' });
+        const resetBtn = scRow.createEl('button', { cls: 'mr-chip', text: '↺ 恢复默认' });
         chapChip.onclick = () => {
           typoScope = 'chap';
           chapChip.classList.add('on'); globChip.classList.remove('on');
@@ -3413,17 +3421,30 @@ ${hist}
           cfg.paraGap = cur.paraGap;
           cfg.padY = cur.padY;
           cfg.padX = cur.padX;
+          cfg.sheetPadX = cur.sheetPadX;
           if (stTypo && stTypo.chapterTypo) delete stTypo.chapterTypo[this.idx];
           typoScope = 'global';
           globChip.classList.add('on'); chapChip.classList.remove('on');
           this.applyLivePrefs();
           Notice('已将本回字号与间距应用到全局 ✓');
         };
+        resetBtn.onclick = () => {
+          if (typoScope === 'chap' && stTypo && stTypo.chapterTypo) {
+            delete stTypo.chapterTypo[this.idx];
+          } else {
+            cfg.fontSize = 17; cfg.lineHeight = 1.85; cfg.paraGap = 16;
+            cfg.padY = 20; cfg.padX = 28; cfg.sheetPadX = 200;
+            if (stTypo && stTypo.chapterTypo) delete stTypo.chapterTypo[this.idx];
+          }
+          syncSliders();
+          this.applyLivePrefs();
+          Notice('已恢复默认排版 ✓');
+        };
       }
-      const sliders = [];
       const tpInit = this.activeBook ? this.curTypoPrefs(this.idx) : {
         fontSize: cfg.fontSize || 17, lineHeight: cfg.lineHeight || 1.85,
-        paraGap: cfg.paraGap ?? 16, padY: cfg.padY ?? 20, padX: cfg.padX ?? 28
+        paraGap: cfg.paraGap ?? 16, padY: cfg.padY ?? 20, padX: cfg.padX ?? 28,
+        sheetPadX: cfg.sheetPadX ?? 200
       };
       const setTypoKey = (key, v) => {
         if (typoScope === 'chap' && stTypo) {
@@ -3454,7 +3475,8 @@ ${hist}
       addSlider('lineHeight', '行间距', tpInit.lineHeight, 1.3, 2.4, 0.05, '');
       addSlider('paraGap', '段间距', tpInit.paraGap, 0, 28, 2, 'px');
       addSlider('padY', '上下边距', tpInit.padY, 8, 48, 2, 'px');
-      addSlider('padX', '左右边距', tpInit.padX, 12, 56, 2, 'px');
+      if (isA4Book) addSlider('sheetPadX', '左右边距', tpInit.sheetPadX, 40, 240, 10, 'px');
+      else addSlider('padX', '左右边距', tpInit.padX, 12, 56, 2, 'px');
 
       const doneBtn = sheet.createEl('button', { cls: 'mr-sheet-done', text: '完成' });
       const close = async () => { ov.remove(); await this.saveAll(); this.render(); };
@@ -3480,6 +3502,7 @@ ${hist}
         paraGap: cfg.paraGap ?? 16,
         padY: cfg.padY ?? 20,
         padX: cfg.padX ?? 28,
+        sheetPadX: cfg.sheetPadX ?? 200,
       };
       if (!this.activeBook) return base;
       const st = this.bookState(this.activeBook.vaultPath);
@@ -3502,19 +3525,21 @@ ${hist}
         root.classList.toggle('mr-is-dark', isDark);
         root.classList.toggle('mr-is-light', !isDark);
         root.classList.toggle('mr-font-jinghua', cfg.fontFamily === 'jinghua');
-      root.classList.toggle('mr-immersive', !!this._immersive);
+        root.classList.toggle('mr-immersive', !!this._immersive);
         this.applyPaperBg();
       }
       const wrap = document.querySelector('.mr-body-wrap');
       if (wrap) {
         wrap.style.setProperty('--mr-padx', `${tp.padX}px`);
         wrap.style.setProperty('--mr-pady', `${tp.padY}px`);
+        wrap.style.setProperty('--mr-sheet-padx', `${tp.sheetPadX}px`);
       }
       const body = document.querySelector('.mr-body');
       if (body) {
         body.style.fontSize = `${tp.fontSize}px`;
         body.style.setProperty('--mr-lh', String(tp.lineHeight));
         body.style.setProperty('--mr-pgap', `${tp.paraGap}px`);
+        body.style.setProperty('--mr-sheet-padx', `${tp.sheetPadX}px`);
         body.style.fontFamily = cfg.fontFamily === 'songti' ? '"Songti SC", "STSong", "Noto Serif SC", serif' : '';
       }
       if (cfg.pageMode === 'page') window.dispatchEvent(new Event('resize'));
