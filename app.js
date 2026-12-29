@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v176';
+  const APP_VERSION = 'v177';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -2628,7 +2628,11 @@
 
       if (existing && existing.img) {
         const im = new Image();
-        im.onload = () => { ctx.drawImage(im, 0, 0, cv.width, cv.height); };
+        im.onload = () => {
+          const sc = Math.min(cv.width / im.width, cv.height / im.height, 1);
+          const dw = im.width * sc, dh = im.height * sc;
+          ctx.drawImage(im, (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
+        };
         im.src = existing.img;
       }
 
@@ -2692,7 +2696,30 @@
       foot.style.marginTop = '10px';
       const saveBtn = foot.createEl('button', { cls: 'mr-btn on', text: '📌 贴到书页' });
       saveBtn.onclick = async () => {
-        const dataUrl = cv.toDataURL('image/png');
+        const imgD = ctx.getImageData(0, 0, cv.width, cv.height);
+        const dArr = imgD.data;
+        let minX = cv.width, minY = cv.height, maxX = -1, maxY = -1;
+        for (let y = 0; y < cv.height; y += 2) {
+          for (let x = 0; x < cv.width; x += 2) {
+            if (dArr[(y * cv.width + x) * 4 + 3] > 8) {
+              if (x < minX) minX = x; if (x > maxX) maxX = x;
+              if (y < minY) minY = y; if (y > maxY) maxY = y;
+            }
+          }
+        }
+        let dataUrl;
+        if (maxX >= minX && maxY >= minY) {
+          const pad = 28;
+          const sx = Math.max(0, minX - pad), sy = Math.max(0, minY - pad);
+          const sw = Math.min(cv.width - sx, (maxX - minX) + pad * 2);
+          const sh = Math.min(cv.height - sy, (maxY - minY) + pad * 2);
+          const trimCv = document.createElement('canvas');
+          trimCv.width = Math.max(64, sw); trimCv.height = Math.max(48, sh);
+          trimCv.getContext('2d').drawImage(cv, sx, sy, sw, sh, 0, 0, trimCv.width, trimCv.height);
+          dataUrl = trimCv.toDataURL('image/png');
+        } else {
+          dataUrl = cv.toDataURL('image/png');
+        }
         if (existing) {
           existing.img = dataUrl;
           existing.bg = bgMode;

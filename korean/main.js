@@ -1840,7 +1840,11 @@ class KoreanCenterView extends ItemView {
 
     if (existingFn && existingFn.img) {
       const im = new Image();
-      im.onload = () => { ctx.drawImage(im, 0, 0, cv.width, cv.height); };
+      im.onload = () => {
+        const sc = Math.min(cv.width / im.width, cv.height / im.height, 1);
+        const dw = im.width * sc, dh = im.height * sc;
+        ctx.drawImage(im, (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
+      };
       im.src = existingFn.img;
     }
 
@@ -1905,7 +1909,30 @@ class KoreanCenterView extends ItemView {
     const saveBtn = foot.createEl('button', { cls: 'mdl-pwa-btn on', text: '📌 贴到本页' });
     saveBtn.style.flex = '1';
     saveBtn.onclick = async () => {
-      const dataUrl = cv.toDataURL('image/png');
+      const imgD = ctx.getImageData(0, 0, cv.width, cv.height);
+      const dArr = imgD.data;
+      let minX = cv.width, minY = cv.height, maxX = -1, maxY = -1;
+      for (let y = 0; y < cv.height; y += 2) {
+        for (let x = 0; x < cv.width; x += 2) {
+          if (dArr[(y * cv.width + x) * 4 + 3] > 8) {
+            if (x < minX) minX = x; if (x > maxX) maxX = x;
+            if (y < minY) minY = y; if (y > maxY) maxY = y;
+          }
+        }
+      }
+      let dataUrl;
+      if (maxX >= minX && maxY >= minY) {
+        const pad = 28;
+        const sx = Math.max(0, minX - pad), sy = Math.max(0, minY - pad);
+        const sw = Math.min(cv.width - sx, (maxX - minX) + pad * 2);
+        const sh2 = Math.min(cv.height - sy, (maxY - minY) + pad * 2);
+        const trimCv = document.createElement('canvas');
+        trimCv.width = Math.max(64, sw); trimCv.height = Math.max(48, sh2);
+        trimCv.getContext('2d').drawImage(cv, sx, sy, sw, sh2, 0, 0, trimCv.width, trimCv.height);
+        dataUrl = trimCv.toDataURL('image/png');
+      } else {
+        dataUrl = cv.toDataURL('image/png');
+      }
       const d = this.plugin.data;
       if (existingFn) {
         existingFn.img = dataUrl;
