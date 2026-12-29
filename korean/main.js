@@ -1140,24 +1140,46 @@ class KoreanCenterView extends ItemView {
       wrap.appendChild(qCard);
     }
 
-    const tileGrid = $('div', 'mks-home-tiles');
-    [
-      ['🎧', '精听课程', `已学 ${activeDays} / ${lessons.length} 课`, 'study'],
-      ['📚', '词库中心', `掌握 ${masteredCnt} 词 · 待复习 ${reviewDue}`, 'today'],
-      ['🗺', '语法地图', '5 大核心专题 · 点句直达', 'grammar'],
-      ['🎙', '录音对比', `已存 ${recCnt} 段跟读`, 'recordings']
-    ].forEach(([ic, t, sub, targetTab]) => {
-      const tile = $('button', 'mks-home-tile');
-      tile.append($('div', 'mks-ht-ic', ic), $('div', 'mks-ht-t', t), $('div', 'mks-ht-sub', sub));
-      tile.onclick = () => {
-        this.stopAudio();
-        this.tab = targetTab;
-        if (targetTab === 'study') this.studyPage = 'home';
-        this.render();
-      };
-      tileGrid.appendChild(tile);
+    const todayWords = [];
+    if (todayLesson) {
+      ((d.dailyVocab || {})[todayLesson.id] || []).forEach(v => {
+        const sp = splitKrZh(v.raw);
+        if (sp.kr) todayWords.push({ kr: sp.kr, zh: sp.zh, done: !!v.done });
+      });
+    }
+    (d.entries || []).filter(e => e && e.date === todayStr).slice(0, 6).forEach(e => {
+      if (e.kr) todayWords.push({ kr: e.kr, zh: e.zh || '', done: false });
     });
-    wrap.appendChild(tileGrid);
+
+    if (todayWords.length) {
+      const wCard = $('div', 'mks-daily-quote');
+      const wTop = $('div', 'mks-dq-top');
+      wTop.append($('span', 'mks-dq-lbl', `📌 今日韩语单词（${todayWords.length}）`));
+      wCard.appendChild(wTop);
+      const wChips = $('div', 'mks-home-wchips');
+      todayWords.forEach(w => {
+        const b = $('button', 'mks-home-wchip' + (w.done ? ' done' : ''));
+        b.append($('span', 'mks-hw-kr', w.kr));
+        if (w.zh) b.append($('span', 'mks-hw-zh', w.zh));
+        b.onclick = () => { this.speak(w.kr); this.lookupWord(w.kr, w.zh); };
+        wChips.appendChild(b);
+      });
+      wCard.appendChild(wChips);
+      wrap.appendChild(wCard);
+    }
+
+    const sumCard = $('div', 'mks-daily-quote');
+    const sumTop = $('div', 'mks-dq-top');
+    sumTop.append($('span', 'mks-dq-lbl', '🌿 学习小结与激励'));
+    sumCard.appendChild(sumTop);
+    sumCard.appendChild($('div', 'mks-home-sum', `累计完成 ${activeDays}/${lessons.length} 节精听 · 词库已掌握 ${masteredCnt} 词${reviewDue ? `（待复习 ${reviewDue} 词）` : ''} · 跟读录音 ${recCnt} 段`));
+    const cheers = [
+      '每天听懂一句、写满半页纸，韩语就悄悄变成你的日常啦。',
+      '不用背得十全十美，敢张口跟读、敢在纸上涂写就是进步。',
+      '碎片时间打开听两句，积累的红蓝笔记以后翻起来会超有成就感！'
+    ];
+    sumCard.appendChild($('div', 'mks-dq-zh', cheers[(activeDays + masteredCnt) % cheers.length]));
+    wrap.appendChild(sumCard);
   }
 
   renderStudyHome(wrap) {
@@ -1512,29 +1534,58 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
       dot.onclick = async () => { d.penColor = p.id; await this.plugin.saveData(d); this.render(); };
       penPick.appendChild(dot);
     });
-    const stickerBtn = $('button', 'mks-btn', '🏷 贴纸');
-    stickerBtn.title = '贴一张真实纸感便利贴/撕边纸';
-    stickerBtn.onclick = async () => {
-      cur.stickers = cur.stickers || [];
-      const styles = ['washi', 'curled', 'gridclip', 'kraft'];
-      const st = styles[cur.stickers.length % styles.length];
-      cur.stickers.push({
-        id: 'ks_' + Date.now(),
-        style: st,
-        x: 24 + (cur.stickers.length % 3) * 32,
-        y: 120 + (cur.stickers.length % 4) * 48,
-        rot: [-2, 1.5, -1, 2.5][cur.stickers.length % 4],
-        text: '',
-        penColor: curPen
+    const playAllBtn = $('button', 'mks-btn' + (this.playingAll ? ' on' : ''), this.playingAll ? '⏹ 停播' : '▶ 连播');
+    playAllBtn.onclick = () => this.playAll(cur.sentences || []);
+    const fullRecBtn = $('button', 'mks-btn' + (this._fullRecActive ? ' on' : ''), this._fullRecActive ? '⏹ 停录' : '🎙 整篇');
+    fullRecBtn.onclick = () => this.toggleFullRecord(cur);
+    const freeNoteBtn = $('button', 'mks-btn', '✎ 自由批注');
+    freeNoteBtn.title = '在纸面任意位置写自由批注（可拖拽/调大小/旋转）';
+    freeNoteBtn.onclick = async () => {
+      cur.freeNotes = cur.freeNotes || [];
+      cur.freeNotes.push({
+        id: 'fn_' + Date.now(),
+        x: 30 + (cur.freeNotes.length % 3) * 28,
+        y: 140 + (cur.freeNotes.length % 4) * 44,
+        w: 190, h: 74, rot: [-1.5, 1, -0.5, 1.5][cur.freeNotes.length % 4],
+        text: '', penColor: curPen
       });
       await this.plugin.saveData(d);
       this.render();
     };
+    const stickerBtn = $('button', 'mks-btn' + (this._stkMenu ? ' on' : ''), '🏷 贴纸');
+    stickerBtn.title = '选择不同样式的手账贴纸';
+    stickerBtn.onclick = () => { this._stkMenu = !this._stkMenu; this.render(); };
     const gradeBtn = $('button', 'mks-btn mks-teacher-btn' + (cur.teacherReview || cur._graded ? ' on' : ''), this._grading ? '🧑‍🏫 批改中…' : '🧑‍🏫 交给老师批改');
     gradeBtn.disabled = !!this._grading;
     gradeBtn.onclick = () => this.gradeWithTeacher(cur);
-    ctrlRow.append(mkModeSel(), blindBtn, spd, penPick, stickerBtn, gradeBtn);
+    ctrlRow.append(mkModeSel(), blindBtn, spd, playAllBtn, fullRecBtn, penPick, freeNoteBtn, stickerBtn, gradeBtn);
     wrap.appendChild(ctrlRow);
+    if (this._stkMenu) {
+      const sMenu = $('div', 'mks-stk-picker');
+      [
+        ['washi', '🩹 和纸胶带撕边纸'],
+        ['curled', '📌 卷角图钉便利贴'],
+        ['gridclip', '📎 回形针方格便签'],
+        ['kraft', '🍂 牛皮纸撕边条']
+      ].forEach(([stId, stLbl]) => {
+        const sb = $('button', 'mks-paper-chip', stLbl);
+        sb.onclick = async () => {
+          cur.stickers = cur.stickers || [];
+          cur.stickers.push({
+            id: 'ks_' + Date.now(), style: stId,
+            x: 24 + (cur.stickers.length % 3) * 30,
+            y: 120 + (cur.stickers.length % 4) * 44,
+            w: 180, h: 96, rot: [-2, 1.5, -1, 2][cur.stickers.length % 4],
+            text: '', penColor: curPen
+          });
+          this._stkMenu = false;
+          await this.plugin.saveData(d);
+          this.render();
+        };
+        sMenu.appendChild(sb);
+      });
+      wrap.appendChild(sMenu);
+    }
 
     // 实体手账书页容器（用读书/日记同款真实纸张壁纸，去一切机器方框与占位符）
     const PAPER_MAP = {
@@ -1654,22 +1705,6 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
       pitfalls.forEach(p => pfBox.appendChild($('div', 'mks-pitfall-item', '• ' + p)));
       pageWrap.appendChild(pfBox);
     }
-
-    const lSec = $('div', 'mks-sec');
-    const secTitle = this.studyMode === 'fullread'
-      ? '📖 全文朗读 & 整篇录音（点任意一句单独听）'
-      : this.studyMode === 'analyze'
-        ? '🧩 拆解句型（一词对一空，点韩语词可发音/查词）'
-        : '🎧 精听 & 听写（点骨架块可单独听发音）';
-    lSec.append(secTitle);
-    const lRight = $('div', 'mks-sec-right');
-    const modeSw = mkModeSel();
-    const fullRecBtn = $('button', 'mks-btn' + (this._fullRecActive ? ' on' : ''), this._fullRecActive ? '⏹ 结束并保存整篇' : '🎙 整篇录音(保存对比)');
-    fullRecBtn.onclick = () => this.toggleFullRecord(cur);
-    const playAllBtn = $('button', 'mks-btn' + (this.playingAll ? ' on' : ''), this.playingAll ? '⏹ 停止连播' : '▶ 整段连播');
-    playAllBtn.onclick = () => this.playAll(cur.sentences || []);
-    lRight.append(modeSw, fullRecBtn, playAllBtn); lSec.appendChild(lRight);
-    wrap.appendChild(lSec);
 
     if (this._audio) {
       const pBar = $('div', 'mks-player');
@@ -1855,9 +1890,9 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
         row.appendChild(unInp);
       }
 
-      if (s.note || s._showDict || d.blindMode) {
+      if (s.note || s._showDict) {
         const noteInp = $('input', 'mks-inline-pen');
-        noteInp.placeholder = d.blindMode ? '听写…' : '笔记…';
+        noteInp.placeholder = '';
         noteInp.value = s.note || '';
         noteInp.style.color = s.penColor || curPen;
         noteInp.oninput = () => {
@@ -1899,7 +1934,7 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
     pageWrap.appendChild(sSec);
     if (cur.speakPrompt) pageWrap.appendChild($('div', 'mks-hint', cur.speakPrompt));
     const ta = $('textarea', 'mks-inline-pen mks-inline-ta');
-    ta.rows = 2; ta.placeholder = '✎ 在纸尾随手写下你的口头造句…';
+    ta.rows = 2; ta.placeholder = '';
     ta.value = cur.speakText || '';
     ta.style.color = cur.speakPenColor || curPen;
     ta.oninput = () => {
@@ -1945,11 +1980,83 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
     pager.append(pPage, $('span', 'mks-pager-mid', `第 ${curIdx + 1} / ${lessons.length} 页`), nPage);
     pageWrap.appendChild(pager);
 
-    // 真实手账纸感贴纸层（和纸胶带撕边纸 / 卷角图钉便利贴 / 回形针方格便签 / 牛皮撕边条）
+    const attachTransform = (box, item, dragHandle, rotHandle, resHandle) => {
+      let mode = '', sx = 0, sy = 0, ox = 0, oy = 0, ow = 0, oh = 0, sa = 0, orot = 0;
+      const start = (m, cx, cy) => {
+        mode = m; sx = cx; sy = cy; ox = item.x || 0; oy = item.y || 0;
+        ow = item.w || 180; oh = item.h || 90; orot = item.rot || 0;
+        const rc = box.getBoundingClientRect();
+        sa = Math.atan2(cy - (rc.top + rc.height / 2), cx - (rc.left + rc.width / 2));
+      };
+      const move = (cx, cy) => {
+        if (!mode) return;
+        if (mode === 'drag') {
+          item.x = Math.max(4, ox + (cx - sx));
+          item.y = Math.max(10, oy + (cy - sy));
+          box.style.left = item.x + 'px'; box.style.top = item.y + 'px';
+        } else if (mode === 'resize') {
+          item.w = Math.max(110, ow + (cx - sx));
+          item.h = Math.max(44, oh + (cy - sy));
+          box.style.width = item.w + 'px'; box.style.minHeight = item.h + 'px';
+        } else if (mode === 'rotate') {
+          const rc = box.getBoundingClientRect();
+          const a = Math.atan2(cy - (rc.top + rc.height / 2), cx - (rc.left + rc.width / 2));
+          item.rot = Math.round((orot + (a - sa) * 180 / Math.PI) * 10) / 10;
+          box.style.transform = `rotate(${item.rot}deg)`;
+        }
+      };
+      const end = async () => { if (!mode) return; mode = ''; await this.plugin.saveData(d); };
+      dragHandle.onmousedown = e => { e.preventDefault(); start('drag', e.clientX, e.clientY); };
+      dragHandle.ontouchstart = e => { if (e.touches[0]) start('drag', e.touches[0].clientX, e.touches[0].clientY); };
+      if (rotHandle) {
+        rotHandle.onmousedown = e => { e.preventDefault(); e.stopPropagation(); start('rotate', e.clientX, e.clientY); };
+        rotHandle.ontouchstart = e => { e.stopPropagation(); if (e.touches[0]) start('rotate', e.touches[0].clientX, e.touches[0].clientY); };
+      }
+      if (resHandle) {
+        resHandle.onmousedown = e => { e.preventDefault(); e.stopPropagation(); start('resize', e.clientX, e.clientY); };
+        resHandle.ontouchstart = e => { e.stopPropagation(); if (e.touches[0]) start('resize', e.touches[0].clientX, e.touches[0].clientY); };
+      }
+      window.addEventListener('mousemove', e => move(e.clientX, e.clientY));
+      window.addEventListener('mouseup', end);
+      window.addEventListener('touchmove', e => { if (mode && e.touches[0]) { e.preventDefault(); move(e.touches[0].clientX, e.touches[0].clientY); } }, { passive: false });
+      window.addEventListener('touchend', end);
+    };
+
+    // 自由批注层（可任意拖拽、改宽高长短、旋转、换笔色）
+    (cur.freeNotes || []).forEach((fn, fi) => {
+      const box = $('div', 'mks-free-note');
+      box.style.left = (fn.x || 30) + 'px';
+      box.style.top = (fn.y || 140) + 'px';
+      box.style.width = (fn.w || 190) + 'px';
+      box.style.minHeight = (fn.h || 74) + 'px';
+      box.style.transform = `rotate(${fn.rot || 0}deg)`;
+      const dragBar = $('div', 'mks-fn-drag', '⠿');
+      const tools = $('div', 'mks-stk-tools');
+      const rotH = $('button', 'mks-stk-tbtn', '⟳'); rotH.title = '按住拖动旋转';
+      const delB = $('button', 'mks-stk-tbtn', '✕');
+      delB.onclick = async e => { e.stopPropagation(); cur.freeNotes.splice(fi, 1); await this.plugin.saveData(d); this.render(); };
+      tools.append(rotH, delB);
+      const taFn = $('textarea', 'mks-stk-ta');
+      taFn.placeholder = '自由批注…';
+      taFn.value = fn.text || '';
+      taFn.style.color = fn.penColor || curPen;
+      taFn.oninput = () => {
+        fn.text = taFn.value; fn.penColor = d.penColor || '#1D4E89';
+        taFn.style.color = fn.penColor; this.plugin.saveData(d);
+      };
+      const resH = $('div', 'mks-res-handle', '◢');
+      box.append(dragBar, tools, taFn, resH);
+      attachTransform(box, fn, dragBar, rotH, resH);
+      pageWrap.appendChild(box);
+    });
+
+    // 真实手账纸感贴纸层（4种样式，支持拖拽、改大小长短、旋转）
     (cur.stickers || []).forEach((stk, si) => {
       const box = $('div', `mks-stk mks-stk-${stk.style || 'washi'}`);
       box.style.left = (stk.x || 24) + 'px';
       box.style.top = (stk.y || 120) + 'px';
+      if (stk.w) box.style.width = stk.w + 'px';
+      if (stk.h) box.style.minHeight = stk.h + 'px';
       box.style.transform = `rotate(${stk.rot || 0}deg)`;
       const topDeco = $('div', 'mks-stk-deco');
       const tools = $('div', 'mks-stk-tools');
@@ -1961,6 +2068,7 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
         stk.style = stCycle[(stCycle.indexOf(stk.style || 'washi') + 1) % stCycle.length];
         await this.plugin.saveData(d); this.render();
       };
+      const rotH = $('button', 'mks-stk-tbtn', '⟳'); rotH.title = '按住拖动旋转';
       const delBtn = $('button', 'mks-stk-tbtn', '✕');
       delBtn.title = '撕掉';
       delBtn.onclick = async (e) => {
@@ -1968,7 +2076,7 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
         cur.stickers.splice(si, 1);
         await this.plugin.saveData(d); this.render();
       };
-      tools.append(chBtn, delBtn);
+      tools.append(chBtn, rotH, delBtn);
       const taStk = $('textarea', 'mks-stk-ta');
       taStk.placeholder = '写点什么…';
       taStk.value = stk.text || '';
@@ -1979,30 +2087,9 @@ ${sents.map((s, i) => `${i}. 原文：「${s.kr}」｜学生听写：「${s.note
         taStk.style.color = stk.penColor;
         this.plugin.saveData(d);
       };
-      box.append(topDeco, tools, taStk);
-
-      let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
-      const startDrag = (cx, cy) => {
-        dragging = true; sx = cx; sy = cy; ox = stk.x || 0; oy = stk.y || 0;
-      };
-      const moveDrag = (cx, cy) => {
-        if (!dragging) return;
-        stk.x = Math.max(4, ox + (cx - sx));
-        stk.y = Math.max(10, oy + (cy - sy));
-        box.style.left = stk.x + 'px';
-        box.style.top = stk.y + 'px';
-      };
-      const endDrag = async () => {
-        if (!dragging) return;
-        dragging = false;
-        await this.plugin.saveData(d);
-      };
-      topDeco.onmousedown = (e) => { e.preventDefault(); startDrag(e.clientX, e.clientY); };
-      window.addEventListener('mousemove', e => moveDrag(e.clientX, e.clientY));
-      window.addEventListener('mouseup', endDrag);
-      topDeco.ontouchstart = (e) => { if (e.touches[0]) startDrag(e.touches[0].clientX, e.touches[0].clientY); };
-      topDeco.ontouchmove = (e) => { if (e.touches[0]) { e.preventDefault(); moveDrag(e.touches[0].clientX, e.touches[0].clientY); } };
-      topDeco.ontouchend = endDrag;
+      const resH = $('div', 'mks-res-handle', '◢');
+      box.append(topDeco, tools, taStk, resH);
+      attachTransform(box, stk, topDeco, rotH, resH);
       pageWrap.appendChild(box);
     });
   }
