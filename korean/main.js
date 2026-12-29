@@ -2063,6 +2063,24 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       pageWrap.appendChild(cBox);
     }
 
+    if (/复习|总复习|回顾/.test(`${cur.title || ''} ${cur.dayLabel || ''}`)) {
+      const sameWeek = lessons.filter(l => l.id !== cur.id && l.week === cur.week);
+      const revList = sameWeek.length ? sameWeek : lessons.filter(l => l.id < cur.id).slice(-3);
+      if (revList.length) {
+        const rBox = $('div', 'mks-conj-card');
+        rBox.appendChild($('div', 'mks-conj-title', '📋 本次需复习的句型与变形清单'));
+        revList.forEach(rl => {
+          const rRule = getDailyConjugationRule(rl);
+          const itemBtn = $('div', 'mks-conj-ex');
+          itemBtn.style.cursor = 'pointer';
+          itemBtn.textContent = `• ${rl.dayLabel || rl.id}｜${rl.targetPattern || rl.title}${rRule ? ` ＋ 变形：${rRule.title}` : ''}`;
+          itemBtn.onclick = () => { this.studyId = rl.id; this.render(); };
+          rBox.appendChild(itemBtn);
+        });
+        pageWrap.appendChild(rBox);
+      }
+    }
+
     const pitfalls = detectLessonPitfalls(cur);
     if (pitfalls.length) {
       const pfBox = $('div', 'mks-pitfall');
@@ -2318,6 +2336,9 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
     sSec.append('🗣️ 口头造句');
     pageWrap.appendChild(sSec);
     if (cur.speakPrompt) pageWrap.appendChild($('div', 'mks-hint', cur.speakPrompt));
+    if (conj) {
+      pageWrap.appendChild($('div', 'mks-hint', `🎯 造句要求：请同时用上${cur.targetPattern ? `句型「${cur.targetPattern}」与` : ''}今日变形「${conj.title}」来造句。`));
+    }
     const og = tRev && tRev.oral ? tRev.oral : null;
     const oKey = `o-${cur.id}`;
     const isOShort = String(cur.speakText || '').trim().length > 0 && String(cur.speakText || '').trim().length < 24;
