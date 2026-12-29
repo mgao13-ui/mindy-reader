@@ -446,13 +446,36 @@ function detectLessonPitfalls(cur) {
   return out.slice(0, 2);
 }
 
-function guessGrammarTopic(text) {
+function guessGrammarPoint(text) {
   const s = String(text || '');
-  if (/반말|해요|습니다|敬语|세요|실/.test(s)) return 'polite';
-  if (/불규칙|不规则|들어|더워|몰라|어때/.test(s)) return 'irregular';
-  if (/에서|에|안|못|은|는|이|가|으로|助词/.test(s)) return 'particles';
-  return 'tenses';
+  if (/습니다|ㅂ니다|세요|반말|해요|敬语/.test(s)) return { topicId: 'polite', itemMatch: /습니다|ㅂ니다/.test(s) ? '正式体' : (/세요/.test(s) ? '敬语' : '礼貌体') };
+  if (/불규칙|不规则|들어|더워|몰라|어때|고마워|걸어/.test(s)) return { topicId: 'irregular', itemMatch: /들어|걸어|ㄷ/.test(s) ? 'ㄷ' : (/더워|고마워|ㅂ/.test(s) ? 'ㅂ' : '르') };
+  if (/고 싶|을 수|ㄹ 수|어야|아야|기 전에|ㄴ 후에|려고|ㄹ 줄|것 같|때문에|지만|아서|어서|고 있/.test(s)) {
+    let m = '';
+    if (/고 싶/.test(s)) m = '고 싶다';
+    else if (/수 있|수 없/.test(s)) m = '수 있다';
+    else if (/어야|아야/.test(s)) m = '아야';
+    else if (/기 전에|후에/.test(s)) m = '전에';
+    else if (/려고/.test(s)) m = '려고';
+    else if (/줄 알/.test(s)) m = '줄 알';
+    else if (/고 있/.test(s)) m = '고 있다';
+    return { topicId: 'patterns', itemMatch: m };
+  }
+  if (/에서|에|안|못|은|는|이|가|을|를|으로|로|하고|와|과|助词/.test(s)) {
+    let m = '';
+    if (/에서/.test(s)) m = '에서';
+    else if (/에/.test(s)) m = '에';
+    else if (/안|못/.test(s)) m = '안';
+    else if (/은|는|이|가/.test(s)) m = '은/는';
+    else if (/으로|로/.test(s)) m = '으로';
+    return { topicId: 'particles', itemMatch: m };
+  }
+  if (/았|었|겠|을 거|ㄹ 거|定语|过去|将来|现在/.test(s)) {
+    return { topicId: 'tenses', itemMatch: /았|었|过去/.test(s) ? '过去' : (/겠|거|将来/.test(s) ? '将来' : '现在') };
+  }
+  return { topicId: 'tenses', itemMatch: '' };
 }
+function guessGrammarTopic(text) { return guessGrammarPoint(text).topicId; }
 
 function scrambleChunks(chunks) {
   const arr = chunks.map((text, idx) => ({ text, idx }));
@@ -469,7 +492,7 @@ class KoreanCenterView extends ItemView {
   constructor(leaf, plugin) {
     super(leaf);
     this.plugin = plugin;
-    this.tab = 'study'; // study | today | library | review
+    this.tab = 'home'; // home | study | grammar | today | library | review | recordings
     this.studyPage = 'home'; // home | day
     this.studyMode = 'dictation'; // dictation | fullread | analyze
     this.grammarTopic = 'polite';
@@ -1053,6 +1076,90 @@ class KoreanCenterView extends ItemView {
     });
   }
 
+  renderHomeDashboard(wrap) {
+    const d = this.plugin.data;
+    const lessons = d.lessons || [];
+    const todayStr = todayKey();
+    const todayLesson = lessons.find(l => l.id === todayStr) || lessons[0];
+
+    if (todayLesson) {
+      const hero = $('div', 'mks-hero-card');
+      const hLeft = $('div', 'mks-hero-left');
+      const badgeRow = $('div', 'mks-hero-badges');
+      badgeRow.append(
+        $('span', 'mks-hero-badge', `📅 ${todayLesson.dayLabel}`),
+        $('span', 'mks-hero-wk', todayLesson.week || '')
+      );
+      const hTitle = $('div', 'mks-hero-title', todayLesson.title);
+      const tvList = (d.dailyVocab || {})[todayLesson.id] || [];
+      const tvDone = tvList.filter(x => x.done).length;
+      const tsDone = (todayLesson.sentences || []).filter(x => x.status === 'done').length;
+      const tsTot = (todayLesson.sentences || []).length;
+      const progTxt = tsTot
+        ? `今日 3 词 ${tvDone}/${tvList.length || 3} · 精听句 ${tsDone}/${tsTot}`
+        : `今日 3 词 ${tvDone}/${tvList.length || 3} · 随时开听`;
+      hLeft.append(badgeRow, hTitle, $('div', 'mks-hero-sub', progTxt));
+
+      const hRight = $('div', 'mks-hero-right');
+      const goBtn = $('button', 'mks-hero-go', '▶ 开始今日精听');
+      goBtn.onclick = async () => {
+        d.activeDayId = todayLesson.id;
+        this.tab = 'study';
+        this.studyPage = 'day';
+        await this.ensureDailyVocab(todayLesson.id);
+        await this.plugin.saveData(d);
+        this.render();
+      };
+      hRight.appendChild(goBtn);
+      hero.append(hLeft, hRight);
+      wrap.appendChild(hero);
+    }
+
+    const activeDays = lessons.filter(l => {
+      const vl = (d.dailyVocab || {})[l.id] || [];
+      return vl.some(x => x.done) || (l.sentences || []).some(s => s.status === 'done') || !!l.rawMd;
+    }).length;
+    const masteredCnt = Object.values(d.wordbank || {}).filter(w => w && w.status === 'mastered').length;
+    const reviewDue = Object.values(d.wordbank || {}).filter(w => w && w.status === 'learning').length;
+    const recCnt = (d.recordings || []).length;
+
+    const quotePool = [];
+    lessons.forEach(l => (l.sentences || []).forEach(s => { if (s.ko && s.zh) quotePool.push({ ko: s.ko, zh: s.zh }); }));
+    if (!quotePool.length) (this.libItems || []).forEach(it => { if (it.ko && it.zh) quotePool.push({ ko: it.ko, zh: it.zh }); });
+    if (quotePool.length) {
+      let hash = 0;
+      for (let i = 0; i < todayStr.length; i++) hash = (hash * 31 + todayStr.charCodeAt(i)) >>> 0;
+      const pick = quotePool[hash % quotePool.length];
+      const qCard = $('div', 'mks-daily-quote');
+      const qTop = $('div', 'mks-dq-top');
+      qTop.append($('span', 'mks-dq-lbl', '✨ 每日一句韩语'));
+      const spk = $('button', 'mks-dq-spk', '🔊 发音');
+      spk.onclick = () => this.speak(pick.ko);
+      qTop.appendChild(spk);
+      qCard.append(qTop, $('div', 'mks-dq-ko', pick.ko), $('div', 'mks-dq-zh', pick.zh));
+      wrap.appendChild(qCard);
+    }
+
+    const tileGrid = $('div', 'mks-home-tiles');
+    [
+      ['🎧', '精听课程', `已学 ${activeDays} / ${lessons.length} 课`, 'study'],
+      ['📚', '词库中心', `掌握 ${masteredCnt} 词 · 待复习 ${reviewDue}`, 'today'],
+      ['🗺', '语法地图', '5 大核心专题 · 点句直达', 'grammar'],
+      ['🎙', '录音对比', `已存 ${recCnt} 段跟读`, 'recordings']
+    ].forEach(([ic, t, sub, targetTab]) => {
+      const tile = $('button', 'mks-home-tile');
+      tile.append($('div', 'mks-ht-ic', ic), $('div', 'mks-ht-t', t), $('div', 'mks-ht-sub', sub));
+      tile.onclick = () => {
+        this.stopAudio();
+        this.tab = targetTab;
+        if (targetTab === 'study') this.studyPage = 'home';
+        this.render();
+      };
+      tileGrid.appendChild(tile);
+    });
+    wrap.appendChild(tileGrid);
+  }
+
   renderStudyHome(wrap) {
     const d = this.plugin.data;
     const lessons = d.lessons || [];
@@ -1378,7 +1485,9 @@ class KoreanCenterView extends ItemView {
     const gRight = $('div', 'mks-sec-right');
     const gMapBtn = $('button', 'mks-btn', '🗺 语法地图 →');
     gMapBtn.onclick = () => {
-      this.grammarTopic = guessGrammarTopic((cur.grammar || []).join(' ') + ' ' + (cur.targetPattern || ''));
+      const gp = guessGrammarPoint((cur.grammar || []).join(' ') + ' ' + (cur.targetPattern || '') + ' ' + (cur.title || ''));
+      this.grammarTopic = gp.topicId;
+      this._grammarFocus = gp.itemMatch || (cur.targetPattern || cur.title || '');
       this._grammarReturn = { tab: 'study', studyPage: 'day', label: `${cur.dayLabel || cur.id} 精听` };
       this.tab = 'grammar';
       this.render();
@@ -1465,7 +1574,9 @@ class KoreanCenterView extends ItemView {
         const gramBtn = $('button', 'mks-btn', '🗺 语法');
         gramBtn.title = '跳到语法地图看规律，看完可一键跳回';
         gramBtn.onclick = () => {
-          this.grammarTopic = guessGrammarTopic(s.kr + ' ' + (cur.targetPattern || ''));
+          const gp = guessGrammarPoint(s.kr + ' ' + (cur.targetPattern || '') + ' ' + (cur.grammar || []).join(' '));
+          this.grammarTopic = gp.topicId;
+          this._grammarFocus = gp.itemMatch || (cur.targetPattern || '');
           this._grammarReturn = { tab: 'study', studyPage: 'day', label: `拆解第 ${idx + 1} 句` };
           this.tab = 'grammar';
           this.render();
@@ -1553,7 +1664,9 @@ class KoreanCenterView extends ItemView {
       const gramBtn = $('button', 'mks-btn', '🗺 语法');
       gramBtn.title = '跳到语法地图看规律，看完可一键跳回';
       gramBtn.onclick = () => {
-        this.grammarTopic = guessGrammarTopic(s.kr + ' ' + (cur.targetPattern || ''));
+        const gp = guessGrammarPoint(s.kr + ' ' + (cur.targetPattern || '') + ' ' + (cur.grammar || []).join(' '));
+        this.grammarTopic = gp.topicId;
+        this._grammarFocus = gp.itemMatch || (cur.targetPattern || '');
         this._grammarReturn = { tab: 'study', studyPage: 'day', label: `精听第 ${idx + 1} 句` };
         this.tab = 'grammar';
         this.render();
@@ -2351,6 +2464,17 @@ class KoreanCenterView extends ItemView {
         card.appendChild(p);
       });
     }
+    if (this._grammarFocus) {
+      const focusPat = String(this._grammarFocus).toLowerCase();
+      setTimeout(() => {
+        const rows = [...card.querySelectorAll('.mgm-row, .mgm-item, .mgm-subcard, .mgm-pat-row, .mgm-ex-row')];
+        const hit = rows.find(r => (r.textContent || '').toLowerCase().includes(focusPat));
+        if (hit) {
+          hit.classList.add('mgm-focus-hit');
+          hit.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }, 60);
+    }
     wrap.appendChild(card);
   }
 
@@ -2365,6 +2489,7 @@ class KoreanCenterView extends ItemView {
     const isVocabGroup = ['today', 'library', 'review'].includes(this.tab);
     const activeDock = isVocabGroup ? 'vocab' : this.tab;
     const titleMap = {
+      home: '🇰🇷 韩语主页',
       study: '🎧 精听·Vitamin',
       grammar: '🗺 语法地图',
       today: '📚 词库中心',
@@ -2453,7 +2578,9 @@ class KoreanCenterView extends ItemView {
       setTimeout(() => qInp.focus(), 0);
     }
 
-    if (this.tab === 'study') {
+    if (this.tab === 'home') {
+      this.renderHomeDashboard(wrap);
+    } else if (this.tab === 'study') {
       if (this.studyPage === 'home') this.renderStudyHome(wrap);
       else this.renderStudyDay(wrap);
     } else if (this.tab === 'grammar') this.renderGrammarMap(wrap);
@@ -2467,6 +2594,7 @@ class KoreanCenterView extends ItemView {
     if (!inActiveLesson) {
       const dock = $('div', 'mdl-bottom-dock');
       [
+        ['home', '🏠', '主页'],
         ['study', '🎧', '精听'],
         ['grammar', '🗺', '语法'],
         ['vocab', '📚', '词库'],
