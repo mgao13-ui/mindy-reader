@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v212';
+  const APP_VERSION = 'v213';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -2616,9 +2616,14 @@ ${hist}
           if (printBody) {
             printBody.innerHTML = liveBody.innerHTML;
             printBody.className = liveBody.className;
+            printBody.classList.remove('is-two-spread');
             printBody.style.zoom = '';
             printBody.style.transform = '';
             printBody.style.transformOrigin = '';
+            printBody.querySelectorAll('.mr-a4-sheet').forEach(s => {
+              s.style.display = '';
+              s.classList.remove('mr-spread-left', 'mr-spread-right');
+            });
           }
         }
         stage.appendChild(shell);
