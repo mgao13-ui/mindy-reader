@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v187';
+  const APP_VERSION = 'v188';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -964,6 +964,44 @@
       return typeof ov === 'boolean' ? ov : !!this.data.settings.bubbleEnabled;
     }
 
+    paginateBodyIntoSheets(bodyEl) {
+      if (!bodyEl || !bodyEl.isConnected) return;
+      if (/活着/.test(this.activeBook?.title || '')) return;
+      const kids = Array.from(bodyEl.children).filter(el => !el.classList.contains('mr-a4-sheet'));
+      if (!kids.length) return;
+      const firstSlot = bodyEl.querySelector('.mr-para-slot') || kids[0];
+      const textW = Math.max(320, Math.round(firstSlot.getBoundingClientRect().width || bodyEl.getBoundingClientRect().width || 560));
+      const maxContentH = Math.max(520, Math.round(textW * 1.24));
+      const groups = [[]];
+      let curH = 0;
+      kids.forEach(el => {
+        const h = Math.max(18, Math.round(el.getBoundingClientRect().height || el.offsetHeight || 28)) + 10;
+        if (groups[groups.length - 1].length > 0 && curH + h > maxContentH) {
+          groups.push([el]);
+          curH = h;
+        } else {
+          groups[groups.length - 1].push(el);
+          curH += h;
+        }
+      });
+      bodyEl.classList.add('is-a4-paged');
+      groups.forEach((grp, gi) => {
+        const sheet = document.createElement('div');
+        sheet.className = 'mr-a4-sheet';
+        sheet.style.minHeight = `${maxContentH + 92}px`;
+        grp.forEach(el => sheet.appendChild(el));
+        const num = document.createElement('div');
+        num.className = 'mr-sheet-num';
+        num.textContent = `第 ${gi + 1} 页 / 共 ${groups.length} 页`;
+        sheet.appendChild(num);
+        bodyEl.appendChild(sheet);
+      });
+      bodyEl.querySelectorAll('.mr-inline-thread[data-ann-id]').forEach(box => {
+        const mk = box.parentElement && box.parentElement.querySelector(`mark[data-ann="${box.dataset.annId}"]`);
+        if (mk) box.style.top = `${mk.offsetTop}px`;
+      });
+    }
+
     paraHtml(t, paraIdx) {
       const st = this.bookState(this.activeBook.vaultPath);
       const findRange = (str, q, occ = 0) => {
@@ -1716,6 +1754,7 @@
         fp.onclick = async () => { if (this.idx > 0) { this.idx--; st.scrollRatio = 0; await this.persistTime(); this.render(); } };
         fn.onclick = async () => { if (this.idx < this.activeBook.chapters.length - 1) { this.idx++; st.scrollRatio = 0; await this.persistTime(); this.render(); } };
         requestAnimationFrame(() => {
+          this.paginateBodyIntoSheets(body);
           if (this._jumpToPara !== undefined) {
             const pEl = body.querySelector(`[data-para="${this._jumpToPara}"]`);
             this._jumpToPara = undefined;
@@ -2444,7 +2483,7 @@ ${hist}
         const stage = document.createElement('div');
         stage.id = 'mr-print-stage';
         const shell = buildShell(idxs);
-        const screenBodyW = Math.round(document.querySelector('.mr-body')?.getBoundingClientRect().width || 564);
+        const screenBodyW = Math.round(document.querySelector('.mr-a4-sheet .mr-para-slot')?.getBoundingClientRect().width || document.querySelector('.mr-body')?.getBoundingClientRect().width || 564);
         shell.querySelectorAll('.mr-body').forEach(bEl => {
           bEl.style.width = `${screenBodyW}px`;
           bEl.style.maxWidth = `${screenBodyW}px`;
@@ -2452,6 +2491,7 @@ ${hist}
         stage.appendChild(shell);
         stage.style.cssText = 'display:block;position:fixed;left:-99999px;top:0;width:1100px;';
         document.body.appendChild(stage);
+        shell.querySelectorAll('.mr-body').forEach(bEl => this.paginateBodyIntoSheets(bEl));
         stage.querySelectorAll('.mr-inline-thread[data-ann-id]').forEach(box => {
           const mk = box.parentElement && box.parentElement.querySelector(`mark[data-ann="${box.dataset.annId}"]`);
           if (mk) box.style.top = `${mk.offsetTop}px`;

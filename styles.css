@@ -1612,6 +1612,31 @@ html, body, #app {
 }
 
 #mr-print-stage { display: none; }
+.mr-body.is-a4-paged {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+  padding: 12px 0 40px !important;
+}
+.mr-a4-sheet {
+  position: relative;
+  background: var(--background-primary, #FAF8F4);
+  border: 1px solid rgba(140, 120, 95, 0.18);
+  border-radius: 4px;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+  padding: 44px clamp(20px, 7vw, 96px) 52px;
+  margin: 0 auto 22px;
+  box-sizing: border-box;
+}
+.mr-sheet-num {
+  position: absolute;
+  right: 18px;
+  bottom: 14px;
+  font-size: 11px;
+  color: var(--text-muted);
+  opacity: 0.72;
+  user-select: none;
+}
 @media print {
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   html, body {
@@ -1658,6 +1683,19 @@ html, body, #app {
   #mr-print-stage .mr-inline-thread.mr-ann-near-left:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) { left: -196px !important; right: auto !important; }
   #mr-print-stage .mr-inline-thread.mr-ann-near-right:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom) { right: -196px !important; left: auto !important; }
   #mr-print-stage .mr-print-chap { padding: 12px 0; break-after: page; page-break-after: always; }
+  #mr-print-stage .mr-a4-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 auto !important;
+    padding: 18px 80px 24px !important;
+    min-height: 0 !important;
+    break-after: page !important;
+    page-break-after: always !important;
+  }
+  #mr-print-stage .mr-a4-sheet:last-child {
+    break-after: auto !important;
+    page-break-after: auto !important;
+  }
   #mr-print-stage .mr-print-chap:last-child { break-after: auto; page-break-after: auto; }
 }
 
