@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v171';
+  const APP_VERSION = 'v172';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1663,12 +1663,13 @@
     }
 
     renderIndexTabRail(root, body, st) {
-      root.querySelectorAll('.mr-tab-rail').forEach(x => x.remove());
-      body.querySelectorAll('.mr-inline-index-tab').forEach(x => x.remove());
+      root.querySelectorAll('.mr-tab-rail, .mr-inline-index-tab').forEach(x => x.remove());
       const tabs = st.indexTabs || [];
       if (!tabs.length) return;
       const wrapEl = body.closest('.mr-body-wrap') || body.parentElement;
       if (wrapEl && getComputedStyle(wrapEl).position === 'static') wrapEl.style.position = 'relative';
+      const vpEl = body.closest('.mr-vp') || wrapEl;
+      const isPaged = !!(wrapEl && wrapEl.classList.contains('is-paged'));
 
       const hereTabs = [];
       const otherTabs = [];
@@ -1704,7 +1705,8 @@
           } else {
             const pEl = body.querySelector(`[data-para="${tb.paraIdx || 0}"]`);
             if (pEl) {
-              pEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              if (isPaged && this._jumpPageToPara) this._jumpPageToPara(pEl);
+              else pEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
               pEl.classList.add('mr-flash');
               setTimeout(() => pEl.classList.remove('mr-flash'), 1500);
             }
@@ -1713,14 +1715,21 @@
         return btn;
       };
 
-      // 本章书签直接贴在对应段落右侧，随书页滚动一起移动
+      const vr = vpEl ? vpEl.getBoundingClientRect() : null;
+      const wr = wrapEl ? wrapEl.getBoundingClientRect() : null;
       hereTabs.forEach(({ tb, ti }, idxInChap) => {
         const pEl = body.querySelector(`[data-para="${tb.paraIdx || 0}"]`);
-        const btn = mkTabEl(tb, ti, true);
-        if (pEl && wrapEl) {
+        if (pEl && wrapEl && wr) {
+          const r = pEl.getBoundingClientRect();
+          if (isPaged && vr && (r.right <= vr.left + 4 || r.left >= vr.right - 4)) {
+            otherTabs.push({ tb, ti });
+            return;
+          }
+          const btn = mkTabEl(tb, ti, true);
+          const topY = isPaged ? (r.top - wr.top) : (r.top - wr.top + wrapEl.scrollTop);
           btn.style.position = 'absolute';
           btn.style.right = '0';
-          btn.style.top = `${Math.max(12, pEl.offsetTop + (idxInChap % 3) * 28)}px`;
+          btn.style.top = `${Math.max(12, topY + (idxInChap % 3) * 28)}px`;
           btn.style.zIndex = '25';
           wrapEl.appendChild(btn);
         } else {
@@ -1829,7 +1838,18 @@
         const pTxt = isTwo && endP > pageIdx + 1 ? `${pageIdx + 1}-${endP}` : `${pageIdx + 1}`;
         footInfo.textContent = `第 ${pTxt}/${totalPages} 页 · ${(curChap.title || '').slice(0, 10)}`;
         st.pageRatio = pageIdx / Math.max(1, totalPages - 1);
+        requestAnimationFrame(() => this.renderIndexTabRail(root, body, st));
         if (save) await this.saveAll();
+      };
+      this._jumpPageToPara = pEl => {
+        if (!pEl || !step) return;
+        const r = pEl.getBoundingClientRect();
+        const br = body.getBoundingClientRect();
+        const relLeft = r.left - br.left;
+        let targetPage = Math.floor(relLeft / step);
+        if (isTwo && targetPage % 2 === 1 && targetPage > 0) targetPage--;
+        pageIdx = Math.max(0, Math.min(totalPages - 1, targetPage));
+        applyPage(true);
       };
       const goPrev = async () => {
         const delta = isTwo ? 2 : 1;
