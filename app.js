@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v166';
+  const APP_VERSION = 'v167';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1654,16 +1654,28 @@
 
     renderIndexTabRail(root, body, st) {
       root.querySelectorAll('.mr-tab-rail').forEach(x => x.remove());
+      body.querySelectorAll('.mr-inline-index-tab').forEach(x => x.remove());
       const tabs = st.indexTabs || [];
       if (!tabs.length) return;
-      const rail = root.createDiv('mr-tab-rail');
+      const wrapEl = body.closest('.mr-body-wrap') || body.parentElement;
+      if (wrapEl && getComputedStyle(wrapEl).position === 'static') wrapEl.style.position = 'relative';
+
+      const hereTabs = [];
+      const otherTabs = [];
       tabs.forEach((tb, ti) => {
-        const btn = rail.createDiv('mr-index-tab' + (tb.chapterIdx === this.idx ? ' is-here' : ''));
+        if (tb.chapterIdx === this.idx) hereTabs.push({ tb, ti });
+        else otherTabs.push({ tb, ti });
+      });
+
+      const mkTabEl = (tb, ti, isInline) => {
+        const btn = document.createElement('div');
+        btn.className = 'mr-index-tab' + (isInline ? ' mr-inline-index-tab' : '') + (tb.chapterIdx === this.idx ? ' is-here' : '');
         btn.style.setProperty('--tab-c', tb.color || '#5CE176');
         btn.title = `${this.activeBook.chapters[tb.chapterIdx]?.title || ''} · ${tb.label || tb.quote || '书签'}`;
-        btn.createSpan({ cls: 'mr-index-tip' });
-        btn.createSpan({ cls: 'mr-index-lbl', text: (tb.label || tb.quote || `第${tb.chapterIdx + 1}章`).slice(0, 6) });
-        const del = btn.createEl('button', { cls: 'mr-index-del', text: '×' });
+        const tip = document.createElement('span'); tip.className = 'mr-index-tip';
+        const lbl = document.createElement('span'); lbl.className = 'mr-index-lbl';
+        lbl.textContent = (tb.label || tb.quote || `第${tb.chapterIdx + 1}章`).slice(0, 6);
+        const del = document.createElement('button'); del.className = 'mr-index-del'; del.textContent = '×';
         del.title = '撕掉这个书签';
         del.onclick = async ev => {
           ev.stopPropagation();
@@ -1671,6 +1683,7 @@
           await this.saveAll();
           this.renderIndexTabRail(root, body, st);
         };
+        btn.append(tip, lbl, del);
         btn.onclick = async () => {
           if (tb.chapterIdx !== this.idx) {
             this.idx = tb.chapterIdx;
@@ -1687,7 +1700,28 @@
             }
           }
         };
+        return btn;
+      };
+
+      // 本章书签直接贴在对应段落右侧，随书页滚动一起移动
+      hereTabs.forEach(({ tb, ti }, idxInChap) => {
+        const pEl = body.querySelector(`[data-para="${tb.paraIdx || 0}"]`);
+        const btn = mkTabEl(tb, ti, true);
+        if (pEl && wrapEl) {
+          btn.style.position = 'absolute';
+          btn.style.right = '0';
+          btn.style.top = `${Math.max(12, pEl.offsetTop + (idxInChap % 3) * 28)}px`;
+          btn.style.zIndex = '25';
+          wrapEl.appendChild(btn);
+        } else {
+          otherTabs.push({ tb, ti });
+        }
       });
+
+      if (otherTabs.length) {
+        const rail = root.createDiv('mr-tab-rail');
+        otherTabs.forEach(({ tb, ti }) => rail.appendChild(mkTabEl(tb, ti, false)));
+      }
     }
 
     openIndexTabModal(root, paraIdx, quote, targetChapIdx) {
