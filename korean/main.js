@@ -3151,11 +3151,32 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
           bdGrid.appendChild(cell);
         });
         bdBox.appendChild(bdGrid);
-        const nInp = $('input', 'mks-note-line');
-        nInp.placeholder = '✎ 记一句这句的语法/语序心得…';
-        nInp.value = e.note || '';
-        nInp.oninput = () => { e.note = nInp.value; this.plugin.saveData(this.plugin.data); };
-        bdBox.appendChild(nInp);
+        const hasNote = Boolean((e.note || '').trim()) || e._noteOpen;
+        if (hasNote) {
+          const nInp = $('input', 'mks-note-line');
+          nInp.placeholder = '✎ 记一句这句的语法/语序心得…';
+          nInp.value = e.note || '';
+          nInp.oninput = () => { e.note = nInp.value; this.plugin.saveData(this.plugin.data); };
+          nInp.onblur = () => {
+            if (!(nInp.value || '').trim()) {
+              e._noteOpen = false;
+              this.render();
+            }
+          };
+          bdBox.appendChild(nInp);
+          if (e._noteFocus) {
+            delete e._noteFocus;
+            setTimeout(() => nInp.focus(), 0);
+          }
+        } else {
+          const addNoteBtn = $('button', 'mks-note-add-btn', '+ 记语法/语序心得（可选）');
+          addNoteBtn.onclick = () => {
+            e._noteOpen = true;
+            e._noteFocus = true;
+            this.render();
+          };
+          bdBox.appendChild(addNoteBtn);
+        }
         box.appendChild(bdBox);
       }
     };
@@ -3173,7 +3194,14 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       return;
     }
 
-    if (!this.selectedTodayDate) this.selectedTodayDate = dates.includes(today) ? today : dates[0];
+    if (this._lastTodayIso !== today) {
+      this._lastTodayIso = today;
+      this.selectedTodayDate = today;
+      const now = new Date();
+      this.todayCalYear = now.getFullYear();
+      this.todayCalMonth = now.getMonth();
+    }
+    if (!this.selectedTodayDate) this.selectedTodayDate = today;
     const byDateCount = new Map();
     entries.forEach(e => byDateCount.set(e.date, (byDateCount.get(e.date) || 0) + 1));
 
@@ -3196,7 +3224,20 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       this.render();
     };
     const mTitle = $('span', 'mks-cal-title', `${this.todayCalYear} 年 ${this.todayCalMonth + 1} 月`);
-    calHead.append(prevBtn, mTitle, nextBtn);
+    calHead.append(prevBtn, mTitle);
+    const nowD = new Date();
+    if (this.selectedTodayDate !== today || this.todayCalYear !== nowD.getFullYear() || this.todayCalMonth !== nowD.getMonth()) {
+      const todayJump = $('button', 'mks-btn', '今天');
+      todayJump.style.cssText = 'font-size:11px;padding:2px 7px;margin-left:4px;';
+      todayJump.onclick = () => {
+        this.selectedTodayDate = today;
+        this.todayCalYear = nowD.getFullYear();
+        this.todayCalMonth = nowD.getMonth();
+        this.render();
+      };
+      calHead.appendChild(todayJump);
+    }
+    calHead.appendChild(nextBtn);
     calWrap.appendChild(calHead);
 
     const grid = $('div', 'mks-cal-grid');
@@ -3691,7 +3732,18 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
         ['review', '🔄 复习词库']
       ].forEach(([k, lbl]) => {
         const b = $('button', 'mdl-seg-btn' + (this.tab === k ? ' on' : ''), lbl);
-        b.onclick = () => { this.stopAudio(); this.tab = k; this.query = ''; this.render(); };
+        b.onclick = () => {
+          this.stopAudio();
+          this.tab = k;
+          this.query = '';
+          if (k === 'today') {
+            this.selectedTodayDate = todayIso();
+            const now = new Date();
+            this.todayCalYear = now.getFullYear();
+            this.todayCalMonth = now.getMonth();
+          }
+          this.render();
+        };
         vSeg.appendChild(b);
       });
       wrap.appendChild(vSeg);
