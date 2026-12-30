@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v224';
+  const APP_VERSION = 'v225';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1257,7 +1257,7 @@
       const top = root.createDiv('mr-topbar');
       const shelfBtn = top.createEl('button', { cls: 'mr-icon-btn mr-topbar-keep', text: '‹' });
       shelfBtn.title = '返回书架';
-      shelfBtn.onclick = async () => { await this.persistTime(); this.activeBook = null; this.render(); };
+      shelfBtn.onclick = async () => { await this.persistTime(); this.activeBook = null; window.scrollTo(0, 0); this.render(); };
       top.createSpan({ cls: 'mr-title', text: this.activeBook.title });
       top.createSpan('mr-spacer');
 
@@ -4932,7 +4932,8 @@ ${hist}
             }
           }
         } else {
-          const perRow = window.innerWidth >= 720 ? 5 : (window.innerWidth >= 480 ? 4 : 3);
+          const shelfW = Math.min(window.innerWidth || 390, wrap.clientWidth || 390);
+          const perRow = shelfW >= 720 ? 5 : (shelfW >= 480 ? 4 : 3);
           for (let r = 0; r < list.length; r += perRow) {
             const row = shelfBox.createDiv('mr-spine-row');
             list.slice(r, r + perRow).forEach((entry) => {
