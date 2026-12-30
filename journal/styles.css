@@ -520,7 +520,7 @@ body.is-dark .mj-imsg-stream { background: rgba(18, 18, 22, 0.42); }
   padding: 10px 14px;
   border-radius: 18px;
   font-family: var(--hand-font);
-  font-size: 17px;
+  font-size: var(--msg-font-size, 16px);
   line-height: 1.55;
   white-space: pre-wrap;
   word-break: break-word;

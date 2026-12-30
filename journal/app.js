@@ -255,6 +255,7 @@
     date: activeAwakeDayKey(),
     darkMode: localStorage.getItem('mr_journal_theme') || localStorage.getItem('mr_global_theme') || (localStorage.getItem('mr_journal_dark') === '1' ? 'dark' : 'auto'),
     font: localStorage.getItem('mr_journal_font') || 'weiwandai',
+    fontSize: Number(localStorage.getItem('mr_journal_font_size') || 16),
     paper: localStorage.getItem('mr_journal_paper') || 'paper-cream',
     msgTheme: localStorage.getItem('mr_journal_msg_theme') || 'imsg-blue',
     msgInk: localStorage.getItem('mr_journal_msg_ink') || 'auto',
@@ -287,6 +288,7 @@
       ziyoushi: `'MRJHandZiyoushi', 'MRJHandMy', 'PingFang SC', serif`,
     };
     document.documentElement.style.setProperty('--hand-font', map[state.font] || map.weiwandai);
+    document.documentElement.style.setProperty('--msg-font-size', `${state.fontSize || 16}px`);
   }
 
   async function ensureFont(id) {
@@ -490,6 +492,11 @@
       });
       addSelRow('✍️ 字体', [['system', '系统正楷(非手写)'], ['weiwandai', '未完待续'], ['my', '默认手写'], ['danren', '淡人'], ['ziyoushi', '自由诗']], state.font, async v => {
         state.font = v; localStorage.setItem('mr_journal_font', v); await ensureFont(v); render();
+      });
+      addSelRow('🔠 字号', [['13', '13 小'], ['14', '14 较小'], ['16', '16 标准'], ['18', '18 较大'], ['20', '20 大'], ['22', '22 特大']], String(state.fontSize || 16), v => {
+        state.fontSize = Number(v) || 16;
+        localStorage.setItem('mr_journal_font_size', String(state.fontSize));
+        render();
       });
       if (state.tab === 'daily') {
         addSelRow('💬 气泡', [['imsg-blue', 'iMessage 蓝'], ['imsg-glass', '苹果磨砂白'], ['imsg-warm', '暖纸棕'], ['imsg-sage', '鼠尾草绿'], ['imsg-rose', '淡玫瑰']], state.msgTheme, v => {
