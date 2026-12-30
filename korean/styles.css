@@ -1977,6 +1977,25 @@ body.theme-dark .mdl-util-btn {
   gap: 8px;
   margin-top: 8px;
 }
+.mks-home-addbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 10px;
+  padding-bottom: 4px;
+  border-bottom: 1px dashed rgba(140, 126, 109, 0.35);
+}
+.mks-home-addinp {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  font: inherit;
+  font-size: 13.5px;
+  color: var(--text-normal);
+  padding: 3px 2px;
+}
 .mks-home-sticky {
   position: relative; margin: 18px 4px 16px; padding: 20px 18px 16px;
   background-color: #FCFBF7;
@@ -2024,6 +2043,25 @@ body.theme-dark .mdl-util-btn {
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 8px;
+}
+.mks-home-addbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 10px;
+  padding-bottom: 4px;
+  border-bottom: 1px dashed rgba(140, 126, 109, 0.35);
+}
+.mks-home-addinp {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  font: inherit;
+  font-size: 13.5px;
+  color: var(--text-normal);
+  padding: 3px 2px;
 }
 .mks-home-sticky {
   background: linear-gradient(155deg, #3A3324 0%, #312B1E 100%);

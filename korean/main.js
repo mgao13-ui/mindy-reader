@@ -1381,11 +1381,11 @@ class KoreanCenterView extends ItemView {
         if (sp.kr) todayWords.push({ kr: sp.kr, zh: sp.zh, done: !!v.done });
       });
     }
-    (d.entries || []).filter(e => e && e.date === todayStr).slice(0, 6).forEach(e => {
+    (d.entries || []).filter(e => e && e.date === todayStr).forEach(e => {
       if (e.kr) todayWords.push({ kr: e.kr, zh: e.zh || '', done: false });
     });
 
-    if (todayWords.length) {
+    {
       const PAPER_MAP = {
         cream: '../journal/papers/cream.jpg',
         creased: '../journal/papers/creased.jpg',
@@ -1405,15 +1405,32 @@ class KoreanCenterView extends ItemView {
       }
       wCard.appendChild($('div', 'mks-home-sticky-tape'));
       wCard.appendChild($('div', 'mks-home-sticky-hd', `📌 今日韩语单词（${todayWords.length}）`));
-      const wListEl = $('div', 'mks-home-sticky-list');
-      todayWords.forEach(w => {
-        const b = $('button', 'mks-home-sticky-word' + (w.done ? ' done' : ''));
-        b.append($('span', 'mks-hsw-kr', w.kr));
-        if (w.zh) b.append($('span', 'mks-hsw-zh', w.zh));
-        b.onclick = () => { this.speak(w.kr); this.lookupWord(w.kr, w.zh); };
-        wListEl.appendChild(b);
-      });
-      wCard.appendChild(wListEl);
+      const addRow = $('div', 'mks-home-addbar');
+      const addInp = $('input', 'mks-home-addinp');
+      addInp.placeholder = '直接记一个今天的新词或句子（如：결국 最终），回车归档…';
+      const addBtn = $('button', 'mdl-btn on', '+ 记下');
+      const submitHome = () => {
+        const v = addInp.value;
+        if (!String(v || '').trim()) return;
+        addInp.value = '';
+        this.addTodayEntry(v);
+      };
+      addInp.onkeydown = ev => { if (ev.key === 'Enter' && !ev.isComposing) submitHome(); };
+      addBtn.onclick = submitHome;
+      addRow.append(addInp, addBtn);
+      wCard.appendChild(addRow);
+
+      if (todayWords.length) {
+        const wListEl = $('div', 'mks-home-sticky-list');
+        todayWords.forEach(w => {
+          const b = $('button', 'mks-home-sticky-word' + (w.done ? ' done' : ''));
+          b.append($('span', 'mks-hsw-kr', w.kr));
+          if (w.zh) b.append($('span', 'mks-hsw-zh', w.zh));
+          b.onclick = () => { this.speak(w.kr); this.lookupWord(w.kr, w.zh); };
+          wListEl.appendChild(b);
+        });
+        wCard.appendChild(wListEl);
+      }
       wrap.appendChild(wCard);
     }
 
