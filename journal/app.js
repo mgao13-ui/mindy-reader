@@ -4,6 +4,28 @@
   const DATA_REPO = 'mindy-reader-app';
   const JOURNAL_PATH = 'data/journal-data.json';
 
+  async function compressImageFile(fileOrBlob, maxDim = 560, quality = 0.7) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(fileOrBlob);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        let w = img.naturalWidth || 400, h = img.naturalHeight || 400;
+        if (w > maxDim || h > maxDim) {
+          const r = Math.min(maxDim / w, maxDim / h);
+          w = Math.round(w * r); h = Math.round(h * r);
+        }
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        const ctx = cv.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(cv.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = e => { URL.revokeObjectURL(url); reject(e); };
+      img.src = url;
+    });
+  }
+
   function todayKey(d = new Date()) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
@@ -131,6 +153,10 @@
     paper: localStorage.getItem('mr_journal_paper') || 'paper-cream',
     msgTheme: localStorage.getItem('mr_journal_msg_theme') || 'imsg-blue',
     msgInk: localStorage.getItem('mr_journal_msg_ink') || 'auto',
+    msgBg: localStorage.getItem('mr_journal_msg_bg') || 'ios-white',
+    msgCustomBg: localStorage.getItem('mr_journal_msg_custom_bg') || '',
+    contactName: localStorage.getItem('mr_journal_contact_name') || '缪斯',
+    contactAvatar: localStorage.getItem('mr_journal_contact_avatar') || '🫧',
     sha: null,
     data: (() => {
       try { return JSON.parse(localStorage.getItem('mr_journal_local') || '{}'); } catch (e) { return {}; }
@@ -304,22 +330,24 @@
 
     const paperBar = document.createElement('div');
     paperBar.className = 'mj-paper-bar';
-    const pSel = document.createElement('select');
-    pSel.className = 'mj-sel';
-    PAPERS.forEach(([pid, plbl]) => {
-      const opt = document.createElement('option');
-      opt.value = pid; opt.textContent = `📄 ${plbl}`;
-      if (state.paper === pid) opt.selected = true;
-      pSel.appendChild(opt);
-    });
-    pSel.onchange = async () => {
-      const pid = pSel.value;
-      const item = PAPERS.find(x => x[0] === pid);
-      state.paper = pid; localStorage.setItem('mr_journal_paper', pid);
-      if (item && item[2] === 'gh' && !ghPaperUrls[pid]) await loadGhPaper(pid);
-      render();
-    };
-    paperBar.appendChild(pSel);
+    if (state.tab !== 'daily') {
+      const pSel = document.createElement('select');
+      pSel.className = 'mj-sel';
+      PAPERS.forEach(([pid, plbl]) => {
+        const opt = document.createElement('option');
+        opt.value = pid; opt.textContent = `📄 ${plbl}`;
+        if (state.paper === pid) opt.selected = true;
+        pSel.appendChild(opt);
+      });
+      pSel.onchange = async () => {
+        const pid = pSel.value;
+        const item = PAPERS.find(x => x[0] === pid);
+        state.paper = pid; localStorage.setItem('mr_journal_paper', pid);
+        if (item && item[2] === 'gh' && !ghPaperUrls[pid]) await loadGhPaper(pid);
+        render();
+      };
+      paperBar.appendChild(pSel);
+    }
 
     const fSel = document.createElement('select');
     fSel.className = 'mj-sel';
@@ -357,6 +385,46 @@
       });
       cSel.onchange = () => { state.msgInk = cSel.value; localStorage.setItem('mr_journal_msg_ink', state.msgInk); render(); };
       paperBar.appendChild(cSel);
+
+      const bgSel = document.createElement('select');
+      bgSel.className = 'mj-sel';
+      [['ios-white', '🖼️ 背景:苹果白'], ['ios-ocean', '🌊 雾蓝渐变'], ['ios-blush', '🌅 柔粉晨曦'], ['ios-mint', '🌿 薄荷渐变'], ['ios-midnight', '🌌 午夜深蓝'], ['custom', '📷 自定义图片']].forEach(([bid, blbl]) => {
+        const opt = document.createElement('option');
+        opt.value = bid; opt.textContent = blbl;
+        if (state.msgBg === bid) opt.selected = true;
+        bgSel.appendChild(opt);
+      });
+      const pickCustomBg = () => {
+        const fi = document.createElement('input');
+        fi.type = 'file'; fi.accept = 'image/*';
+        fi.onchange = async () => {
+          const f = fi.files?.[0];
+          if (!f) return;
+          try {
+            const dataUrl = await compressImageFile(f, 960, 0.72);
+            state.msgCustomBg = dataUrl;
+            state.msgBg = 'custom';
+            localStorage.setItem('mr_journal_msg_custom_bg', dataUrl);
+            localStorage.setItem('mr_journal_msg_bg', 'custom');
+            render();
+          } catch (e) { alert('图片读取失败'); }
+        };
+        fi.click();
+      };
+      bgSel.onchange = () => {
+        if (bgSel.value === 'custom' && !state.msgCustomBg) { pickCustomBg(); return; }
+        state.msgBg = bgSel.value;
+        localStorage.setItem('mr_journal_msg_bg', state.msgBg);
+        render();
+      };
+      paperBar.appendChild(bgSel);
+      if (state.msgBg === 'custom') {
+        const upBgBtn = document.createElement('button');
+        upBgBtn.className = 'mj-btn';
+        upBgBtn.textContent = '换背景图';
+        upBgBtn.onclick = pickCustomBg;
+        paperBar.appendChild(upBgBtn);
+      }
     }
 
     shell.appendChild(paperBar);
@@ -375,20 +443,44 @@
       curEntry.msgs = msgs;
 
       const glass = document.createElement('div');
-      glass.className = `mj-imsg-glass theme-${state.msgTheme || 'imsg-blue'}` + (state.paper !== 'default' ? ' has-paper-bg' : '');
-      if (state.paper !== 'default') {
-        if (curPaper[2] === 'gh') {
-          if (ghPaperUrls[state.paper]) glass.style.backgroundImage = `url("${ghPaperUrls[state.paper]}")`;
-          else loadGhPaper(state.paper).then(u => { if (u && glass.isConnected) glass.style.backgroundImage = `url("${u}")`; });
-        } else {
-          glass.style.backgroundImage = `url('./papers/${state.paper}.jpg')`;
-        }
+      glass.className = `mj-imsg-glass theme-${state.msgTheme || 'imsg-blue'} bg-${state.msgBg || 'ios-white'}`;
+      if (state.msgBg === 'custom' && state.msgCustomBg) {
+        glass.style.backgroundImage = `url("${state.msgCustomBg}")`;
       }
 
       const gHead = document.createElement('div');
-      gHead.className = 'mj-imsg-head';
+      gHead.className = 'mj-imsg-head is-contact';
       const isNightBelongPrev = new Date().getHours() < 5 && state.date === activeAwakeDayKey();
-      gHead.innerHTML = `<span class="mj-imsg-dot"></span><span class="mj-imsg-date">${state.date}${isNightBelongPrev ? ' · 深夜未下线(计入本日)' : ''}</span><span class="mj-imsg-cnt">${msgs.length} 条碎片</span>`;
+      const avBtn = document.createElement('button');
+      avBtn.className = 'mj-imsg-avatar';
+      avBtn.textContent = state.contactAvatar || '🫧';
+      avBtn.title = '点击切换头像';
+      avBtn.onclick = () => {
+        const avatars = ['🫧', '🐾', '✨', '🌙', '🧸', '💌'];
+        const next = avatars[(avatars.indexOf(state.contactAvatar) + 1) % avatars.length];
+        state.contactAvatar = next;
+        localStorage.setItem('mr_journal_contact_avatar', next);
+        render();
+      };
+      const nameWrap = document.createElement('div');
+      nameWrap.className = 'mj-imsg-contact-meta';
+      const nameBtn = document.createElement('div');
+      nameBtn.className = 'mj-imsg-contact-name';
+      nameBtn.textContent = `${state.contactName || '缪斯'} ›`;
+      nameBtn.title = '点击修改对话名称';
+      nameBtn.onclick = () => {
+        const nv = prompt('设置对话对象名称（如：缪斯、小树洞）：', state.contactName || '缪斯');
+        if (nv && nv.trim()) {
+          state.contactName = nv.trim();
+          localStorage.setItem('mr_journal_contact_name', state.contactName);
+          render();
+        }
+      };
+      const subEl = document.createElement('div');
+      subEl.className = 'mj-imsg-contact-sub';
+      subEl.textContent = `${state.date}${isNightBelongPrev ? ' · 深夜未下线' : ''} · ${msgs.length} 条`;
+      nameWrap.append(nameBtn, subEl);
+      gHead.append(avBtn, nameWrap);
       glass.appendChild(gHead);
 
       const stream = document.createElement('div');
@@ -427,10 +519,18 @@
             act.append(sv, cn);
             bbl.append(ed, act);
           } else {
-            const txtEl = document.createElement('div');
-            txtEl.className = 'mj-imsg-text';
-            txtEl.textContent = m.text || '';
-            bbl.appendChild(txtEl);
+            if (m.img) {
+              const im = document.createElement('img');
+              im.className = 'mj-imsg-img';
+              im.src = m.img;
+              bbl.appendChild(im);
+            }
+            if (m.text) {
+              const txtEl = document.createElement('div');
+              txtEl.className = 'mj-imsg-text';
+              txtEl.textContent = m.text;
+              bbl.appendChild(txtEl);
+            }
             bbl.onclick = () => { m._act = !m._act; render(); };
           }
           row.appendChild(bbl);
@@ -467,17 +567,21 @@
 
       const comp = document.createElement('div');
       comp.className = 'mj-imsg-compose';
+      const imgPickBtn = document.createElement('button');
+      imgPickBtn.className = 'mj-imsg-plus';
+      imgPickBtn.textContent = '+';
+      imgPickBtn.title = '发送图片 / 表情包';
       const cInp = document.createElement('textarea');
       cInp.className = 'mj-imsg-input';
       cInp.rows = 1;
-      cInp.placeholder = '此刻的心情或刚发生的事…（加 #想法 自动存进想法池）';
+      cInp.placeholder = '此刻的心情或直接粘贴图片…（加 #想法 存想法池）';
       cInp.oninput = () => { cInp.style.height = 'auto'; cInp.style.height = Math.min(120, cInp.scrollHeight) + 'px'; };
-      const sendMsg = () => {
+      const sendMsg = (imgDataUrl = '') => {
         const v = cInp.value.trim();
-        if (!v) return;
+        if (!v && !imgDataUrl) return;
         cInp.value = '';
         let ideaId = null;
-        if (/#(想法|idea|计划|以后再做)/i.test(v)) {
+        if (v && /#(想法|idea|计划|以后再做)/i.test(v)) {
           const cleaned = v.replace(/#(想法|idea|计划|以后再做)\s*/gi, '').trim();
           if (cleaned) {
             const lines = cleaned.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
@@ -486,12 +590,12 @@
             const now = Date.now();
             state.data.ideas = state.data.ideas || [];
             ideaId = 'i' + now.toString(36);
-            state.data.ideas.unshift({ id: ideaId, title, notes, steps: [], status: 'seed', createdAt: now, updatedAt: now });
+            state.data.ideas.unshift({ id: ideaId, title, notes, ...(imgDataUrl ? { img: imgDataUrl } : {}), steps: [], status: 'seed', createdAt: now, updatedAt: now });
           }
         }
-        msgs.push({ id: 'm' + Date.now().toString(36), role: 'me', time: nowHm(), text: v, ts: Date.now(), ...(ideaId ? { ideaId } : {}) });
+        msgs.push({ id: 'm' + Date.now().toString(36), role: 'me', time: nowHm(), text: v, ...(imgDataUrl ? { img: imgDataUrl } : {}), ts: Date.now(), ...(ideaId ? { ideaId } : {}) });
         curEntry.msgs = msgs;
-        curEntry.text = msgs.filter(x => x.role !== 'ai').map(x => `[${x.time || ''}] ${x.text}`).join('\n');
+        curEntry.text = msgs.filter(x => x.role !== 'ai').map(x => `[${x.time || ''}] ${x.text || '[图片]'}`).join('\n');
         curEntry.updatedAt = Date.now();
         state.data.entries[fullKey] = curEntry;
         scheduleSave();
@@ -501,6 +605,29 @@
           if (stBox) stBox.scrollTop = stBox.scrollHeight;
         }, 20);
       };
+      imgPickBtn.onclick = () => {
+        const fi = document.createElement('input');
+        fi.type = 'file'; fi.accept = 'image/*';
+        fi.onchange = async () => {
+          const f = fi.files?.[0];
+          if (!f) return;
+          try { sendMsg(await compressImageFile(f, 560, 0.7)); } catch (e) { alert('图片处理失败'); }
+        };
+        fi.click();
+      };
+      cInp.onpaste = async ev => {
+        const items = ev.clipboardData?.items || [];
+        for (const it of items) {
+          if (it.type && it.type.startsWith('image/')) {
+            ev.preventDefault();
+            const f = it.getAsFile();
+            if (f) {
+              try { sendMsg(await compressImageFile(f, 560, 0.7)); } catch (e) {}
+            }
+            return;
+          }
+        }
+      };
       cInp.onkeydown = e => {
         if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendMsg(); }
       };
@@ -508,8 +635,8 @@
       sendBtn.className = 'mj-imsg-send';
       sendBtn.textContent = '↑';
       sendBtn.title = '发送';
-      sendBtn.onclick = sendMsg;
-      comp.append(cInp, sendBtn);
+      sendBtn.onclick = () => sendMsg();
+      comp.append(imgPickBtn, cInp, sendBtn);
       glass.appendChild(comp);
 
       const foot = document.createElement('div');

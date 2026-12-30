@@ -230,6 +230,31 @@ body.is-dark .mj-imsg-head {
   background: rgba(24, 24, 28, 0.58);
   border-bottom-color: rgba(255, 255, 255, 0.08);
 }
+.mj-imsg-head.is-contact {
+  flex-direction: column; justify-content: center; text-align: center; gap: 4px; padding: 12px 16px 10px;
+}
+.mj-imsg-avatar {
+  width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.7);
+  background: rgba(255,255,255,0.68); font-size: 20px; line-height: 36px; text-align: center; cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+.mj-imsg-contact-meta { display: flex; flex-direction: column; align-items: center; }
+.mj-imsg-contact-name { font-size: 13.5px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.mj-imsg-contact-sub { font-size: 11px; color: var(--muted); }
+.mj-imsg-img {
+  display: block; max-width: 220px; max-height: 220px; border-radius: 12px; margin-bottom: 4px; object-fit: cover;
+}
+.mj-imsg-plus {
+  width: 34px; height: 34px; border-radius: 50%; border: none;
+  background: rgba(140, 140, 150, 0.22); color: var(--ink); font-size: 20px; line-height: 32px; cursor: pointer; flex-shrink: 0;
+}
+.mj-imsg-glass.bg-ios-white { background: linear-gradient(180deg, rgba(255,255,255,0.88), rgba(245,245,248,0.84)); }
+.mj-imsg-glass.bg-ios-ocean { background: linear-gradient(145deg, rgba(220,235,248,0.86), rgba(235,244,252,0.88)); }
+.mj-imsg-glass.bg-ios-blush { background: linear-gradient(145deg, rgba(252,235,238,0.88), rgba(250,242,235,0.88)); }
+.mj-imsg-glass.bg-ios-mint { background: linear-gradient(145deg, rgba(226,244,234,0.88), rgba(238,248,242,0.88)); }
+.mj-imsg-glass.bg-ios-midnight { background: linear-gradient(155deg, rgba(24,32,52,0.92), rgba(16,20,34,0.94)); color: #F2F2F7; }
+.mj-imsg-glass.bg-ios-midnight .mj-imsg-contact-name { color: #F2F2F7; }
+.mj-imsg-glass.bg-custom { background-size: cover; background-position: center; }
 .mj-imsg-dot { width: 8px; height: 8px; border-radius: 50%; background: #34C759; flex-shrink: 0; }
 .mj-imsg-date { font-weight: 600; color: var(--ink); }
 .mj-imsg-cnt { margin-left: auto; font-size: 11.5px; }
