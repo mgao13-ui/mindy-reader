@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v237';
+  const APP_VERSION = 'v238';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1530,8 +1530,10 @@
             const isAi = m.author && m.author !== 'me';
             const tgt = mi === 0 ? a : m;
             const side = (mi > 0 && isAi) ? (nearSide === 'left' ? 'right' : 'left') : nearSide;
-            const box = slot.createDiv(`mr-inline-thread mr-ann-near-${side}${edgeCls}`);
+            const isSticky = a.noteStyle === 'sticky';
+            const box = slot.createDiv(`mr-inline-thread mr-ann-near-${side}${edgeCls}${isSticky ? ' is-sticky-note' : ''}`);
             box.dataset.annId = a.id;
+            if (isSticky) box.style.setProperty('--mr-sticky-bg', a.stickyBg || '#FFF6C7');
             if (!isFirst && !isLast && (ai > 0 || mi > 0)) box.style.marginTop = `${(ai + mi) * 48}px`;
             box.style.setProperty('--mr-ann', annCommentColor(a));
             const rot = ((annHash(a) + mi * 5) % 13 - 6) / 10;
@@ -2493,6 +2495,12 @@
         sel.removeAllRanges(); bar.remove();
         this.openBubbleModal(root, ann, true);
       };
+      const stickyNoteBtn = bar.createEl('button', { cls: 'mr-btn', text: '🗒 便利贴' });
+      stickyNoteBtn.onclick = () => {
+        const ann = { id: 'a' + Date.now().toString(36), chapterIdx: this.idx, paraIdx, quote: txt, occ, pen: 'highlight', noteStyle: 'sticky', stickyBg: '#FFF6C7', mode: this.storyMode ? 'story' : 'orig', messages: [], ts: Date.now() };
+        sel.removeAllRanges(); bar.remove();
+        this.openBubbleModal(root, ann, true);
+      };
       const fBtn = bar.createEl('button', { cls: 'mr-btn', text: '🔖 索引签' });
       fBtn.onclick = () => {
         sel.removeAllRanges(); bar.remove();
@@ -2523,6 +2531,36 @@
           if (!isNew) await this.saveAll();
         };
       });
+      const styleRow = head.createDiv('mr-pen-row mr-color-row');
+      styleRow.createSpan({ cls: 'mr-dim', text: '样式' });
+      const STICKY_BGS = ['#FFF6C7', '#FFE4E8', '#E2F3E7', '#EFE3CE', '#E7F0FA'];
+      const normalStyleBtn = styleRow.createEl('button', { cls: 'mr-chip' + (ann.noteStyle !== 'sticky' ? ' on' : ''), text: '💬 评论' });
+      const stickyStyleBtn = styleRow.createEl('button', { cls: 'mr-chip' + (ann.noteStyle === 'sticky' ? ' on' : ''), text: '🗒 便利贴' });
+      const stickyBgDots = styleRow.createDiv('mr-pen-row');
+      stickyBgDots.style.display = ann.noteStyle === 'sticky' ? 'inline-flex' : 'none';
+      STICKY_BGS.forEach(bg => {
+        const db = stickyBgDots.createEl('button', { cls: 'mr-color-dot' + ((ann.stickyBg || '#FFF6C7') === bg ? ' on' : '') });
+        db.style.background = bg;
+        db.onclick = async () => {
+          ann.stickyBg = bg;
+          stickyBgDots.querySelectorAll('.mr-color-dot').forEach(x => x.classList.remove('on'));
+          db.classList.add('on');
+          if (!isNew) { await this.saveAll(); this.render(); }
+        };
+      });
+      normalStyleBtn.onclick = async () => {
+        delete ann.noteStyle;
+        normalStyleBtn.classList.add('on'); stickyStyleBtn.classList.remove('on');
+        stickyBgDots.style.display = 'none';
+        if (!isNew) { await this.saveAll(); this.render(); }
+      };
+      stickyStyleBtn.onclick = async () => {
+        ann.noteStyle = 'sticky';
+        if (!ann.stickyBg) ann.stickyBg = '#FFF6C7';
+        stickyStyleBtn.classList.add('on'); normalStyleBtn.classList.remove('on');
+        stickyBgDots.style.display = 'inline-flex';
+        if (!isNew) { await this.saveAll(); this.render(); }
+      };
       if (!Array.isArray(ann.messages)) ann.messages = ann.note ? [{ author: 'me', text: ann.note, ts: ann.ts || Date.now() }] : [];
       let activeTa = null;
       createFmtBar(head, () => activeTa || ta);
@@ -2716,8 +2754,10 @@ ${hist}
                 const isAi = m.author && m.author !== 'me';
                 const tgt = mi === 0 ? a : m;
                 const side = (mi > 0 && isAi) ? (nearSide === 'left' ? 'right' : 'left') : nearSide;
-                const box = slot.createDiv(`mr-inline-thread mr-ann-near-${side}${edgeCls}`);
-            box.dataset.annId = a.id;
+                const isSticky = a.noteStyle === 'sticky';
+                const box = slot.createDiv(`mr-inline-thread mr-ann-near-${side}${edgeCls}${isSticky ? ' is-sticky-note' : ''}`);
+                box.dataset.annId = a.id;
+                if (isSticky) box.style.setProperty('--mr-sticky-bg', a.stickyBg || '#FFF6C7');
                 if (!isFirst && !isLast && (ai > 0 || mi > 0)) box.style.marginTop = `${(ai + mi) * 44}px`;
                 box.style.setProperty('--mr-ann', annCommentColor(a));
                 if (!isFirst && !isLast) box.dataset.annId = a.id;

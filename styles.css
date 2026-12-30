@@ -1766,6 +1766,29 @@ html, body, #app {
 .mr-pen-cap-btn.on { background: var(--interactive-accent); color: #fff; }
 .mr-root.mr-immersive .mr-pen-capsule { display: none !important; }
 
+/* 批注便利贴样式（纯打字贴在书页旁，导出 PDF 同款保留） */
+.mr-inline-thread.is-sticky-note .mr-msg-bubble {
+  position: relative;
+  background: var(--mr-sticky-bg, #FFF6C7) !important;
+  color: #2B241D !important;
+  border: 1px solid rgba(110, 88, 52, 0.22) !important;
+  border-radius: 3px 3px 8px 3px !important;
+  padding: 12px 11px 9px !important;
+  box-shadow: 0 5px 14px rgba(55, 40, 18, 0.16), inset 0 -10px 18px rgba(160, 130, 80, 0.08) !important;
+}
+.mr-inline-thread.is-sticky-note .mr-msg-bubble::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-1.5deg);
+  width: 34px;
+  height: 10px;
+  background: rgba(215, 198, 165, 0.62);
+  border-radius: 1px;
+  pointer-events: none;
+}
+
 /* 批注/回复内文字标注（高光、下划线、波浪线、加粗） */
 .mr-cm-hl {
   background: linear-gradient(100deg, transparent 1%, rgba(255, 213, 79, 0.45) 6%, rgba(255, 213, 79, 0.38) 94%, transparent 99%);
