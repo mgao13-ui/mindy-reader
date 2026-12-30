@@ -1633,54 +1633,7 @@ html, body, #app {
   box-shadow: inset 36px 0 40px -16px rgba(0, 0, 0, 0.58), 8px 12px 28px rgba(0, 0, 0, 0.45);
 }
 
-/* 顶部可拖拽红丝带书签（真实酒红丝绸质感） */
-.mr-page-vp { position: relative; perspective: 2000px; }
-.mr-ribbon-bm {
-  position: absolute;
-  top: -3px;
-  transform: translateX(-50%);
-  width: 22px;
-  height: 76px;
-  z-index: 45;
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  transition: transform 0.18s ease, filter 0.18s ease;
-  filter: drop-shadow(1px 3px 4px rgba(25, 10, 8, 0.32));
-}
-.mr-ribbon-bm svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-  overflow: visible;
-}
-.mr-ribbon-bm:hover { transform: translateX(-50%) translateY(3px); }
-.mr-ribbon-bm .mr-rb-dot { opacity: 0; transition: opacity 0.2s; }
-.mr-ribbon-bm.is-here .mr-rb-dot { opacity: 1; }
-
-/* 丝滑掀角卷曲翻页（60fps 折角纸背 + 折痕投影） */
-.mr-curl-back {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 42;
-  background: linear-gradient(125deg, #DFD5C3 0%, #F7F2E7 42%, #FAF7F0 65%, #E4DAC8 100%);
-  filter: drop-shadow(-6px 4px 12px rgba(28, 18, 8, 0.24));
-  will-change: clip-path;
-}
-.mr-curl-back.is-prev {
-  background: linear-gradient(235deg, #DFD5C3 0%, #F7F2E7 42%, #FAF7F0 65%, #E4DAC8 100%);
-  filter: drop-shadow(6px 4px 12px rgba(28, 18, 8, 0.24));
-}
-.mr-root.mr-is-dark .mr-curl-back {
-  background: linear-gradient(125deg, #1E1E22 0%, #2C2C32 45%, #323238 68%, #222226 100%);
-  filter: drop-shadow(-6px 4px 14px rgba(0, 0, 0, 0.55));
-}
-.mr-root.mr-is-dark .mr-curl-back.is-prev {
-  background: linear-gradient(235deg, #1E1E22 0%, #2C2C32 45%, #323238 68%, #222226 100%);
-  filter: drop-shadow(6px 4px 14px rgba(0, 0, 0, 0.55));
-}
+.mr-page-vp { position: relative; }
 
 /* 专注阅读引导（单行阅读尺 / 段落聚光） */
 .mr-focus-ruler {

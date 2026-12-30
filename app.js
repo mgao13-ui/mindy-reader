@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v240';
+  const APP_VERSION = 'v241';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1930,7 +1930,6 @@
       if (isPageMode) {
         this.setupPagination(root, wrap, vp, body, st, footInfo, fp, fn, curChap);
       } else {
-        this.setupRibbonBookmark(vp, st, () => 0, (cIdx) => { this.idx = cIdx; st.scrollRatio = 0; this.render(); });
         this.setupFocusGuide(vp, body);
         fp.onclick = async () => { if (this.idx > 0) { this.idx--; st.scrollRatio = 0; await this.persistTime(); this.render(); } };
         fn.onclick = async () => { if (this.idx < this.activeBook.chapters.length - 1) { this.idx++; st.scrollRatio = 0; await this.persistTime(); this.render(); } };
@@ -2122,74 +2121,6 @@
       renderCap();
     }
 
-    setupRibbonBookmark(vp, st, getPageIdx, jumpToPage) {
-      if (!vp || !st) return;
-      const rb = st.ribbon || { xPct: 0.78, chapIdx: this.idx, pageIdx: getPageIdx() };
-      const el = vp.createDiv('mr-ribbon-bm');
-      el.title = '左右拖动夹到当前页 · 轻点跳回书签页';
-      el.innerHTML = `<svg viewBox="0 0 22 76" aria-hidden="true">
-        <defs>
-          <linearGradient id="mrSilkGrad" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#5E1419"/>
-            <stop offset="28%" stop-color="#8B2129"/>
-            <stop offset="52%" stop-color="#A8323B"/>
-            <stop offset="76%" stop-color="#7D1B22"/>
-            <stop offset="100%" stop-color="#541015"/>
-          </linearGradient>
-        </defs>
-        <path d="M5,0 L18,0 C18.5,24 19.5,48 18.2,74 L11.5,64.5 L4.6,73.5 C5.4,48 4.6,24 5,0 Z" fill="url(#mrSilkGrad)"/>
-        <path d="M6.8,0 C6.5,24 7.1,48 6.4,70" fill="none" stroke="rgba(255,215,215,0.20)" stroke-width="0.6" stroke-dasharray="1.5 1.2"/>
-        <path d="M16.2,0 C16.6,24 17.1,48 16.4,70.5" fill="none" stroke="rgba(255,215,215,0.16)" stroke-width="0.6" stroke-dasharray="1.5 1.2"/>
-        <path d="M10.8,0 C10.4,22 12.2,44 11.4,63" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="1.4"/>
-        <circle class="mr-rb-dot" cx="11.5" cy="13" r="2.1" fill="#F2D08A"/>
-      </svg>`;
-      const syncVisual = curPage => {
-        el.style.left = `${Math.round((rb.xPct ?? 0.78) * 1000) / 10}%`;
-        el.classList.toggle('is-here', rb.chapIdx === this.idx && (rb.pageIdx || 0) === (curPage || 0));
-      };
-      this._updateRibbonState = syncVisual;
-      syncVisual(getPageIdx());
-
-      let dragStartX = 0, startPct = rb.xPct ?? 0.78, moved = false;
-      el.addEventListener('pointerdown', ev => {
-        ev.stopPropagation();
-        el.setPointerCapture(ev.pointerId);
-        dragStartX = ev.clientX;
-        startPct = rb.xPct ?? 0.78;
-        moved = false;
-        el.style.cursor = 'grabbing';
-      });
-      el.addEventListener('pointermove', ev => {
-        if (!el.hasPointerCapture(ev.pointerId)) return;
-        const dx = ev.clientX - dragStartX;
-        if (Math.abs(dx) > 5) moved = true;
-        const w = Math.max(200, vp.getBoundingClientRect().width || 960);
-        const nextPct = Math.max(0.06, Math.min(0.94, startPct + dx / w));
-        rb.xPct = nextPct;
-        el.style.left = `${Math.round(nextPct * 1000) / 10}%`;
-      });
-      el.addEventListener('pointerup', async ev => {
-        if (!el.hasPointerCapture(ev.pointerId)) return;
-        el.releasePointerCapture(ev.pointerId);
-        el.style.cursor = 'grab';
-        if (moved) {
-          rb.chapIdx = this.idx;
-          rb.pageIdx = getPageIdx();
-          st.ribbon = rb;
-          syncVisual(rb.pageIdx);
-          await this.saveAll();
-          Notice(`🔖 红丝带已夹在第 ${this.idx + 1} 章 · 第 ${(rb.pageIdx || 0) + 1} 页`);
-        } else {
-          if (rb.chapIdx !== this.idx || (rb.pageIdx || 0) !== (getPageIdx() || 0)) {
-            jumpToPage(rb.chapIdx, rb.pageIdx || 0);
-            Notice(`🔖 已跳回书签（第 ${rb.chapIdx + 1} 章 · 第 ${(rb.pageIdx || 0) + 1} 页）`);
-          } else {
-            Notice('🔖 当前正是红丝带书签页（左右拖动可移位）');
-          }
-        }
-      });
-    }
-
     setupFocusGuide(vp, body) {
       const mode = this.data?.settings?.focusGuide || 'off';
       body.classList.toggle('mr-focus-para-mode', mode === 'para');
@@ -2220,96 +2151,7 @@
 
     setupPagination(root, wrap, vp, body, st, footInfo, fp, fn, curChap) {
       let pageIdx = 0, totalPages = 1, sheets = [], isTwo = false;
-      let curlRaf = 0;
-      let curlCleanup = null;
-      const runCornerCurl = (dir, prevIdx) => {
-        if (curlCleanup) curlCleanup();
-        const outSheet = isTwo
-          ? (dir === 'next' ? (sheets[prevIdx + 1] || sheets[prevIdx]) : sheets[prevIdx])
-          : sheets[prevIdx];
-        if (!outSheet || !outSheet.isConnected) return;
-        const W = outSheet.offsetWidth || 960;
-        const H = outSheet.offsetHeight || 1205;
-        const back = document.createElement('div');
-        back.className = 'mr-curl-back' + (dir === 'prev' ? ' is-prev' : '');
-        outSheet.style.display = '';
-        outSheet.style.position = 'absolute';
-        outSheet.style.top = '0';
-        outSheet.style[isTwo && dir === 'next' ? 'right' : 'left'] = '0';
-        outSheet.style.zIndex = '38';
-        outSheet.style.pointerEvents = 'none';
-        outSheet.style.willChange = 'clip-path';
-        body.appendChild(back);
-
-        const reflectPt = (px, py, ax, ay, bx, by) => {
-          const dx = bx - ax, dy = by - ay;
-          const len2 = dx * dx + dy * dy || 1;
-          const t = ((px - ax) * dx + (py - ay) * dy) / len2;
-          const cx = ax + t * dx, cy = ay + t * dy;
-          return [2 * cx - px, 2 * cy - py];
-        };
-
-        const dur = 500;
-        const t0 = performance.now();
-        const finish = () => {
-          if (curlRaf) cancelAnimationFrame(curlRaf);
-          curlRaf = 0;
-          back.remove();
-          outSheet.style.clipPath = '';
-          outSheet.style.position = '';
-          outSheet.style.top = '';
-          outSheet.style.left = '';
-          outSheet.style.right = '';
-          outSheet.style.zIndex = '';
-          outSheet.style.pointerEvents = '';
-          outSheet.style.willChange = '';
-          const stillVis = sheets.indexOf(outSheet) === pageIdx || (isTwo && sheets.indexOf(outSheet) === pageIdx + 1);
-          if (!stillVis) outSheet.style.display = 'none';
-          curlCleanup = null;
-        };
-        curlCleanup = finish;
-
-        const step = now => {
-          const raw = Math.min(1, (now - t0) / dur);
-          const p = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
-          const slope = 0.26;
-          if (dir === 'next') {
-            const xB = W - p * (W * (1 + slope));
-            const xT = xB + H * slope;
-            if (xT >= W) {
-              const yR = Math.max(0, H - (W - xB) / slope);
-              outSheet.style.clipPath = `polygon(0 0, ${W}px 0, ${W}px ${yR.toFixed(1)}px, ${xB.toFixed(1)}px ${H}px, 0 ${H}px)`;
-              const [rx, ry] = reflectPt(W, H, W, yR, xB, H);
-              const offX = isTwo ? W : 0;
-              back.style.clipPath = `polygon(${(offX + W).toFixed(1)}px ${yR.toFixed(1)}px, ${(offX + xB).toFixed(1)}px ${H}px, ${(offX + rx).toFixed(1)}px ${ry.toFixed(1)}px)`;
-            } else {
-              outSheet.style.clipPath = `polygon(0 0, ${Math.max(0, xT).toFixed(1)}px 0, ${Math.max(0, xB).toFixed(1)}px ${H}px, 0 ${H}px)`;
-              const [r1x, r1y] = reflectPt(W, 0, xT, 0, xB, H);
-              const [r2x, r2y] = reflectPt(W, H, xT, 0, xB, H);
-              const offX = isTwo ? W : 0;
-              back.style.clipPath = `polygon(${(offX + xT).toFixed(1)}px 0px, ${(offX + xB).toFixed(1)}px ${H}px, ${(offX + r2x).toFixed(1)}px ${r2y.toFixed(1)}px, ${(offX + r1x).toFixed(1)}px ${r1y.toFixed(1)}px)`;
-            }
-          } else {
-            const xB = p * (W * (1 + slope));
-            const xT = xB - H * slope;
-            if (xT <= 0) {
-              const yL = Math.max(0, H - xB / slope);
-              outSheet.style.clipPath = `polygon(0 0, ${W}px 0, ${W}px ${H}px, ${xB.toFixed(1)}px ${H}px, 0 ${yL.toFixed(1)}px)`;
-              const [rx, ry] = reflectPt(0, H, 0, yL, xB, H);
-              back.style.clipPath = `polygon(0px ${yL.toFixed(1)}px, ${xB.toFixed(1)}px ${H}px, ${rx.toFixed(1)}px ${ry.toFixed(1)}px)`;
-            } else {
-              outSheet.style.clipPath = `polygon(${Math.min(W, xT).toFixed(1)}px 0, ${W}px 0, ${W}px ${H}px, ${Math.min(W, xB).toFixed(1)}px ${H}px)`;
-              const [r1x, r1y] = reflectPt(0, 0, xT, 0, xB, H);
-              const [r2x, r2y] = reflectPt(0, H, xT, 0, xB, H);
-              back.style.clipPath = `polygon(${xT.toFixed(1)}px 0px, ${xB.toFixed(1)}px ${H}px, ${r2x.toFixed(1)}px ${r2y.toFixed(1)}px, ${r1x.toFixed(1)}px ${r1y.toFixed(1)}px)`;
-            }
-          }
-          if (raw < 1) curlRaf = requestAnimationFrame(step);
-          else finish();
-        };
-        curlRaf = requestAnimationFrame(step);
-      };
-      const applyPage = async (save = true, turnDir = '', prevIdx = pageIdx) => {
+      const applyPage = async (save = true) => {
         if (!sheets.length) return;
         pageIdx = Math.max(0, Math.min(totalPages - 1, pageIdx));
         if (isTwo && pageIdx % 2 === 1 && pageIdx > 0) pageIdx--;
@@ -2320,7 +2162,6 @@
           s.classList.toggle('mr-spread-right', isTwo && i === pageIdx + 1);
           if (!isTwo) s.style.marginBottom = '16px';
         });
-        if (turnDir && prevIdx !== pageIdx) runCornerCurl(turnDir, prevIdx);
         wrap.scrollTop = 0;
         const endP = isTwo ? Math.min(totalPages, pageIdx + 2) : (pageIdx + 1);
         const pTxt = isTwo && endP > pageIdx + 1 ? `${pageIdx + 1}-${endP}` : `${pageIdx + 1}`;
@@ -2330,7 +2171,6 @@
         const bookProg = (this.idx + (pageIdx / Math.max(1, totalPages))) / totalCh;
         body.style.setProperty('--mr-stack-l', `${Math.round(4 + bookProg * 14)}px`);
         body.style.setProperty('--mr-stack-r', `${Math.round(4 + (1 - bookProg) * 14)}px`);
-        if (this._updateRibbonState) this._updateRibbonState(pageIdx);
         requestAnimationFrame(() => {
           this.renderIndexTabRail(root, body, st);
           if (body.isConnected && body.style.transform) {
@@ -2385,30 +2225,15 @@
         const ti = sheets.indexOf(sh);
         if (ti >= 0) { pageIdx = ti; applyPage(true); }
       };
-      this.setupRibbonBookmark(vp, st, () => pageIdx, (cIdx, pIdx) => {
-        if (cIdx !== this.idx) {
-          this.idx = cIdx;
-          st.pageRatio = pIdx / Math.max(1, totalPages - 1);
-          this._pendingRibbonPage = pIdx;
-          this.render();
-        } else {
-          pageIdx = Math.max(0, Math.min(totalPages - 1, pIdx || 0));
-          applyPage(true);
-        }
-      });
       this.setupFocusGuide(vp, body);
-      if (typeof this._pendingRibbonPage === 'number') {
-        pageIdx = Math.max(0, Math.min(totalPages - 1, this._pendingRibbonPage));
-        delete this._pendingRibbonPage;
-      }
       const goPrev = async () => {
         const delta = isTwo ? 2 : 1;
-        if (pageIdx > 0) { const prev = pageIdx; pageIdx = Math.max(0, pageIdx - delta); await applyPage(true, 'prev', prev); }
+        if (pageIdx > 0) { pageIdx = Math.max(0, pageIdx - delta); await applyPage(true); }
         else if (this.idx > 0) { this.idx--; st.pageRatio = 1; this._goLastPage = true; await this.persistTime(); this.render(); }
       };
       const goNext = async () => {
         const delta = isTwo ? 2 : 1;
-        if (pageIdx + delta < totalPages) { const prev = pageIdx; pageIdx += delta; await applyPage(true, 'next', prev); }
+        if (pageIdx + delta < totalPages) { pageIdx += delta; await applyPage(true); }
         else if (this.idx < this.activeBook.chapters.length - 1) { this.idx++; st.pageRatio = 0; st.scrollRatio = 0; await this.persistTime(); this.render(); }
       };
       fp.onclick = goPrev;
