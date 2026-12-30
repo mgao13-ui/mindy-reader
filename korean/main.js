@@ -3507,6 +3507,92 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
 
   renderReview(wrap) {
     const wb = this.wb;
+    const pool = [...wb['不会'], ...wb['再复习']];
+    const pickQuiz = () => {
+      const src = pool.length ? pool : wb['已会'];
+      if (!src.length) return null;
+      const curRaw = this.reviewQuiz?.raw;
+      const cands = src.length > 1 ? src.filter(x => x !== curRaw) : src;
+      return cands[Math.floor(Math.random() * cands.length)];
+    };
+    if (!this.reviewQuiz) {
+      this.reviewQuiz = { raw: pickQuiz(), reveal: false, mode: 'kr2zh' };
+    } else if (this.reviewQuiz.raw && !pool.includes(this.reviewQuiz.raw) && !wb['已会'].includes(this.reviewQuiz.raw)) {
+      this.reviewQuiz.raw = pickQuiz();
+      this.reviewQuiz.reveal = false;
+    }
+
+    if (this.reviewQuiz.raw) {
+      const qSp = splitKrZh(this.reviewQuiz.raw);
+      const qCard = $('div', 'mks-review-quiz');
+      const qHead = $('div', 'mks-rq-head');
+      qHead.append($('strong', '', `🎲 随机抽测（待复习 ${pool.length} 词）`));
+      qHead.append($('span', 'mdl-spacer'));
+      const modeBtn = $('button', 'mdl-btn', this.reviewQuiz.mode === 'kr2zh' ? '韩→中' : '中→韩');
+      modeBtn.onclick = () => {
+        this.reviewQuiz.mode = this.reviewQuiz.mode === 'kr2zh' ? 'zh2kr' : 'kr2zh';
+        this.reviewQuiz.reveal = false;
+        this.render();
+      };
+      const nextBtn = $('button', 'mdl-btn', '换一题 ↻');
+      nextBtn.onclick = () => {
+        this.reviewQuiz.raw = pickQuiz();
+        this.reviewQuiz.reveal = false;
+        this.render();
+      };
+      qHead.append(modeBtn, nextBtn);
+      qCard.appendChild(qHead);
+
+      const qBody = $('div', 'mks-rq-body');
+      const promptTxt = this.reviewQuiz.mode === 'kr2zh' ? qSp.kr : (qSp.zh || qSp.kr);
+      const ansTxt = this.reviewQuiz.mode === 'kr2zh' ? (qSp.zh || '（暂无释义）') : qSp.kr;
+      const qWord = $('div', 'mks-rq-q', promptTxt);
+      qWord.style.cursor = 'pointer';
+      qWord.onclick = () => {
+        if (this.reviewQuiz.mode === 'kr2zh') this.speak(qSp.kr);
+        this.reviewQuiz.reveal = !this.reviewQuiz.reveal;
+        this.render();
+      };
+      qBody.appendChild(qWord);
+
+      if (this.reviewQuiz.reveal) {
+        qBody.appendChild($('div', 'mks-rq-a', ansTxt));
+      } else {
+        const revBtn = $('button', 'mdl-btn on', '👀 点击看答案');
+        revBtn.onclick = () => { this.reviewQuiz.reveal = true; this.render(); };
+        qBody.appendChild(revBtn);
+      }
+
+      const acts = $('div', 'mks-rq-acts');
+      const spkB = $('button', 'mdl-btn', '🔊 发音');
+      spkB.onclick = () => this.speak(qSp.kr);
+      const bNo = $('button', 'mdl-btn', '✗ 不会');
+      bNo.onclick = async () => {
+        await this.moveWordbankItem(this.reviewQuiz.raw, '不会');
+        this.reviewQuiz.raw = pickQuiz();
+        this.reviewQuiz.reveal = false;
+        this.render();
+      };
+      const bMid = $('button', 'mdl-btn', '↻ 再复习');
+      bMid.onclick = async () => {
+        await this.moveWordbankItem(this.reviewQuiz.raw, '再复习');
+        this.reviewQuiz.raw = pickQuiz();
+        this.reviewQuiz.reveal = false;
+        this.render();
+      };
+      const bOk = $('button', 'mdl-btn on', '✓ 已会');
+      bOk.onclick = async () => {
+        await this.moveWordbankItem(this.reviewQuiz.raw, '已会');
+        this.reviewQuiz.raw = pickQuiz();
+        this.reviewQuiz.reveal = false;
+        this.render();
+      };
+      acts.append(spkB, bNo, bMid, bOk);
+      qBody.appendChild(acts);
+      qCard.appendChild(qBody);
+      wrap.appendChild(qCard);
+    }
+
     const sub = $('div', 'mdl-subtabs');
     ['不会', '再复习', '已会'].forEach(col => {
       const b = $('button', 'mdl-tab' + (this.reviewCol === col ? ' on' : ''), `${col}（${wb[col].length}）`);

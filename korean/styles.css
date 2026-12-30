@@ -30,6 +30,7 @@
 .mdl-btn {
   background: transparent !important; border: none !important; box-shadow: none !important;
   color: var(--text-muted); padding: 3px 8px; border-radius: 6px; cursor: pointer; font-size: 12.5px;
+  white-space: nowrap; flex-shrink: 0;
 }
 .mdl-btn:hover { color: var(--text-normal); background: var(--background-secondary) !important; }
 .mdl-btn.on { color: var(--interactive-accent); font-weight: 600; }
@@ -1938,6 +1939,44 @@ body.theme-dark .mdl-util-btn {
 }
 
 /* 主页「今日韩语单词」真实便利贴 + 手写字体 */
+.mks-review-quiz {
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+}
+.mks-rq-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+.mks-rq-body {
+  text-align: center;
+  padding: 10px 6px 12px;
+}
+.mks-rq-q {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-normal);
+  margin-bottom: 6px;
+}
+.mks-rq-a {
+  font-size: 15px;
+  color: var(--interactive-accent);
+  margin-top: 6px;
+  min-height: 22px;
+}
+.mks-rq-acts {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
 .mks-home-sticky {
   position: relative; margin: 18px 4px 16px; padding: 20px 18px 16px;
   background-color: #FCFBF7;
@@ -1948,7 +1987,45 @@ body.theme-dark .mdl-util-btn {
   box-shadow: 0 8px 20px rgba(60, 42, 20, 0.09);
   transform: rotate(-0.5deg);
 }
-.theme-dark .mks-home-sticky {
+.theme-dark .mks-review-quiz {
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+}
+.mks-rq-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+.mks-rq-body {
+  text-align: center;
+  padding: 10px 6px 12px;
+}
+.mks-rq-q {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-normal);
+  margin-bottom: 6px;
+}
+.mks-rq-a {
+  font-size: 15px;
+  color: var(--interactive-accent);
+  margin-top: 6px;
+  min-height: 22px;
+}
+.mks-rq-acts {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.mks-home-sticky {
   background: linear-gradient(155deg, #3A3324 0%, #312B1E 100%);
 }
 .mks-home-sticky-tape {
