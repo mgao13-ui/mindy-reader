@@ -193,7 +193,37 @@ body.is-dark .mj-idea-card {
 
 /* Apple iMac / iMessage 磨砂玻璃日记窗口 */
 .mj-shell.is-daily {
-  padding: 6px 10px 8px;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.mj-shell.is-daily .mj-gm-top {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  height: auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 6px) 10px 8px;
+  background: transparent;
+  border-bottom: 1px solid rgba(140, 140, 150, 0.12);
+  flex-shrink: 0;
+}
+.mj-shell.is-daily .mj-imsg-glass {
+  width: 100%;
+  max-width: none;
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  margin: 0;
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
+}
+.mj-shell.is-daily .mj-imsg-compose {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
 }
 .mj-imsg-glass {
   max-width: 600px;
