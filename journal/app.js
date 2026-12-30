@@ -331,7 +331,7 @@
     const root = document.getElementById('journal-app');
     root.innerHTML = '';
     const shell = document.createElement('div');
-    shell.className = 'mj-shell';
+    shell.className = 'mj-shell' + (state.tab === 'daily' ? ' is-daily' : '');
     root.appendChild(shell);
 
     const top = document.createElement('div');
@@ -346,7 +346,7 @@
 
     if (state.tab === 'daily') {
       const mid = document.createElement('div');
-      mid.className = 'mj-gm-contact';
+      mid.className = 'mj-gm-contact is-center';
       const avBtn = document.createElement('button');
       avBtn.className = 'mj-imsg-avatar';
       const avImg = document.createElement('img');
@@ -385,8 +385,11 @@
     } else {
       const tabTitles = { weekly: '周记', monthly: '月记', quarterly: '季度记', yearly: '年记', ideas: '💡 想法池' };
       const mid = document.createElement('div');
-      mid.className = 'mj-gm-name';
-      mid.textContent = tabTitles[state.tab] || '日记';
+      mid.className = 'mj-gm-contact is-center';
+      const n = document.createElement('div');
+      n.className = 'mj-gm-name';
+      n.textContent = tabTitles[state.tab] || '日记';
+      mid.appendChild(n);
       top.appendChild(mid);
     }
 
@@ -403,6 +406,17 @@
       const pop = document.createElement('div');
       pop.className = 'mj-gm-menu';
       pop.onclick = e => e.stopPropagation();
+
+      const tabGrid = document.createElement('div');
+      tabGrid.className = 'mj-gm-tab-grid';
+      [['daily', '日记'], ['weekly', '周记'], ['monthly', '月记'], ['quarterly', '季度记'], ['yearly', '年记'], ['ideas', '💡 想法池']].forEach(([k, lbl]) => {
+        const tb = document.createElement('button');
+        tb.className = 'mj-gm-tab-chip' + (state.tab === k ? ' on' : '');
+        tb.textContent = lbl;
+        tb.onclick = () => { state.tab = k; state.menuOpen = false; render(); };
+        tabGrid.appendChild(tb);
+      });
+      pop.appendChild(tabGrid);
 
       const addItem = (lbl, fn) => {
         const b = document.createElement('button');
@@ -428,6 +442,11 @@
         pop.appendChild(row);
       };
 
+      if (state.tab === 'daily') {
+        addItem(state._aiReplying ? '💬 回复中…' : '💬 回我一句 (可选)', () => {
+          if (state._triggerAiReply) state._triggerAiReply();
+        });
+      }
       const themeLbl = state.darkMode === 'auto' ? '🖥️ 主题：跟随系统' : (state.darkMode === 'dark' ? '🌙 主题：夜纸' : '☀️ 主题：日纸');
       addItem(themeLbl, () => {
         state.darkMode = state.darkMode === 'auto' ? 'light' : (state.darkMode === 'light' ? 'dark' : 'auto');
@@ -475,7 +494,7 @@
         });
       }
       addItem('🇰🇷 去韩语主页', () => { location.href = '../korean/'; });
-      addItem('🔄 立即同步云端', () => pushToCloud());
+      addItem(`🔄 立即同步 (${state.status || '云端'})`, () => pushToCloud());
       addItem('↻ 刷新最新版本', async () => {
         try {
           if ('serviceWorker' in navigator) {
@@ -499,16 +518,6 @@
     }
     top.appendChild(moreWrap);
     shell.appendChild(top);
-
-    const tabs = document.createElement('div');
-    tabs.className = 'mj-tabs';
-    [['daily', '日记'], ['weekly', '周记'], ['monthly', '月记'], ['quarterly', '季度记'], ['yearly', '年记'], ['ideas', '💡 想法池']].forEach(([k, lbl]) => {
-      const b = document.createElement('button');
-      b.className = 'mj-btn' + (state.tab === k ? ' on' : ''); b.textContent = lbl;
-      b.onclick = () => { state.tab = k; render(); };
-      tabs.appendChild(b);
-    });
-    shell.appendChild(tabs);
 
     if (state.tab !== 'ideas' && state.tab !== 'daily') {
       const dbar = document.createElement('div');
@@ -625,34 +634,89 @@
               txtEl.textContent = m.text;
               bbl.appendChild(txtEl);
             }
-            bbl.onclick = () => { m._act = !m._act; render(); };
-          }
-          row.appendChild(bbl);
-
-          if (m._act || m.ideaId) {
-            const meta = document.createElement('div');
-            meta.className = 'mj-imsg-meta';
-            if (m._act) meta.appendChild(document.createTextNode(m.time || ''));
-            if (m.ideaId) {
-              const tag = document.createElement('span');
-              tag.className = 'mj-imsg-idea-tag';
-              tag.textContent = '💡 已入想法池';
-              tag.onclick = e => { e.stopPropagation(); state.tab = 'ideas'; state.openIdeaId = m.ideaId; render(); };
-              meta.appendChild(tag);
+            if (m.react) {
+              const rx = document.createElement('span');
+              rx.className = 'mj-imsg-react';
+              rx.textContent = m.react;
+              bbl.appendChild(rx);
             }
-            if (m._act) {
-              const edB = document.createElement('button'); edB.className = 'mj-imsg-mini'; edB.textContent = '✎';
-              edB.onclick = e => { e.stopPropagation(); delete m._act; m._editing = true; render(); };
-              const dlB = document.createElement('button'); dlB.className = 'mj-imsg-mini'; dlB.textContent = '🗑';
-              dlB.onclick = e => {
-                e.stopPropagation();
+            const openLongMenu = () => {
+              const ov = document.createElement('div');
+              ov.className = 'mj-lp-ov';
+              ov.onclick = () => ov.remove();
+              const pop = document.createElement('div');
+              pop.className = 'mj-lp-pop';
+              pop.onclick = e => e.stopPropagation();
+
+              const rxBar = document.createElement('div');
+              rxBar.className = 'mj-lp-rxbar';
+              ['👍', '❤️', '😂', '😮', '😢', '🐾'].forEach(em => {
+                const rb = document.createElement('button');
+                rb.className = 'mj-lp-rxbtn' + (m.react === em ? ' on' : '');
+                rb.textContent = em;
+                rb.onclick = () => {
+                  m.react = m.react === em ? '' : em;
+                  entryObj.updatedAt = Date.now();
+                  scheduleSave(); ov.remove(); render();
+                };
+                rxBar.appendChild(rb);
+              });
+              pop.appendChild(rxBar);
+
+              const addAct = (lbl, fn, danger) => {
+                const ab = document.createElement('button');
+                ab.className = 'mj-lp-act' + (danger ? ' danger' : '');
+                ab.textContent = lbl;
+                ab.onclick = () => { ov.remove(); fn(); };
+                pop.appendChild(ab);
+              };
+              if (m.text) {
+                addAct('📋 复制文字', () => { navigator.clipboard?.writeText(m.text).catch(() => {}); });
+              }
+              if (!m.ideaId) {
+                addAct('💡 存进想法池', () => {
+                  const now = Date.now();
+                  const lines = String(m.text || '图片想法').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+                  state.data.ideas = state.data.ideas || [];
+                  const iid = 'i' + now.toString(36);
+                  state.data.ideas.unshift({ id: iid, title: lines[0] || '图片想法', notes: lines.slice(1).join('\n'), ...(m.img ? { img: m.img } : {}), steps: [], status: 'seed', createdAt: now, updatedAt: now });
+                  m.ideaId = iid;
+                  entryObj.updatedAt = now;
+                  scheduleSave(); render();
+                });
+              }
+              addAct('✎ 修改', () => { m._editing = true; render(); });
+              addAct('🗑 删除', () => {
                 entryObj.msgs = (entryObj.msgs || []).filter((_, idx) => idx !== mi);
                 entryObj.text = entryObj.msgs.filter(x => x.role !== 'ai').map(x => `[${x.time || ''}] ${x.text || '[图片]'}`).join('\n');
                 entryObj.updatedAt = Date.now();
                 scheduleSave(); render();
-              };
-              meta.append(edB, dlB);
-            }
+              }, true);
+
+              ov.appendChild(pop);
+              document.body.appendChild(ov);
+            };
+            let lpTimer = null;
+            bbl.addEventListener('pointerdown', e => {
+              if (e.button === 2) return;
+              lpTimer = setTimeout(() => { lpTimer = null; openLongMenu(); }, 420);
+            });
+            const cancelLp = () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } };
+            bbl.addEventListener('pointerup', cancelLp);
+            bbl.addEventListener('pointercancel', cancelLp);
+            bbl.addEventListener('pointermove', cancelLp);
+            bbl.addEventListener('contextmenu', e => { e.preventDefault(); cancelLp(); openLongMenu(); });
+          }
+          row.appendChild(bbl);
+
+          if (m.ideaId) {
+            const meta = document.createElement('div');
+            meta.className = 'mj-imsg-meta';
+            const tag = document.createElement('span');
+            tag.className = 'mj-imsg-idea-tag';
+            tag.textContent = '💡 已入想法池';
+            tag.onclick = e => { e.stopPropagation(); state.tab = 'ideas'; state.openIdeaId = m.ideaId; render(); };
+            meta.appendChild(tag);
             row.appendChild(meta);
           }
           stream.appendChild(row);
@@ -771,12 +835,7 @@
       comp.append(plusWrap, cInp, sendBtn);
       glass.appendChild(comp);
 
-      const foot = document.createElement('div');
-      foot.className = 'mj-foot mj-imsg-foot';
-      const replyBtn = document.createElement('button');
-      replyBtn.className = 'mj-btn';
-      replyBtn.textContent = state._aiReplying ? '💬 回复中…' : '💬 回我一句(可选)';
-      replyBtn.onclick = async () => {
+      state._triggerAiReply = async () => {
         const key = localStorage.getItem('mr_gemini_key') || '';
         if (!key) { alert('请先在读书或韩语页填入 Gemini Key'); return; }
         if (!allDaily.length) return;
@@ -819,11 +878,6 @@ ${recent}` }] }],
           state._aiReplying = false; render();
         }
       };
-      const syncB = document.createElement('button'); syncB.className = 'mj-btn'; syncB.textContent = '🔄 立即同步';
-      syncB.onclick = pushToCloud;
-      const stEl = document.createElement('span'); stEl.className = 'mj-status'; stEl.textContent = state.status;
-      foot.append(replyBtn, syncB, stEl);
-      glass.appendChild(foot);
 
       shell.appendChild(glass);
       requestAnimationFrame(() => {
