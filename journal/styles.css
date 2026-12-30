@@ -318,9 +318,24 @@ body.is-dark .mj-gm-menu {
 .mj-imsg-img {
   display: block; max-width: 220px; max-height: 220px; border-radius: 12px; margin-bottom: 4px; object-fit: cover;
 }
+.mj-imsg-plus-wrap { position: relative; flex-shrink: 0; }
 .mj-imsg-plus {
   width: 34px; height: 34px; border-radius: 50%; border: none;
   background: rgba(140, 140, 150, 0.22); color: var(--ink); font-size: 20px; line-height: 32px; cursor: pointer; flex-shrink: 0;
+}
+.mj-imsg-plus.is-idea { background: rgba(255, 204, 0, 0.26); font-size: 16px; }
+.mj-imsg-plus-menu {
+  position: absolute; left: 0; bottom: 42px; z-index: 910; width: 176px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(60, 50, 38, 0.12);
+  border-radius: 14px; padding: 5px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+  display: flex; flex-direction: column; gap: 2px;
+}
+body.is-dark .mj-imsg-plus-menu {
+  background: rgba(36, 36, 40, 0.95);
+  border-color: rgba(255, 255, 255, 0.14);
 }
 .mj-imsg-glass.bg-ios-white { background: linear-gradient(180deg, rgba(255,255,255,0.88), rgba(245,245,248,0.84)); }
 .mj-imsg-glass.bg-ios-ocean { background: linear-gradient(145deg, rgba(220,235,248,0.86), rgba(235,244,252,0.88)); }

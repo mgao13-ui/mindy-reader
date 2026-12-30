@@ -662,14 +662,52 @@
 
       const comp = document.createElement('div');
       comp.className = 'mj-imsg-compose';
+      const plusWrap = document.createElement('div');
+      plusWrap.className = 'mj-imsg-plus-wrap';
       const imgPickBtn = document.createElement('button');
-      imgPickBtn.className = 'mj-imsg-plus';
-      imgPickBtn.textContent = '+';
-      imgPickBtn.title = '发送图片 / 表情包';
+      imgPickBtn.className = 'mj-imsg-plus' + (state.ideaComposeMode ? ' is-idea' : '');
+      imgPickBtn.textContent = state.ideaComposeMode ? '💡' : '+';
+      imgPickBtn.title = '选择照片或记成想法';
+      plusWrap.appendChild(imgPickBtn);
+
+      if (state.plusMenuOpen) {
+        const pPop = document.createElement('div');
+        pPop.className = 'mj-imsg-plus-menu';
+        pPop.onclick = e => e.stopPropagation();
+        const pickImgItem = document.createElement('button');
+        pickImgItem.className = 'mj-gm-menu-item';
+        pickImgItem.textContent = '🖼️ 照片 / 图片';
+        pickImgItem.onclick = () => {
+          state.plusMenuOpen = false;
+          const fi = document.createElement('input');
+          fi.type = 'file'; fi.accept = 'image/*';
+          fi.onchange = async () => {
+            const f = fi.files?.[0];
+            if (!f) return;
+            try { sendMsg(await compressImageFile(f, 560, 0.7)); } catch (e) { alert('图片处理失败'); }
+          };
+          fi.click();
+        };
+        const ideaItem = document.createElement('button');
+        ideaItem.className = 'mj-gm-menu-item';
+        ideaItem.textContent = state.ideaComposeMode ? '💬 切回普通消息' : '💡 记进想法池（免打 #）';
+        ideaItem.onclick = () => {
+          state.plusMenuOpen = false;
+          state.ideaComposeMode = !state.ideaComposeMode;
+          render();
+        };
+        pPop.append(pickImgItem, ideaItem);
+        plusWrap.appendChild(pPop);
+        setTimeout(() => {
+          const closePlus = () => { state.plusMenuOpen = false; document.removeEventListener('click', closePlus); render(); };
+          document.addEventListener('click', closePlus, { once: true });
+        }, 0);
+      }
+
       const cInp = document.createElement('textarea');
       cInp.className = 'mj-imsg-input';
       cInp.rows = 1;
-      cInp.placeholder = '此刻的心情或直接粘贴图片…（加 #想法 存想法池）';
+      cInp.placeholder = state.ideaComposeMode ? '输入想法…（发送直接存进 💡 想法池）' : '此刻的心情或直接粘贴图片…';
       cInp.oninput = () => { cInp.style.height = 'auto'; cInp.style.height = Math.min(120, cInp.scrollHeight) + 'px'; };
       const sendMsg = (imgDataUrl = '') => {
         const v = cInp.value.trim();
@@ -681,16 +719,18 @@
         const targetEntry = state.data.entries[ek] || (state.data.entries[ek] = { text: '', msgs: [] });
         if (!Array.isArray(targetEntry.msgs)) targetEntry.msgs = [];
         let ideaId = null;
-        if (v && /#(想法|idea|计划|以后再做)/i.test(v)) {
+        const asIdea = state.ideaComposeMode || (v && /#(想法|idea|计划|以后再做)/i.test(v));
+        if (asIdea) {
           const cleaned = v.replace(/#(想法|idea|计划|以后再做)\s*/gi, '').trim();
-          if (cleaned) {
-            const lines = cleaned.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-            const title = lines[0] || cleaned;
+          const lines = cleaned ? cleaned.split(/\r?\n/).map(s => s.trim()).filter(Boolean) : [];
+          const title = lines[0] || (imgDataUrl ? '图片想法' : '');
+          if (title) {
             const notes = lines.slice(1).join('\n');
             state.data.ideas = state.data.ideas || [];
             ideaId = 'i' + now.toString(36);
             state.data.ideas.unshift({ id: ideaId, title, notes, ...(imgDataUrl ? { img: imgDataUrl } : {}), steps: [], status: 'seed', createdAt: now, updatedAt: now });
           }
+          state.ideaComposeMode = false;
         }
         targetEntry.msgs.push({ id: 'm' + now.toString(36), role: 'me', date: dk, time: nowHm(), text: v, ...(imgDataUrl ? { img: imgDataUrl } : {}), ts: now, ...(ideaId ? { ideaId } : {}) });
         targetEntry.text = targetEntry.msgs.filter(x => x.role !== 'ai').map(x => `[${x.time || ''}] ${x.text || '[图片]'}`).join('\n');
@@ -702,15 +742,10 @@
           if (stBox) stBox.scrollTop = stBox.scrollHeight;
         }, 20);
       };
-      imgPickBtn.onclick = () => {
-        const fi = document.createElement('input');
-        fi.type = 'file'; fi.accept = 'image/*';
-        fi.onchange = async () => {
-          const f = fi.files?.[0];
-          if (!f) return;
-          try { sendMsg(await compressImageFile(f, 560, 0.7)); } catch (e) { alert('图片处理失败'); }
-        };
-        fi.click();
+      imgPickBtn.onclick = e => {
+        e.stopPropagation();
+        state.plusMenuOpen = !state.plusMenuOpen;
+        render();
       };
       cInp.onpaste = async ev => {
         const items = ev.clipboardData?.items || [];
@@ -733,7 +768,7 @@
       sendBtn.textContent = '↑';
       sendBtn.title = '发送';
       sendBtn.onclick = () => sendMsg();
-      comp.append(imgPickBtn, cInp, sendBtn);
+      comp.append(plusWrap, cInp, sendBtn);
       glass.appendChild(comp);
 
       const foot = document.createElement('div');
