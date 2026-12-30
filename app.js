@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v239';
+  const APP_VERSION = 'v240';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -2220,36 +2220,99 @@
 
     setupPagination(root, wrap, vp, body, st, footInfo, fp, fn, curChap) {
       let pageIdx = 0, totalPages = 1, sheets = [], isTwo = false;
-      const spawnFlipLeaf = (dir, prevIdx) => {
-        if (!vp || !sheets.length) return;
-        vp.querySelectorAll('.mr-flip-stage').forEach(x => x.remove());
+      let curlRaf = 0;
+      let curlCleanup = null;
+      const runCornerCurl = (dir, prevIdx) => {
+        if (curlCleanup) curlCleanup();
         const outSheet = isTwo
           ? (dir === 'next' ? (sheets[prevIdx + 1] || sheets[prevIdx]) : sheets[prevIdx])
-          : (dir === 'next' ? sheets[prevIdx] : sheets[pageIdx]);
-        if (!outSheet) return;
-        const stage = vp.createDiv('mr-flip-stage');
-        const leaf = stage.createDiv('mr-flip-leaf ' + (isTwo ? (dir === 'next' ? 'is-spread-next' : 'is-spread-prev') : (dir === 'next' ? 'is-single-next' : 'is-single-prev')));
-        const front = leaf.createDiv('mr-flip-face is-front');
-        const back = leaf.createDiv('mr-flip-face is-back');
-        const clone = outSheet.cloneNode(true);
-        clone.classList.remove('mr-spread-left', 'mr-spread-right');
-        front.appendChild(clone);
-        if (isTwo) {
-          const oppSheet = dir === 'next' ? sheets[pageIdx] : (sheets[pageIdx + 1] || sheets[pageIdx]);
-          if (oppSheet) {
-            const backClone = oppSheet.cloneNode(true);
-            backClone.classList.remove('mr-spread-left', 'mr-spread-right');
-            back.appendChild(backClone);
+          : sheets[prevIdx];
+        if (!outSheet || !outSheet.isConnected) return;
+        const W = outSheet.offsetWidth || 960;
+        const H = outSheet.offsetHeight || 1205;
+        const back = document.createElement('div');
+        back.className = 'mr-curl-back' + (dir === 'prev' ? ' is-prev' : '');
+        outSheet.style.display = '';
+        outSheet.style.position = 'absolute';
+        outSheet.style.top = '0';
+        outSheet.style[isTwo && dir === 'next' ? 'right' : 'left'] = '0';
+        outSheet.style.zIndex = '38';
+        outSheet.style.pointerEvents = 'none';
+        outSheet.style.willChange = 'clip-path';
+        body.appendChild(back);
+
+        const reflectPt = (px, py, ax, ay, bx, by) => {
+          const dx = bx - ax, dy = by - ay;
+          const len2 = dx * dx + dy * dy || 1;
+          const t = ((px - ax) * dx + (py - ay) * dy) / len2;
+          const cx = ax + t * dx, cy = ay + t * dy;
+          return [2 * cx - px, 2 * cy - py];
+        };
+
+        const dur = 500;
+        const t0 = performance.now();
+        const finish = () => {
+          if (curlRaf) cancelAnimationFrame(curlRaf);
+          curlRaf = 0;
+          back.remove();
+          outSheet.style.clipPath = '';
+          outSheet.style.position = '';
+          outSheet.style.top = '';
+          outSheet.style.left = '';
+          outSheet.style.right = '';
+          outSheet.style.zIndex = '';
+          outSheet.style.pointerEvents = '';
+          outSheet.style.willChange = '';
+          const stillVis = sheets.indexOf(outSheet) === pageIdx || (isTwo && sheets.indexOf(outSheet) === pageIdx + 1);
+          if (!stillVis) outSheet.style.display = 'none';
+          curlCleanup = null;
+        };
+        curlCleanup = finish;
+
+        const step = now => {
+          const raw = Math.min(1, (now - t0) / dur);
+          const p = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
+          const slope = 0.26;
+          if (dir === 'next') {
+            const xB = W - p * (W * (1 + slope));
+            const xT = xB + H * slope;
+            if (xT >= W) {
+              const yR = Math.max(0, H - (W - xB) / slope);
+              outSheet.style.clipPath = `polygon(0 0, ${W}px 0, ${W}px ${yR.toFixed(1)}px, ${xB.toFixed(1)}px ${H}px, 0 ${H}px)`;
+              const [rx, ry] = reflectPt(W, H, W, yR, xB, H);
+              const offX = isTwo ? W : 0;
+              back.style.clipPath = `polygon(${(offX + W).toFixed(1)}px ${yR.toFixed(1)}px, ${(offX + xB).toFixed(1)}px ${H}px, ${(offX + rx).toFixed(1)}px ${ry.toFixed(1)}px)`;
+            } else {
+              outSheet.style.clipPath = `polygon(0 0, ${Math.max(0, xT).toFixed(1)}px 0, ${Math.max(0, xB).toFixed(1)}px ${H}px, 0 ${H}px)`;
+              const [r1x, r1y] = reflectPt(W, 0, xT, 0, xB, H);
+              const [r2x, r2y] = reflectPt(W, H, xT, 0, xB, H);
+              const offX = isTwo ? W : 0;
+              back.style.clipPath = `polygon(${(offX + xT).toFixed(1)}px 0px, ${(offX + xB).toFixed(1)}px ${H}px, ${(offX + r2x).toFixed(1)}px ${r2y.toFixed(1)}px, ${(offX + r1x).toFixed(1)}px ${r1y.toFixed(1)}px)`;
+            }
+          } else {
+            const xB = p * (W * (1 + slope));
+            const xT = xB - H * slope;
+            if (xT <= 0) {
+              const yL = Math.max(0, H - xB / slope);
+              outSheet.style.clipPath = `polygon(0 0, ${W}px 0, ${W}px ${H}px, ${xB.toFixed(1)}px ${H}px, 0 ${yL.toFixed(1)}px)`;
+              const [rx, ry] = reflectPt(0, H, 0, yL, xB, H);
+              back.style.clipPath = `polygon(0px ${yL.toFixed(1)}px, ${xB.toFixed(1)}px ${H}px, ${rx.toFixed(1)}px ${ry.toFixed(1)}px)`;
+            } else {
+              outSheet.style.clipPath = `polygon(${Math.min(W, xT).toFixed(1)}px 0, ${W}px 0, ${W}px ${H}px, ${Math.min(W, xB).toFixed(1)}px ${H}px)`;
+              const [r1x, r1y] = reflectPt(0, 0, xT, 0, xB, H);
+              const [r2x, r2y] = reflectPt(0, H, xT, 0, xB, H);
+              back.style.clipPath = `polygon(${xT.toFixed(1)}px 0px, ${xB.toFixed(1)}px ${H}px, ${r2x.toFixed(1)}px ${r2y.toFixed(1)}px, ${r1x.toFixed(1)}px ${r1y.toFixed(1)}px)`;
+            }
           }
-        }
-        setTimeout(() => stage.remove(), 500);
+          if (raw < 1) curlRaf = requestAnimationFrame(step);
+          else finish();
+        };
+        curlRaf = requestAnimationFrame(step);
       };
       const applyPage = async (save = true, turnDir = '', prevIdx = pageIdx) => {
         if (!sheets.length) return;
         pageIdx = Math.max(0, Math.min(totalPages - 1, pageIdx));
         if (isTwo && pageIdx % 2 === 1 && pageIdx > 0) pageIdx--;
-        if (turnDir && prevIdx !== pageIdx && isTwo) spawnFlipLeaf(turnDir, prevIdx);
-        else if (turnDir && prevIdx !== pageIdx && turnDir === 'next') spawnFlipLeaf(turnDir, prevIdx);
         sheets.forEach((s, i) => {
           const vis = i === pageIdx || (isTwo && i === pageIdx + 1);
           s.style.display = vis ? '' : 'none';
@@ -2257,7 +2320,7 @@
           s.classList.toggle('mr-spread-right', isTwo && i === pageIdx + 1);
           if (!isTwo) s.style.marginBottom = '16px';
         });
-        if (turnDir && prevIdx !== pageIdx && !isTwo && turnDir === 'prev') spawnFlipLeaf(turnDir, prevIdx);
+        if (turnDir && prevIdx !== pageIdx) runCornerCurl(turnDir, prevIdx);
         wrap.scrollTop = 0;
         const endP = isTwo ? Math.min(totalPages, pageIdx + 2) : (pageIdx + 1);
         const pTxt = isTwo && endP > pageIdx + 1 ? `${pageIdx + 1}-${endP}` : `${pageIdx + 1}`;
