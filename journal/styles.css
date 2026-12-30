@@ -287,6 +287,10 @@ body.is-dark .mj-imsg-row.ai .mj-imsg-bubble {
 .mj-imsg-mini {
   border: none; background: transparent; cursor: pointer; font-size: 12px; padding: 0 2px; color: var(--muted);
 }
+.mj-imsg-idea-tag {
+  font-size: 10.5px; padding: 1px 6px; border-radius: 999px;
+  background: rgba(139, 111, 71, 0.14); color: var(--accent); cursor: pointer;
+}
 .mj-imsg-ed {
   width: 240px; max-width: 65vw; min-height: 60px; border: none; outline: none; background: rgba(255,255,255,0.22);
   color: inherit; font: inherit; border-radius: 8px; padding: 4px 6px;

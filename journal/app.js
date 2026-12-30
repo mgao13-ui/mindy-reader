@@ -438,6 +438,13 @@
           const meta = document.createElement('div');
           meta.className = 'mj-imsg-meta';
           meta.appendChild(document.createTextNode(m.time || ''));
+          if (m.ideaId) {
+            const tag = document.createElement('span');
+            tag.className = 'mj-imsg-idea-tag';
+            tag.textContent = '💡 已入想法池';
+            tag.onclick = e => { e.stopPropagation(); state.tab = 'ideas'; state.openIdeaId = m.ideaId; render(); };
+            meta.appendChild(tag);
+          }
           if (m._act) {
             const edB = document.createElement('button'); edB.className = 'mj-imsg-mini'; edB.textContent = '✎';
             edB.onclick = e => { e.stopPropagation(); delete m._act; m._editing = true; render(); };
@@ -463,13 +470,26 @@
       const cInp = document.createElement('textarea');
       cInp.className = 'mj-imsg-input';
       cInp.rows = 1;
-      cInp.placeholder = '此刻的心情或刚发生的事…（不消耗 API）';
+      cInp.placeholder = '此刻的心情或刚发生的事…（加 #想法 自动存进想法池）';
       cInp.oninput = () => { cInp.style.height = 'auto'; cInp.style.height = Math.min(120, cInp.scrollHeight) + 'px'; };
       const sendMsg = () => {
         const v = cInp.value.trim();
         if (!v) return;
         cInp.value = '';
-        msgs.push({ id: 'm' + Date.now().toString(36), role: 'me', time: nowHm(), text: v, ts: Date.now() });
+        let ideaId = null;
+        if (/#(想法|idea|计划|以后再做)/i.test(v)) {
+          const cleaned = v.replace(/#(想法|idea|计划|以后再做)\s*/gi, '').trim();
+          if (cleaned) {
+            const lines = cleaned.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+            const title = lines[0] || cleaned;
+            const notes = lines.slice(1).join('\n');
+            const now = Date.now();
+            state.data.ideas = state.data.ideas || [];
+            ideaId = 'i' + now.toString(36);
+            state.data.ideas.unshift({ id: ideaId, title, notes, steps: [], status: 'seed', createdAt: now, updatedAt: now });
+          }
+        }
+        msgs.push({ id: 'm' + Date.now().toString(36), role: 'me', time: nowHm(), text: v, ts: Date.now(), ...(ideaId ? { ideaId } : {}) });
         curEntry.msgs = msgs;
         curEntry.text = msgs.filter(x => x.role !== 'ai').map(x => `[${x.time || ''}] ${x.text}`).join('\n');
         curEntry.updatedAt = Date.now();
