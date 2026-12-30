@@ -293,11 +293,115 @@
     return chain;
   }
 
-  async function loadDocs() {
-    const tok = ghToken();
-    if (!tok) { state.status = '未设 Token'; render(); return; }
+  const DRAFT_KEY = 'mr_docs_draft_v1';
+
+  function readLocalDraft() {
     try {
-      state.status = '加载中…'; render();
+      const raw = localStorage.getItem(DRAFT_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch { return null; }
+  }
+
+  function writeLocalDraft(dirty) {
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({
+        docs: state.docs,
+        dirty: !!dirty,
+        savedAt: new Date().toISOString(),
+      }));
+    } catch {}
+  }
+
+  function mergeDocsByTime(remoteDocs, localDocs) {
+    const map = new Map();
+    for (const d of (remoteDocs || [])) map.set(d.id, d);
+    for (const l of (localDocs || [])) {
+      const r = map.get(l.id);
+      if (!r || (l.updatedAt || '') >= (r.updatedAt || '')) map.set(l.id, l);
+    }
+    return Array.from(map.values());
+  }
+
+  function updateStatusUi(txt) {
+    state.status = txt;
+    const stEl = document.querySelector('.md-status');
+    if (stEl) stEl.textContent = txt;
+  }
+
+  async function uploadDocs() {
+    const tok = ghToken();
+    if (!tok) { updateStatusUi('💾 已存本地（未设 Token）'); return false; }
+    if (!navigator.onLine) { updateStatusUi('💾 已存本地（离线，联网自动传）'); return false; }
+    try {
+      updateStatusUi('☁️ 上传中…');
+      const res = await fetch(`https://api.github.com/repos/${OWNER}/${DATA_REPO}/contents/${DOCS_PATH}`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${tok}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: 'Sync docs-data.json',
+          content: b64Encode(JSON.stringify({ docs: state.docs }, null, 2)),
+          ...(state.sha ? { sha: state.sha } : {}),
+        }),
+      });
+      if (res.status === 409) {
+        // Remote changed on another device: fetch latest, merge, and retry once
+        const gRes = await fetch(`https://api.github.com/repos/${OWNER}/${DATA_REPO}/contents/${DOCS_PATH}?t=${Date.now()}`, {
+          headers: { Authorization: `Bearer ${tok}`, Accept: 'application/vnd.github+json' },
+        });
+        if (gRes.ok) {
+          const gj = await gRes.json();
+          state.sha = gj.sha;
+          const remoteParsed = JSON.parse(b64Decode(gj.content));
+          state.docs = mergeDocsByTime(remoteParsed.docs, state.docs);
+          const retry = await fetch(`https://api.github.com/repos/${OWNER}/${DATA_REPO}/contents/${DOCS_PATH}`, {
+            method: 'PUT',
+            headers: { Authorization: `Bearer ${tok}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              message: 'Sync docs-data.json (merged)',
+              content: b64Encode(JSON.stringify({ docs: state.docs }, null, 2)),
+              sha: state.sha,
+            }),
+          });
+          if (retry.ok) {
+            const rj = await retry.json();
+            state.sha = rj?.content?.sha || state.sha;
+            writeLocalDraft(false);
+            updateStatusUi('☁️ 已同步');
+            return true;
+          }
+        }
+      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const j = await res.json();
+      state.sha = j?.content?.sha || state.sha;
+      writeLocalDraft(false);
+      updateStatusUi('☁️ 已同步');
+      return true;
+    } catch (e) {
+      writeLocalDraft(true);
+      updateStatusUi('💾 已存本地（待联网上传）');
+      return false;
+    }
+  }
+
+  async function loadDocs() {
+    const draft = readLocalDraft();
+    if (draft && Array.isArray(draft.docs) && draft.docs.length) {
+      state.docs = draft.docs;
+      if (!state.activeId && state.docs.length) state.activeId = state.docs[0].id;
+      render();
+    }
+    const tok = ghToken();
+    if (!tok) {
+      updateStatusUi(state.docs.length ? '💾 本地模式（未设 Token）' : '未设 Token');
+      return;
+    }
+    if (!navigator.onLine) {
+      updateStatusUi('💾 离线模式（每30秒存本地）');
+      return;
+    }
+    try {
+      updateStatusUi('加载中…');
       const res = await fetch(`https://api.github.com/repos/${OWNER}/${DATA_REPO}/contents/${DOCS_PATH}?t=${Date.now()}`, {
         headers: { Authorization: `Bearer ${tok}`, Accept: 'application/vnd.github+json' },
       });
@@ -305,40 +409,30 @@
       const j = await res.json();
       state.sha = j.sha;
       const parsed = JSON.parse(b64Decode(j.content));
-      state.docs = Array.isArray(parsed.docs) ? parsed.docs : [];
+      const remoteDocs = Array.isArray(parsed.docs) ? parsed.docs : [];
+      if (draft && draft.dirty && Array.isArray(draft.docs)) {
+        state.docs = mergeDocsByTime(remoteDocs, draft.docs);
+        if (!state.activeId && state.docs.length) state.activeId = state.docs[0].id;
+        render();
+        await uploadDocs();
+        return;
+      }
+      state.docs = remoteDocs;
       if (!state.activeId && state.docs.length) state.activeId = state.docs[0].id;
-      state.status = '☁️ 已同步';
+      writeLocalDraft(false);
+      updateStatusUi('☁️ 已同步');
     } catch (e) {
-      state.status = '加载失败';
+      updateStatusUi(state.docs.length ? '💾 已存本地（待联网上传）' : '加载失败');
     }
     render();
   }
 
   let saveT = null;
   function scheduleSave() {
+    writeLocalDraft(true);
     clearTimeout(saveT);
-    state.status = '保存中…';
-    const stEl = document.querySelector('.md-status');
-    if (stEl) stEl.textContent = state.status;
-    saveT = setTimeout(async () => {
-      const tok = ghToken();
-      if (!tok) return;
-      try {
-        const res = await fetch(`https://api.github.com/repos/${OWNER}/${DATA_REPO}/contents/${DOCS_PATH}`, {
-          method: 'PUT',
-          headers: { Authorization: `Bearer ${tok}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: 'Sync docs-data.json', content: b64Encode(JSON.stringify({ docs: state.docs }, null, 2)), ...(state.sha ? { sha: state.sha } : {}) }),
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const j = await res.json();
-        state.sha = j?.content?.sha || state.sha;
-        state.status = '☁️ 已同步';
-      } catch (e) {
-        state.status = '保存失败';
-      }
-      const st2 = document.querySelector('.md-status');
-      if (st2) st2.textContent = state.status;
-    }, 900);
+    updateStatusUi(navigator.onLine ? '💾 已存本地，准备同步…' : '💾 已存本地（待联网上传）');
+    saveT = setTimeout(() => { uploadDocs(); }, 1200);
   }
 
   function createDoc({ title, folder, parentId, template }) {
@@ -871,6 +965,22 @@
     const shouldOpen = window.innerWidth >= 760;
     if (state.sideOpen !== shouldOpen) { state.sideOpen = shouldOpen; render(); }
   });
+
+  window.addEventListener('online', () => {
+    const d = readLocalDraft();
+    if (d && d.dirty) uploadDocs();
+  });
+  window.addEventListener('offline', () => {
+    updateStatusUi('💾 离线模式（每30秒存本地）');
+  });
+  setInterval(() => {
+    const d = readLocalDraft();
+    if (d && d.dirty) {
+      writeLocalDraft(true);
+      if (navigator.onLine) uploadDocs();
+      else updateStatusUi('💾 已存本地（待联网上传）');
+    }
+  }, 30000);
 
   render();
   loadDocs();
