@@ -215,12 +215,34 @@ html, body {
 }
 .md-dd-item:hover { background: var(--chip); }
 
-@media (max-width: 759px) {
+@media (max-width: 899px) {
   .md-side { position: fixed; left: 0; top: 0; bottom: 0; z-index: 50; box-shadow: 8px 0 28px rgba(0,0,0,0.18); }
   .md-side.is-hidden { display: none; }
 }
-@media (min-width: 760px) {
+@media (min-width: 900px) {
   .md-menu-toggle { display: none; }
+}
+@media (max-width: 640px) {
+  .md-home-search { order: 10; flex: 1 1 100%; max-width: none; }
+  .md-tpl-row { display: flex; overflow-x: auto; -webkit-overflow-scrolling: touch; gap: 10px; padding-bottom: 4px; }
+  .md-tpl-card { min-width: 136px; flex-shrink: 0; padding: 12px; }
+  .md-folder-row { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+  .md-folder-pill { flex-shrink: 0; }
+  .md-doc-grid { grid-template-columns: 1fr; gap: 10px; }
+  .md-top { gap: 6px; padding: calc(env(safe-area-inset-top, 0px) + 6px) 10px 6px; }
+  .md-doc-title-inp { min-width: 120px; font-size: 15.5px; }
+  .md-gdoc-bar {
+    flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch;
+    margin: 6px 8px 0; padding: 4px 8px; scrollbar-width: none;
+  }
+  .md-gdoc-bar::-webkit-scrollbar { display: none; }
+  .md-canvas { padding: 0 0 64px; }
+  .md-paper {
+    border: none; border-radius: 0; box-shadow: none;
+    padding: 16px 16px 48px; min-height: calc(100dvh - 110px);
+  }
+  .md-wysiwyg table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .md-hl-pop { max-width: calc(100vw - 20px); flex-wrap: wrap; justify-content: center; }
 }
 @media print {
   body { background: #fff !important; color: #000 !important; }

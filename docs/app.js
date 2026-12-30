@@ -32,7 +32,7 @@
     })(),
     rawMode: false,
     query: '',
-    sideOpen: window.innerWidth >= 760,
+    sideOpen: window.innerWidth >= 900,
     collapsed: {},
     openMenu: null,
     sha: null,
@@ -772,7 +772,7 @@
         state.activeId = doc.id;
         state.editMode = false;
         state.rawMode = false;
-        if (window.innerWidth < 760) state.sideOpen = false;
+        if (window.innerWidth < 900) state.sideOpen = false;
         render();
       };
 
@@ -1240,7 +1240,7 @@
     if (state.openMenu) { state.openMenu = null; render(); }
   });
   window.addEventListener('resize', () => {
-    const shouldOpen = window.innerWidth >= 760;
+    const shouldOpen = window.innerWidth >= 900;
     if (state.sideOpen !== shouldOpen) { state.sideOpen = shouldOpen; render(); }
   });
 
