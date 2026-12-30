@@ -23,6 +23,7 @@
     activeId: null,
     view: 'home',
     editMode: false,
+    lang: localStorage.getItem('mr_docs_lang') || 'zh',
     activeFolder: 'ALL',
     customFolders: (() => {
       try {
@@ -40,6 +41,8 @@
     dark: localStorage.getItem('mr_global_theme') === 'dark' ||
       (localStorage.getItem('mr_global_theme') !== 'light' && window.matchMedia?.('(prefers-color-scheme: dark)').matches),
   };
+
+  const t = (zh, en) => (state.lang === 'en' ? en : zh);
 
   function getAllFolders() {
     const s = new Set(state.customFolders);
@@ -560,17 +563,24 @@
     const top = document.createElement('div');
     top.className = 'md-home-top';
     const back = document.createElement('button');
-    back.className = 'md-btn'; back.textContent = '← 书架';
+    back.className = 'md-btn'; back.textContent = t('← 书架', '← Bookshelf');
     back.onclick = () => { location.href = '../'; };
     const brand = document.createElement('div');
-    brand.className = 'md-home-brand'; brand.textContent = '📄 文档主页';
+    brand.className = 'md-home-brand'; brand.textContent = t('📄 文档主页', '📄 Docs Home');
 
     const search = document.createElement('input');
-    search.className = 'md-home-search'; search.placeholder = '搜索全部文档标题、关键词或文件夹…';
+    search.className = 'md-home-search'; search.placeholder = t('搜索全部文档标题、关键词或文件夹…', 'Search docs, keywords, or folders…');
     search.value = state.query;
 
     const st = document.createElement('span');
     st.className = 'md-status'; st.textContent = state.status;
+    const langBtn = document.createElement('button');
+    langBtn.className = 'md-btn'; langBtn.textContent = state.lang === 'en' ? '🌐 中文' : '🌐 EN';
+    langBtn.onclick = () => {
+      state.lang = state.lang === 'en' ? 'zh' : 'en';
+      localStorage.setItem('mr_docs_lang', state.lang);
+      render();
+    };
     const themeBtn = document.createElement('button');
     themeBtn.className = 'md-icon-btn'; themeBtn.textContent = state.dark ? '☀️' : '🌙';
     themeBtn.onclick = () => {
@@ -578,7 +588,7 @@
       localStorage.setItem('mr_global_theme', state.dark ? 'dark' : 'light');
       render();
     };
-    top.append(back, brand, search, st, themeBtn);
+    top.append(back, brand, search, st, langBtn, themeBtn);
     wrap.appendChild(top);
 
     const body = document.createElement('div');
@@ -588,18 +598,18 @@
 
     // 1. Start a new document (Google Docs style templates)
     const tTitle = document.createElement('div');
-    tTitle.className = 'md-home-sec-title'; tTitle.textContent = '开始新文档';
+    tTitle.className = 'md-home-sec-title'; tTitle.textContent = t('开始新文档', 'Start a new document');
     inner.appendChild(tTitle);
 
     const tplRow = document.createElement('div');
     tplRow.className = 'md-tpl-row';
     const targetFolder = state.activeFolder === 'ALL' ? 'Session Notes' : state.activeFolder;
     const templates = [
-      ['📄', '空白文档', `新建到「${targetFolder}」`, () => createDoc({ title: '未命名文档', folder: targetFolder, template: 'blank' })],
-      ['📝', 'Session Note', '日期 / 观察 / 待办模板', () => createDoc({ title: 'Session Note ' + new Date().toLocaleDateString('sv-SE'), folder: 'Session Notes', template: 'session' })],
-      ['⊞', '3×3 关联页', '维度拆解 + 关联矩阵', () => createDoc({ title: '3×3 专题页', folder: targetFolder, template: '3x3' })],
-      ['📁', '新建固定文件夹', '按课程或工作项目分类', () => {
-        const name = prompt('输入新文件夹名称（如：ABA 案例 / 工作笔记）：');
+      ['📄', t('空白文档', 'Blank Doc'), t(`新建到「${targetFolder}」`, `New in "${targetFolder}"`), () => createDoc({ title: t('未命名文档', 'Untitled Document'), folder: targetFolder, template: 'blank' })],
+      ['📝', 'Session Note', t('日期 / 观察 / 待办模板', 'Date / Observations / Tasks'), () => createDoc({ title: 'Session Note ' + new Date().toLocaleDateString('sv-SE'), folder: 'Session Notes', template: 'session' })],
+      ['⊞', t('3×3 关联页', '3×3 Matrix'), t('维度拆解 + 关联矩阵', 'Dimensions + Linked Docs'), () => createDoc({ title: t('3×3 专题页', '3×3 Matrix Doc'), folder: targetFolder, template: '3x3' })],
+      ['📁', t('新建固定文件夹', 'New Folder'), t('按课程或工作项目分类', 'Organize by course or project'), () => {
+        const name = prompt(t('输入新文件夹名称（如：ABA 案例 / 工作笔记）：', 'Enter new folder name:'));
         if (name && name.trim()) {
           const clean = name.trim();
           if (!state.customFolders.includes(clean)) {
@@ -622,7 +632,7 @@
 
     // 2. Pinned Folders
     const fTitle = document.createElement('div');
-    fTitle.className = 'md-home-sec-title'; fTitle.textContent = '固定文件夹';
+    fTitle.className = 'md-home-sec-title'; fTitle.textContent = t('固定文件夹', 'Folders');
     inner.appendChild(fTitle);
 
     const fRow = document.createElement('div');
@@ -630,7 +640,7 @@
     const folders = getAllFolders();
     const allBtn = document.createElement('button');
     allBtn.className = 'md-folder-pill' + (state.activeFolder === 'ALL' ? ' on' : '');
-    allBtn.textContent = `📚 全部文档 (${state.docs.length})`;
+    allBtn.textContent = t(`📚 全部文档 (${state.docs.length})`, `📚 All Docs (${state.docs.length})`);
     allBtn.onclick = () => { state.activeFolder = 'ALL'; render(); };
     fRow.appendChild(allBtn);
 
@@ -664,7 +674,7 @@
         .slice()
         .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
 
-      dTitle.textContent = `${state.activeFolder === 'ALL' ? '最近文档' : '📁 ' + state.activeFolder} (${filtered.length})`;
+      dTitle.textContent = `${state.activeFolder === 'ALL' ? t('最近文档', 'Recent Docs') : '📁 ' + state.activeFolder} (${filtered.length})`;
       if (!filtered.length) {
         grid.innerHTML = `<div style="color:var(--muted);font-size:13px;padding:24px 4px;">${ghToken() ? '当前文件夹还没有文档，点击上方模板即可新建。' : '请先在书架页右上角 🔑 设置 GitHub Token 后加载文档。'}</div>`;
         return;
@@ -707,15 +717,15 @@
     const sh = document.createElement('div');
     sh.className = 'md-side-head';
     const homeBtn = document.createElement('button');
-    homeBtn.className = 'md-btn'; homeBtn.textContent = '🏠 主页';
+    homeBtn.className = 'md-btn'; homeBtn.textContent = t('🏠 主页', '🏠 Home');
     homeBtn.onclick = () => { state.view = 'home'; render(); };
     const stitle = document.createElement('div');
-    stitle.className = 'md-side-title'; stitle.textContent = '文档树';
+    stitle.className = 'md-side-title'; stitle.textContent = t('文档树', 'Outline');
 
     const newWrap = document.createElement('div');
     newWrap.className = 'md-menu-pop';
     const newBtn = document.createElement('button');
-    newBtn.className = 'md-btn on'; newBtn.textContent = '+ 新建';
+    newBtn.className = 'md-btn on'; newBtn.textContent = t('+ 新建', '+ New');
     newBtn.onclick = (e) => { e.stopPropagation(); state.openMenu = state.openMenu === 'new' ? null : 'new'; render(); };
     newWrap.appendChild(newBtn);
     if (state.openMenu === 'new') {
@@ -829,7 +839,7 @@
     menuBtn.className = 'md-icon-btn md-menu-toggle'; menuBtn.textContent = '☰';
     menuBtn.onclick = () => { state.sideOpen = !state.sideOpen; render(); };
     const topHomeBtn = document.createElement('button');
-    topHomeBtn.className = 'md-btn md-menu-toggle'; topHomeBtn.textContent = '🏠 主页';
+    topHomeBtn.className = 'md-btn md-menu-toggle'; topHomeBtn.textContent = t('🏠 主页', '🏠 Home');
     topHomeBtn.onclick = () => { state.view = 'home'; render(); };
     top.append(menuBtn, topHomeBtn);
 
@@ -851,7 +861,7 @@
 
       const editToggle = document.createElement('button');
       editToggle.className = 'md-btn' + (state.editMode ? ' on' : '');
-      editToggle.textContent = state.editMode ? '✓ 完成阅读' : '✎ 编辑';
+      editToggle.textContent = state.editMode ? t('✓ 完成阅读', '✓ Done') : t('✎ 编辑', '✎ Edit');
       editToggle.onclick = () => {
         state.editMode = !state.editMode;
         if (!state.editMode) state.rawMode = false;
@@ -862,7 +872,7 @@
       if (state.editMode) {
         const rawBtn = document.createElement('button');
         rawBtn.className = 'md-btn' + (state.rawMode ? ' on' : '');
-        rawBtn.textContent = state.rawMode ? '✓ 返回排版编辑' : 'MD 源码';
+        rawBtn.textContent = state.rawMode ? t('✓ 返回排版编辑', '✓ Rich Text') : t('MD 源码', 'Markdown');
         rawBtn.onclick = () => { state.rawMode = !state.rawMode; render(); };
         top.appendChild(rawBtn);
       }
@@ -871,7 +881,7 @@
       const expWrap = document.createElement('div');
       expWrap.className = 'md-menu-pop';
       const expBtn = document.createElement('button');
-      expBtn.className = 'md-btn'; expBtn.textContent = '导出 / 备份 ▾';
+      expBtn.className = 'md-btn'; expBtn.textContent = t('导出 / 备份 ▾', 'Export ▾');
       expBtn.onclick = (e) => { e.stopPropagation(); state.openMenu = state.openMenu === 'export' ? null : 'export'; render(); };
       expWrap.appendChild(expBtn);
       if (state.openMenu === 'export') {
@@ -893,6 +903,15 @@
       }
       top.appendChild(expWrap);
     }
+
+    const langBtn2 = document.createElement('button');
+    langBtn2.className = 'md-btn'; langBtn2.textContent = state.lang === 'en' ? '🌐 中文' : '🌐 EN';
+    langBtn2.onclick = () => {
+      state.lang = state.lang === 'en' ? 'zh' : 'en';
+      localStorage.setItem('mr_docs_lang', state.lang);
+      render();
+    };
+    top.appendChild(langBtn2);
 
     const themeBtn = document.createElement('button');
     themeBtn.className = 'md-icon-btn'; themeBtn.textContent = state.dark ? '☀️' : '🌙';
@@ -936,16 +955,16 @@
 
       const blockSel = document.createElement('select');
       blockSel.className = 'md-tb-sel'; blockSel.title = '段落样式';
-      [['P', '正文'], ['H1', '标题 1'], ['H2', '标题 2'], ['H3', '标题 3'], ['BLOCKQUOTE', '引用']].forEach(([v, t]) => {
-        const o = document.createElement('option'); o.value = v; o.textContent = t; blockSel.appendChild(o);
+      [['P', t('正文', 'Normal')], ['H1', t('标题 1', 'Heading 1')], ['H2', t('标题 2', 'Heading 2')], ['H3', t('标题 3', 'Heading 3')], ['BLOCKQUOTE', t('引用', 'Quote')]].forEach(([v, lbl]) => {
+        const o = document.createElement('option'); o.value = v; o.textContent = lbl; blockSel.appendChild(o);
       });
       blockSel.onchange = () => { exec('formatBlock', blockSel.value); blockSel.value = 'P'; };
       bar.appendChild(blockSel);
 
       const fontSel = document.createElement('select');
       fontSel.className = 'md-tb-sel'; fontSel.title = '字体';
-      [['sans', '默认黑体'], ['serif', '宋体衬线'], ['mono', '等宽代码']].forEach(([v, t]) => {
-        const o = document.createElement('option'); o.value = v; o.textContent = t;
+      [['sans', t('默认黑体', 'Sans')], ['serif', t('宋体衬线', 'Serif')], ['mono', t('等宽代码', 'Mono')]].forEach(([v, lbl]) => {
+        const o = document.createElement('option'); o.value = v; o.textContent = lbl;
         if ((doc.font || 'sans') === v) o.selected = true;
         fontSel.appendChild(o);
       });
@@ -967,7 +986,7 @@
       addBtn('I', '斜体', () => exec('italic'));
       addBtn('U', '下划线', () => exec('underline'));
       addBtn('S̶', '删除线', () => exec('strikeThrough'));
-      addBtn('🖍 高光', '黄色高光', () => {
+      addBtn(t('🖍 高光', '🖍 Highlight'), t('黄色高光', 'Highlight'), () => {
         editorRef?.focus();
         const sel = window.getSelection();
         if (sel && !sel.isCollapsed) {
@@ -979,20 +998,20 @@
       });
 
       addSep();
-      addBtn('☑ 待办', '插入 Check 待办框', () => {
+      addBtn(t('☑ 待办', '☑ Check'), t('插入 Check 待办框', 'Insert Checkbox'), () => {
         editorRef?.focus();
-        document.execCommand('insertHTML', false, '<ul><li class="md-task-li"><input type="checkbox" /><span>待办事项</span></li></ul>');
+        document.execCommand('insertHTML', false, `<ul><li class="md-task-li"><input type="checkbox" /><span>${t('待办事项', 'To-do')}</span></li></ul>`);
         syncFromEditor();
       });
-      addBtn('• 列表', '无序列表', () => exec('insertUnorderedList'));
-      addBtn('123', '有序列表', () => exec('insertOrderedList'));
-      addBtn('⇤', '减少缩进', () => exec('outdent'));
-      addBtn('⇥', '增加缩进', () => exec('indent'));
+      addBtn(t('• 列表', '• List'), t('无序列表', 'Bulleted list'), () => exec('insertUnorderedList'));
+      addBtn('123', t('有序列表', 'Numbered list'), () => exec('insertOrderedList'));
+      addBtn('⇤', t('减少缩进', 'Decrease indent'), () => exec('outdent'));
+      addBtn('⇥', t('增加缩进', 'Increase indent'), () => exec('indent'));
 
       addSep();
-      addBtn('⊞ 表格', '插入 3×3 表格', () => {
+      addBtn(t('⊞ 表格', '⊞ Table'), t('插入 3×3 表格', 'Insert 3×3 Table'), () => {
         editorRef?.focus();
-        document.execCommand('insertHTML', false, '<table><thead><tr><th>列 1</th><th>列 2</th><th>列 3</th></tr></thead><tbody><tr><td>内容</td><td>内容</td><td>内容</td></tr><tr><td>内容</td><td>内容</td><td>内容</td></tr></tbody></table><p><br></p>');
+        document.execCommand('insertHTML', false, `<table><thead><tr><th>${t('列 1', 'Col 1')}</th><th>${t('列 2', 'Col 2')}</th><th>${t('列 3', 'Col 3')}</th></tr></thead><tbody><tr><td> </td><td> </td><td> </td></tr><tr><td> </td><td> </td><td> </td></tr></tbody></table><p><br></p>`);
         syncFromEditor();
       });
 
@@ -1000,7 +1019,7 @@
       const linkWrap = document.createElement('div');
       linkWrap.className = 'md-menu-pop';
       const lBtn = document.createElement('button');
-      lBtn.className = 'md-tb-btn'; lBtn.textContent = '🔗 关联文档';
+      lBtn.className = 'md-tb-btn'; lBtn.textContent = t('🔗 关联文档', '🔗 Link');
       lBtn.onmousedown = (e) => e.preventDefault();
       lBtn.onclick = (e) => { e.stopPropagation(); state.openMenu = state.openMenu === 'link' ? null : 'link'; render(); };
       linkWrap.appendChild(lBtn);
@@ -1223,9 +1242,9 @@
         }
         rel.appendChild(row);
       };
-      addRelRow('↳ 子文档：', children);
-      addRelRow('🔗 关联文档：', linked);
-      addRelRow('↩ 反向关联：', backlinks);
+      addRelRow(t('↳ 子文档：', '↳ Sub-docs:'), children);
+      addRelRow(t('🔗 关联文档：', '🔗 Linked:'), linked);
+      addRelRow(t('↩ 反向关联：', '↩ Backlinks:'), backlinks);
       paper.appendChild(rel);
 
       canvas.appendChild(paper);
