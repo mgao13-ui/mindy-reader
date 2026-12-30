@@ -719,7 +719,7 @@
         .filter(d => state.activeFolder === 'ALL' || (d.folder || '默认') === state.activeFolder)
         .filter(d => !q || (d.title + ' ' + (d.content || '') + ' ' + (d.folder || '')).toLowerCase().includes(q))
         .slice()
-        .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+        .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
 
       dTitle.textContent = `${state.activeFolder === 'ALL' ? t('最近文档', 'Recent Docs') : '📁 ' + state.activeFolder} (${filtered.length})`;
       if (!filtered.length) {
@@ -729,7 +729,9 @@
       for (const d of filtered) {
         const card = document.createElement('div');
         card.className = 'md-doc-card';
-        const dt = d.updatedAt ? String(d.updatedAt).slice(0, 10) : '';
+        const dt = typeof d.updatedAt === 'number'
+          ? new Date(d.updatedAt > 1e12 ? d.updatedAt : d.updatedAt * 1000).toLocaleDateString('sv-SE')
+          : (d.updatedAt ? String(d.updatedAt).slice(0, 10) : '');
         card.innerHTML = `
           <div class="md-doc-card-title">${esc(d.title)}</div>
           <div class="md-doc-card-preview">${esc(stripMdPreview(d.content))}</div>
@@ -752,6 +754,7 @@
   function render() {
     document.body.classList.toggle('is-dark', !!state.dark);
     const root = document.getElementById('docs-app');
+    try {
     root.innerHTML = '';
     if (state.view === 'home') { renderHome(root); return; }
     const frame = document.createElement('div');
@@ -1379,6 +1382,9 @@
     main.appendChild(canvas);
     frame.append(side, main);
     root.appendChild(frame);
+    } catch (err) {
+      if (root) root.innerHTML = '<div style="padding:24px;color:#c00;font-family:monospace;">Docs render error: ' + String(err && err.stack || err) + '</div>';
+    }
   }
 
   document.addEventListener('click', () => {
