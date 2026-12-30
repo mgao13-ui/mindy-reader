@@ -523,7 +523,7 @@
     if (template === 'session') {
       content = `# ${title}\n\n- 日期：${today}\n- 来访者 / 主题：\n- [ ] 待办跟进\n\n## 本次观察与记录\n\n\n## 下一步计划\n`;
     } else if (template === '3x3') {
-      content = `# ${title}\n\n> 3×3 核心思路：一主干 + 三分支 + 相互关联\n\n| 维度 | 核心内容 | 关联文档 |\n| --- | --- | --- |\n| 1. 概念 |  |  |\n| 2. 案例 |  |  |\n| 3. 复盘 |  |  |\n`;
+      content = `# ${title}\n\n> 关联页：一主干 + 多分支 + 相互关联\n\n| 维度 | 核心内容 | 关联文档 |\n| --- | --- | --- |\n| 1. 概念 |  |  |\n| 2. 案例 |  |  |\n| 3. 复盘 |  |  |\n`;
     } else {
       content = `# ${title}\n\n`;
     }
@@ -654,7 +654,7 @@
     const templates = [
       ['📄', t('空白文档', 'Blank Doc'), t(`新建到「${targetFolder}」`, `New in "${targetFolder}"`), () => createDoc({ title: t('未命名文档', 'Untitled Document'), folder: targetFolder, template: 'blank' })],
       ['📝', 'Session Note', t('日期 / 观察 / 待办模板', 'Date / Observations / Tasks'), () => createDoc({ title: 'Session Note ' + new Date().toLocaleDateString('sv-SE'), folder: 'Session Notes', template: 'session' })],
-      ['⊞', t('3×3 关联页', '3×3 Matrix'), t('维度拆解 + 关联矩阵', 'Dimensions + Linked Docs'), () => createDoc({ title: t('3×3 专题页', '3×3 Matrix Doc'), folder: targetFolder, template: '3x3' })],
+      ['⊞', t('关联页', 'Linked Page'), t('维度拆解 + 关联矩阵', 'Dimensions + Linked Docs'), () => createDoc({ title: t('关联专题页', 'Linked Doc'), folder: targetFolder, template: '3x3' })],
       ['📁', t('新建固定文件夹', 'New Folder'), t('按课程或工作项目分类', 'Organize by course or project'), () => {
         const name = prompt(t('输入新文件夹名称（如：ABA 案例 / 工作笔记）：', 'Enter new folder name:'));
         if (name && name.trim()) {
@@ -784,7 +784,7 @@
       const items = [
         ['📄 新建空白文档', () => createDoc({ title: '未命名文档', folder: 'Session Notes', template: 'blank' })],
         ['📝 新建 Session Note', () => createDoc({ title: 'Session Note ' + new Date().toLocaleDateString('sv-SE'), folder: 'Session Notes', template: 'session' })],
-        ['⊞ 新建 3×3 关联页', () => createDoc({ title: '3×3 专题页', folder: '5042 ABA', template: '3x3' })],
+        ['⊞ ' + t('新建关联页', 'New Linked Page'), () => createDoc({ title: t('关联专题页', 'Linked Doc'), folder: '5042 ABA', template: '3x3' })],
       ];
       if (state.activeId) {
         const cur = getDoc(state.activeId);
