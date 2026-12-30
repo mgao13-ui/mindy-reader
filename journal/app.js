@@ -787,8 +787,15 @@
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              contents: [{ role: 'user', parts: [{ text: `你是 Mindy 的温柔贴心朋友，用简短温暖、像 iMessage 聊天的口吻（1-3句话，不说教）回应她刚发的内容：\n${recent}` }] }],
-              generationConfig: { temperature: 0.7 }
+              contents: [{ role: 'user', parts: [{ text: `你是 Mindy 微信群里的熟人死党，按真实微信聊天习惯回复她刚发的内容：
+规则：
+1. 每条都极短（3~15个字），分 1~3 条发送，每条占一行（用换行符隔开）。
+2. 纯大白话、带点吐槽或站她这边，绝对不要句号、不要分点总结、不要说教建议、不要"我理解你/加油/希望明天更好"这种 AI 腔。
+3. 偶尔可以单独发一个表情（如 🥹 / 😭 / 🤣 / 🫂 / 🐾）占一条。
+
+她刚发的内容：
+${recent}` }] }],
+              generationConfig: { temperature: 0.85 }
             })
           });
           const j = await res.json();
@@ -799,7 +806,10 @@
             const ek = `daily:${dk}`;
             const targetEntry = state.data.entries[ek] || (state.data.entries[ek] = { text: '', msgs: [] });
             if (!Array.isArray(targetEntry.msgs)) targetEntry.msgs = [];
-            targetEntry.msgs.push({ id: 'm' + now.toString(36), role: 'ai', date: dk, time: nowHm(), text: reply, ts: now });
+            const lines = reply.split(/\r?\n/).map(s => s.trim()).filter(Boolean).slice(0, 3);
+            lines.forEach((ln, idx) => {
+              targetEntry.msgs.push({ id: 'm' + (now + idx).toString(36), role: 'ai', date: dk, time: nowHm(), text: ln, ts: now + idx });
+            });
             targetEntry.updatedAt = now;
             scheduleSave();
           }
