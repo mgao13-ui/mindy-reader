@@ -634,6 +634,7 @@
           const isMe = m.role !== 'ai';
           const row = document.createElement('div');
           row.className = 'mj-imsg-row ' + (isMe ? 'me' : 'ai');
+          if (m.id) row.dataset.msgId = m.id;
           const bbl = document.createElement('div');
           bbl.className = 'mj-imsg-bubble';
           if (isMe && state.msgInk && state.msgInk !== 'auto') bbl.style.color = state.msgInk;
@@ -657,6 +658,23 @@
             act.append(sv, cn);
             bbl.append(ed, act);
           } else {
+            if (m.quote && m.quote.text) {
+              const qBox = document.createElement('div');
+              qBox.className = 'mj-imsg-quote';
+              const qWho = m.quote.role === 'ai' ? (state.contactName || '初八') : '我';
+              qBox.textContent = `${qWho}：${String(m.quote.text).slice(0, 60)}`;
+              qBox.onclick = e => {
+                e.stopPropagation();
+                if (!m.quote.id) return;
+                const targetRow = stream.querySelector(`[data-msg-id="${CSS.escape(m.quote.id)}"]`);
+                if (targetRow) {
+                  targetRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  targetRow.classList.add('is-flash');
+                  setTimeout(() => targetRow.classList.remove('is-flash'), 1200);
+                }
+              };
+              bbl.appendChild(qBox);
+            }
             if (m.img) {
               const im = document.createElement('img');
               im.className = 'mj-imsg-img';
@@ -713,6 +731,15 @@
                 ab.onclick = () => { ov.remove(); fn(); };
                 pop.appendChild(ab);
               };
+              addAct('↩️ 引用回复', () => {
+                state.replyQuote = {
+                  id: m.id || '',
+                  role: m.role || 'me',
+                  text: String(m.text || '[图片]').slice(0, 60),
+                };
+                render();
+                setTimeout(() => document.querySelector('.mj-imsg-input')?.focus(), 20);
+              });
               if (m.text) {
                 addAct('📋 复制文字', () => { navigator.clipboard?.writeText(m.text).catch(() => {}); });
               }
@@ -767,6 +794,21 @@
         });
       }
       glass.appendChild(stream);
+
+      if (state.replyQuote) {
+        const rqBar = document.createElement('div');
+        rqBar.className = 'mj-imsg-reply-bar';
+        const qWho = state.replyQuote.role === 'ai' ? (state.contactName || '初八') : '我';
+        const rqTxt = document.createElement('span');
+        rqTxt.className = 'mj-imsg-reply-txt';
+        rqTxt.textContent = `↩️ 回复 ${qWho}：${state.replyQuote.text}`;
+        const rqCls = document.createElement('button');
+        rqCls.className = 'mj-imsg-reply-cls';
+        rqCls.textContent = '×';
+        rqCls.onclick = () => { state.replyQuote = null; render(); };
+        rqBar.append(rqTxt, rqCls);
+        glass.appendChild(rqBar);
+      }
 
       const comp = document.createElement('div');
       comp.className = 'mj-imsg-compose';
@@ -840,7 +882,9 @@
           }
           state.ideaComposeMode = false;
         }
-        targetEntry.msgs.push({ id: 'm' + now.toString(36), role: 'me', date: dk, time: nowHm(), text: v, ...(imgDataUrl ? { img: imgDataUrl } : {}), ts: now, ...(ideaId ? { ideaId } : {}) });
+        const qObj = state.replyQuote ? Object.assign({}, state.replyQuote) : null;
+        state.replyQuote = null;
+        targetEntry.msgs.push({ id: 'm' + now.toString(36), role: 'me', date: dk, time: nowHm(), text: v, ...(imgDataUrl ? { img: imgDataUrl } : {}), ...(qObj ? { quote: qObj } : {}), ts: now, ...(ideaId ? { ideaId } : {}) });
         targetEntry.text = targetEntry.msgs.filter(x => x.role !== 'ai').map(x => `[${x.time || ''}] ${x.text || '[图片]'}`).join('\n');
         targetEntry.updatedAt = now;
         scheduleSave();
