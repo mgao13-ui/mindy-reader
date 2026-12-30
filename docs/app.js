@@ -21,6 +21,14 @@
   const state = {
     docs: [],
     activeId: null,
+    view: 'home',
+    activeFolder: 'ALL',
+    customFolders: (() => {
+      try {
+        const arr = JSON.parse(localStorage.getItem('mr_docs_folders') || '[]');
+        return Array.isArray(arr) && arr.length ? arr : ['5042 ABA', 'Session Notes'];
+      } catch { return ['5042 ABA', 'Session Notes']; }
+    })(),
     rawMode: false,
     query: '',
     sideOpen: window.innerWidth >= 760,
@@ -31,6 +39,12 @@
     dark: localStorage.getItem('mr_global_theme') === 'dark' ||
       (localStorage.getItem('mr_global_theme') !== 'light' && window.matchMedia?.('(prefers-color-scheme: dark)').matches),
   };
+
+  function getAllFolders() {
+    const s = new Set(state.customFolders);
+    for (const d of state.docs) if (d.folder) s.add(d.folder);
+    return Array.from(s);
+  }
 
   const FONT_MAP = {
     sans: '-apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif',
@@ -491,6 +505,7 @@
     };
     state.docs.unshift(newDoc);
     state.activeId = id;
+    state.view = 'doc';
     if (parent) state.collapsed[parent.id] = false;
     state.openMenu = null;
     scheduleSave();
@@ -524,10 +539,161 @@
     render();
   }
 
+  function stripMdPreview(md) {
+    return String(md || '')
+      .replace(/<[^>]+>/g, '')
+      .replace(/^#{1,6}\s+/gm, '')
+      .replace(/\[\[([^\]]+)\]\]/g, '$1')
+      .replace(/[*_`~=>]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 140) || '空白文档';
+  }
+
+  function renderHome(root) {
+    const wrap = document.createElement('div');
+    wrap.className = 'md-home';
+
+    const top = document.createElement('div');
+    top.className = 'md-home-top';
+    const back = document.createElement('button');
+    back.className = 'md-btn'; back.textContent = '← 书架';
+    back.onclick = () => { location.href = '../'; };
+    const brand = document.createElement('div');
+    brand.className = 'md-home-brand'; brand.textContent = '📄 文档主页';
+
+    const search = document.createElement('input');
+    search.className = 'md-home-search'; search.placeholder = '搜索全部文档标题、关键词或文件夹…';
+    search.value = state.query;
+
+    const st = document.createElement('span');
+    st.className = 'md-status'; st.textContent = state.status;
+    const themeBtn = document.createElement('button');
+    themeBtn.className = 'md-icon-btn'; themeBtn.textContent = state.dark ? '☀️' : '🌙';
+    themeBtn.onclick = () => {
+      state.dark = !state.dark;
+      localStorage.setItem('mr_global_theme', state.dark ? 'dark' : 'light');
+      render();
+    };
+    top.append(back, brand, search, st, themeBtn);
+    wrap.appendChild(top);
+
+    const body = document.createElement('div');
+    body.className = 'md-home-body';
+    const inner = document.createElement('div');
+    inner.className = 'md-home-wrap';
+
+    // 1. Start a new document (Google Docs style templates)
+    const tTitle = document.createElement('div');
+    tTitle.className = 'md-home-sec-title'; tTitle.textContent = '开始新文档';
+    inner.appendChild(tTitle);
+
+    const tplRow = document.createElement('div');
+    tplRow.className = 'md-tpl-row';
+    const targetFolder = state.activeFolder === 'ALL' ? 'Session Notes' : state.activeFolder;
+    const templates = [
+      ['📄', '空白文档', `新建到「${targetFolder}」`, () => createDoc({ title: '未命名文档', folder: targetFolder, template: 'blank' })],
+      ['📝', 'Session Note', '日期 / 观察 / 待办模板', () => createDoc({ title: 'Session Note ' + new Date().toLocaleDateString('sv-SE'), folder: 'Session Notes', template: 'session' })],
+      ['⊞', '3×3 关联页', '维度拆解 + 关联矩阵', () => createDoc({ title: '3×3 专题页', folder: targetFolder, template: '3x3' })],
+      ['📁', '新建固定文件夹', '按课程或工作项目分类', () => {
+        const name = prompt('输入新文件夹名称（如：ABA 案例 / 工作笔记）：');
+        if (name && name.trim()) {
+          const clean = name.trim();
+          if (!state.customFolders.includes(clean)) {
+            state.customFolders.push(clean);
+            localStorage.setItem('mr_docs_folders', JSON.stringify(state.customFolders));
+          }
+          state.activeFolder = clean;
+          render();
+        }
+      }],
+    ];
+    for (const [ico, name, desc, fn] of templates) {
+      const c = document.createElement('button');
+      c.className = 'md-tpl-card';
+      c.innerHTML = `<div class="md-tpl-ico">${ico}</div><div class="md-tpl-name">${esc(name)}</div><div class="md-tpl-desc">${esc(desc)}</div>`;
+      c.onclick = fn;
+      tplRow.appendChild(c);
+    }
+    inner.appendChild(tplRow);
+
+    // 2. Pinned Folders
+    const fTitle = document.createElement('div');
+    fTitle.className = 'md-home-sec-title'; fTitle.textContent = '固定文件夹';
+    inner.appendChild(fTitle);
+
+    const fRow = document.createElement('div');
+    fRow.className = 'md-folder-row';
+    const folders = getAllFolders();
+    const allBtn = document.createElement('button');
+    allBtn.className = 'md-folder-pill' + (state.activeFolder === 'ALL' ? ' on' : '');
+    allBtn.textContent = `📚 全部文档 (${state.docs.length})`;
+    allBtn.onclick = () => { state.activeFolder = 'ALL'; render(); };
+    fRow.appendChild(allBtn);
+
+    for (const f of folders) {
+      const cnt = state.docs.filter(d => (d.folder || '默认') === f).length;
+      const b = document.createElement('button');
+      b.className = 'md-folder-pill' + (state.activeFolder === f ? ' on' : '');
+      b.textContent = `📁 ${f} (${cnt})`;
+      b.onclick = () => { state.activeFolder = f; render(); };
+      fRow.appendChild(b);
+    }
+    const gdrivePill = document.createElement('button');
+    gdrivePill.className = 'md-folder-pill';
+    gdrivePill.textContent = '☁️ Google Drive（多账号预留）';
+    gdrivePill.onclick = () => alert('Google Drive 多账号区已预留：可分别挂载个人号与工作号目录，与本地 Markdown 文档并行使用。');
+    fRow.appendChild(gdrivePill);
+    inner.appendChild(fRow);
+
+    // 3. Docs Grid
+    const dTitle = document.createElement('div');
+    dTitle.className = 'md-home-sec-title';
+    const grid = document.createElement('div');
+    grid.className = 'md-doc-grid';
+
+    const renderGrid = () => {
+      grid.innerHTML = '';
+      const q = state.query.trim().toLowerCase();
+      const filtered = state.docs
+        .filter(d => state.activeFolder === 'ALL' || (d.folder || '默认') === state.activeFolder)
+        .filter(d => !q || (d.title + ' ' + (d.content || '') + ' ' + (d.folder || '')).toLowerCase().includes(q))
+        .slice()
+        .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+
+      dTitle.textContent = `${state.activeFolder === 'ALL' ? '最近文档' : '📁 ' + state.activeFolder} (${filtered.length})`;
+      if (!filtered.length) {
+        grid.innerHTML = `<div style="color:var(--muted);font-size:13px;padding:24px 4px;">${ghToken() ? '当前文件夹还没有文档，点击上方模板即可新建。' : '请先在书架页右上角 🔑 设置 GitHub Token 后加载文档。'}</div>`;
+        return;
+      }
+      for (const d of filtered) {
+        const card = document.createElement('div');
+        card.className = 'md-doc-card';
+        const dt = d.updatedAt ? String(d.updatedAt).slice(0, 10) : '';
+        card.innerHTML = `
+          <div class="md-doc-card-title">${esc(d.title)}</div>
+          <div class="md-doc-card-preview">${esc(stripMdPreview(d.content))}</div>
+          <div class="md-doc-card-foot"><span>📁 ${esc(d.folder || '默认')}</span><span>${esc(dt)}</span></div>
+        `;
+        card.onclick = () => { state.activeId = d.id; state.view = 'doc'; render(); };
+        grid.appendChild(card);
+      }
+    };
+
+    search.oninput = () => { state.query = search.value; renderGrid(); };
+    inner.append(dTitle, grid);
+    renderGrid();
+
+    body.appendChild(inner);
+    wrap.appendChild(body);
+    root.appendChild(wrap);
+  }
+
   function render() {
     document.body.classList.toggle('is-dark', !!state.dark);
     const root = document.getElementById('docs-app');
     root.innerHTML = '';
+    if (state.view === 'home') { renderHome(root); return; }
     const frame = document.createElement('div');
     frame.className = 'md-frame';
 
@@ -537,9 +703,9 @@
 
     const sh = document.createElement('div');
     sh.className = 'md-side-head';
-    const back = document.createElement('button');
-    back.className = 'md-btn'; back.textContent = '← 书架';
-    back.onclick = () => { location.href = '../'; };
+    const homeBtn = document.createElement('button');
+    homeBtn.className = 'md-btn'; homeBtn.textContent = '🏠 主页';
+    homeBtn.onclick = () => { state.view = 'home'; render(); };
     const stitle = document.createElement('div');
     stitle.className = 'md-side-title'; stitle.textContent = '文档树';
 
@@ -568,7 +734,7 @@
       }
       newWrap.appendChild(dd);
     }
-    sh.append(back, stitle, newWrap);
+    sh.append(homeBtn, stitle, newWrap);
     side.appendChild(sh);
 
     const search = document.createElement('input');
@@ -657,7 +823,10 @@
     const menuBtn = document.createElement('button');
     menuBtn.className = 'md-icon-btn md-menu-toggle'; menuBtn.textContent = '☰';
     menuBtn.onclick = () => { state.sideOpen = !state.sideOpen; render(); };
-    top.appendChild(menuBtn);
+    const topHomeBtn = document.createElement('button');
+    topHomeBtn.className = 'md-btn md-menu-toggle'; topHomeBtn.textContent = '🏠 主页';
+    topHomeBtn.onclick = () => { state.view = 'home'; render(); };
+    top.append(menuBtn, topHomeBtn);
 
     if (doc) {
       const titleInp = document.createElement('input');
