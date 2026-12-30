@@ -1,20 +1,20 @@
 :root {
-  --bg: #F6F1E5;
-  --paper: #FAF5E8;
-  --ink: #3A3126;
-  --muted: #7C6F5F;
-  --border: rgba(176, 152, 114, 0.35);
+  --bg: #FFFFFF;
+  --paper: #F2F2F7;
+  --ink: #1C1C1E;
+  --muted: #6E6E73;
+  --border: rgba(60, 60, 67, 0.14);
   --accent: #B03A2E;
   --hand-font: 'MRJHandWeiwandai', 'MRJHandMy', 'PingFang SC', serif;
 }
 html.is-dark, body.is-dark {
-  --bg: #181613;
-  --paper: #24201B;
-  --ink: #EAE1D2;
-  --muted: #A69B8D;
-  --border: rgba(224, 200, 160, 0.18);
+  --bg: #141416;
+  --paper: #1C1C1E;
+  --ink: #F2F2F7;
+  --muted: #98989F;
+  --border: rgba(255, 255, 255, 0.12);
   --accent: #E07A68;
-  background: #181613 !important;
+  background: #141416 !important;
 }
 * { box-sizing: border-box; }
 html, body {
