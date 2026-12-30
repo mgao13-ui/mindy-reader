@@ -43,7 +43,7 @@
   };
 
   const t = (zh, en) => (state.lang === 'en' ? en : zh);
-  const defaultEditFor = (doc) => !!doc && (doc.defaultMode === 'edit' || doc.folder === 'Session Notes');
+  const defaultEditFor = () => false;
 
   function getAllFolders() {
     const s = new Set(state.customFolders);
