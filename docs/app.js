@@ -1094,19 +1094,56 @@
       if (state.openMenu === 'link') {
         const dd = document.createElement('div');
         dd.className = 'md-dropdown';
-        dd.style.maxHeight = '260px'; dd.style.overflowY = 'auto';
-        for (const other of state.docs) {
-          if (other.id === doc.id) continue;
-          const b = document.createElement('button');
-          b.className = 'md-dd-item'; b.textContent = '🔗 ' + other.title;
-          b.onclick = () => {
-            doc.links = Array.from(new Set([...(doc.links || []), other.id]));
-            doc.content = (doc.content || '') + `\n[[${other.title}]]`;
-            state.openMenu = null;
-            scheduleSave(); render();
-          };
-          dd.appendChild(b);
-        }
+        dd.style.cssText = 'max-height:320px;overflow-y:auto;min-width:240px;';
+        dd.onclick = (e) => e.stopPropagation();
+
+        const lSearch = document.createElement('input');
+        lSearch.className = 'md-search';
+        lSearch.style.cssText = 'margin:2px 2px 6px;width:calc(100% - 4px);';
+        lSearch.placeholder = t('搜任意文档去关联…', 'Search any doc to link…');
+        dd.appendChild(lSearch);
+
+        const listBox = document.createElement('div');
+        dd.appendChild(listBox);
+
+        const renderLinkList = () => {
+          listBox.innerHTML = '';
+          const q = lSearch.value.trim().toLowerCase();
+          const others = state.docs.filter(o => o.id !== doc.id && (!q || (o.title + ' ' + (o.folder || '')).toLowerCase().includes(q)));
+          const groups = {};
+          for (const o of others) {
+            const f = o.folder || t('默认', 'Default');
+            (groups[f] = groups[f] || []).push(o);
+          }
+          const folderNames = Object.keys(groups).sort((a, b) => (a === doc.folder ? -1 : b === doc.folder ? 1 : a.localeCompare(b)));
+          if (!folderNames.length) {
+            const empty = document.createElement('div');
+            empty.style.cssText = 'padding:8px 10px;font-size:12px;color:var(--muted);';
+            empty.textContent = t('没有匹配的文档', 'No matching docs');
+            listBox.appendChild(empty);
+            return;
+          }
+          for (const fn of folderNames) {
+            const fl = document.createElement('div');
+            fl.className = 'md-folder-lbl'; fl.textContent = `📁 ${fn}`;
+            listBox.appendChild(fl);
+            for (const other of groups[fn]) {
+              const b = document.createElement('button');
+              b.className = 'md-dd-item';
+              const isLinked = (doc.links || []).includes(other.id) || (doc.content || '').includes(`[[${other.title}]]`);
+              b.textContent = (isLinked ? '✓ ' : '🔗 ') + other.title;
+              b.onclick = () => {
+                doc.links = Array.from(new Set([...(doc.links || []), other.id]));
+                doc.content = (doc.content || '') + `\n[[${other.title}]]`;
+                state.openMenu = null;
+                scheduleSave(); render();
+              };
+              listBox.appendChild(b);
+            }
+          }
+        };
+        lSearch.oninput = renderLinkList;
+        renderLinkList();
         linkWrap.appendChild(dd);
       }
       bar.appendChild(linkWrap);
