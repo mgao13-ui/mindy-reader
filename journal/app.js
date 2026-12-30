@@ -7,6 +7,16 @@
   function todayKey(d = new Date()) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
+  function activeAwakeDayKey() {
+    const now = new Date();
+    // 凌晨 00:00-04:59 视为未下线，默认归入前一天清醒日
+    if (now.getHours() < 5) now.setDate(now.getDate() - 1);
+    return todayKey(now);
+  }
+  function nowHm() {
+    const d = new Date();
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
   function shiftDay(dk, delta) {
     const d = new Date(dk + 'T12:00:00');
     d.setDate(d.getDate() + delta);
@@ -115,10 +125,12 @@
 
   const state = {
     tab: 'daily',
-    date: todayKey(),
+    date: activeAwakeDayKey(),
     darkMode: localStorage.getItem('mr_journal_theme') || localStorage.getItem('mr_global_theme') || (localStorage.getItem('mr_journal_dark') === '1' ? 'dark' : 'auto'),
     font: localStorage.getItem('mr_journal_font') || 'weiwandai',
     paper: localStorage.getItem('mr_journal_paper') || 'paper-cream',
+    msgTheme: localStorage.getItem('mr_journal_msg_theme') || 'imsg-blue',
+    msgInk: localStorage.getItem('mr_journal_msg_ink') || 'auto',
     sha: null,
     data: (() => {
       try { return JSON.parse(localStorage.getItem('mr_journal_local') || '{}'); } catch (e) { return {}; }
@@ -284,8 +296,8 @@
       inp.onchange = () => { if (inp.value) { state.date = inp.value; render(); } };
       const next = document.createElement('button'); next.className = 'mj-btn'; next.textContent = '后一天 ›';
       next.onclick = () => { state.date = shiftDay(state.date, 1); render(); };
-      const todayB = document.createElement('button'); todayB.className = 'mj-btn'; todayB.textContent = '今天';
-      todayB.onclick = () => { state.date = todayKey(); render(); };
+      const todayB = document.createElement('button'); todayB.className = 'mj-btn'; todayB.textContent = '今天(清醒日)';
+      todayB.onclick = () => { state.date = activeAwakeDayKey(); render(); };
       dbar.append(prev, inp, next, todayB);
       shell.appendChild(dbar);
     }
@@ -322,12 +334,211 @@
       await ensureFont(state.font); render();
     };
     paperBar.appendChild(fSel);
+
+    if (state.tab === 'daily') {
+      const bSel = document.createElement('select');
+      bSel.className = 'mj-sel';
+      [['imsg-blue', '💬 iMessage 蓝'], ['imsg-glass', '🫧 苹果磨砂白'], ['imsg-warm', '🤎 暖纸棕'], ['imsg-sage', '🌿 鼠尾草绿'], ['imsg-rose', '🌸 淡玫瑰']].forEach(([tid, tlbl]) => {
+        const opt = document.createElement('option');
+        opt.value = tid; opt.textContent = tlbl;
+        if (state.msgTheme === tid) opt.selected = true;
+        bSel.appendChild(opt);
+      });
+      bSel.onchange = () => { state.msgTheme = bSel.value; localStorage.setItem('mr_journal_msg_theme', state.msgTheme); render(); };
+      paperBar.appendChild(bSel);
+
+      const cSel = document.createElement('select');
+      cSel.className = 'mj-sel';
+      [['auto', '🎨 字色:自动'], ['#1C1C1E', '🖤 炭黑字'], ['#FFFFFF', '🤍 纯白字'], ['#2E4A62', '💙 墨蓝字'], ['#5B4636', '🤎 咖啡字'], ['#7D3C4E', '❤️ 酒红字']].forEach(([cid, clbl]) => {
+        const opt = document.createElement('option');
+        opt.value = cid; opt.textContent = clbl;
+        if (state.msgInk === cid) opt.selected = true;
+        cSel.appendChild(opt);
+      });
+      cSel.onchange = () => { state.msgInk = cSel.value; localStorage.setItem('mr_journal_msg_ink', state.msgInk); render(); };
+      paperBar.appendChild(cSel);
+    }
+
     shell.appendChild(paperBar);
 
     const fullKey = `${state.tab}:${periodKey(state.tab, state.date)}`;
     const curEntry = state.data.entries[fullKey] || { text: '' };
 
     const curPaper = PAPERS.find(x => x[0] === state.paper) || PAPERS[0];
+
+    if (state.tab === 'daily') {
+      const msgs = Array.isArray(curEntry.msgs) ? curEntry.msgs : (
+        (curEntry.text || '').trim()
+          ? [{ id: 'm0', role: 'me', time: '日记', text: curEntry.text.trim(), ts: curEntry.updatedAt || Date.now() }]
+          : []
+      );
+      curEntry.msgs = msgs;
+
+      const glass = document.createElement('div');
+      glass.className = `mj-imsg-glass theme-${state.msgTheme || 'imsg-blue'}` + (state.paper !== 'default' ? ' has-paper-bg' : '');
+      if (state.paper !== 'default') {
+        if (curPaper[2] === 'gh') {
+          if (ghPaperUrls[state.paper]) glass.style.backgroundImage = `url("${ghPaperUrls[state.paper]}")`;
+          else loadGhPaper(state.paper).then(u => { if (u && glass.isConnected) glass.style.backgroundImage = `url("${u}")`; });
+        } else {
+          glass.style.backgroundImage = `url('./papers/${state.paper}.jpg')`;
+        }
+      }
+
+      const gHead = document.createElement('div');
+      gHead.className = 'mj-imsg-head';
+      const isNightBelongPrev = new Date().getHours() < 5 && state.date === activeAwakeDayKey();
+      gHead.innerHTML = `<span class="mj-imsg-dot"></span><span class="mj-imsg-date">${state.date}${isNightBelongPrev ? ' · 深夜未下线(计入本日)' : ''}</span><span class="mj-imsg-cnt">${msgs.length} 条碎片</span>`;
+      glass.appendChild(gHead);
+
+      const stream = document.createElement('div');
+      stream.className = 'mj-imsg-stream';
+      if (!msgs.length) {
+        const emp = document.createElement('div');
+        emp.className = 'mj-imsg-empty';
+        emp.textContent = '想到什么随时发一条，就像发 iMessage 一样，不用一口气写完整篇。';
+        stream.appendChild(emp);
+      } else {
+        msgs.forEach((m, mi) => {
+          const isMe = m.role !== 'ai';
+          const row = document.createElement('div');
+          row.className = 'mj-imsg-row ' + (isMe ? 'me' : 'ai');
+          const bbl = document.createElement('div');
+          bbl.className = 'mj-imsg-bubble';
+          if (isMe && state.msgInk && state.msgInk !== 'auto') bbl.style.color = state.msgInk;
+
+          if (m._editing) {
+            const ed = document.createElement('textarea');
+            ed.className = 'mj-imsg-ed';
+            ed.value = m.text || '';
+            const act = document.createElement('div');
+            act.className = 'mj-imsg-ed-acts';
+            const sv = document.createElement('button'); sv.className = 'mj-btn on'; sv.textContent = '保存';
+            sv.onclick = () => {
+              m.text = ed.value.trim();
+              delete m._editing;
+              curEntry.text = msgs.filter(x => x.role !== 'ai').map(x => `[${x.time || ''}] ${x.text}`).join('\n');
+              curEntry.updatedAt = Date.now();
+              state.data.entries[fullKey] = curEntry;
+              scheduleSave(); render();
+            };
+            const cn = document.createElement('button'); cn.className = 'mj-btn'; cn.textContent = '取消';
+            cn.onclick = () => { delete m._editing; render(); };
+            act.append(sv, cn);
+            bbl.append(ed, act);
+          } else {
+            const txtEl = document.createElement('div');
+            txtEl.className = 'mj-imsg-text';
+            txtEl.textContent = m.text || '';
+            bbl.appendChild(txtEl);
+            bbl.onclick = () => { m._act = !m._act; render(); };
+          }
+          row.appendChild(bbl);
+
+          const meta = document.createElement('div');
+          meta.className = 'mj-imsg-meta';
+          meta.appendChild(document.createTextNode(m.time || ''));
+          if (m._act) {
+            const edB = document.createElement('button'); edB.className = 'mj-imsg-mini'; edB.textContent = '✎';
+            edB.onclick = e => { e.stopPropagation(); delete m._act; m._editing = true; render(); };
+            const dlB = document.createElement('button'); dlB.className = 'mj-imsg-mini'; dlB.textContent = '🗑';
+            dlB.onclick = e => {
+              e.stopPropagation();
+              curEntry.msgs = msgs.filter((_, idx) => idx !== mi);
+              curEntry.text = curEntry.msgs.filter(x => x.role !== 'ai').map(x => `[${x.time || ''}] ${x.text}`).join('\n');
+              curEntry.updatedAt = Date.now();
+              state.data.entries[fullKey] = curEntry;
+              scheduleSave(); render();
+            };
+            meta.append(edB, dlB);
+          }
+          row.appendChild(meta);
+          stream.appendChild(row);
+        });
+      }
+      glass.appendChild(stream);
+
+      const comp = document.createElement('div');
+      comp.className = 'mj-imsg-compose';
+      const cInp = document.createElement('textarea');
+      cInp.className = 'mj-imsg-input';
+      cInp.rows = 1;
+      cInp.placeholder = '此刻的心情或刚发生的事…（不消耗 API）';
+      cInp.oninput = () => { cInp.style.height = 'auto'; cInp.style.height = Math.min(120, cInp.scrollHeight) + 'px'; };
+      const sendMsg = () => {
+        const v = cInp.value.trim();
+        if (!v) return;
+        cInp.value = '';
+        msgs.push({ id: 'm' + Date.now().toString(36), role: 'me', time: nowHm(), text: v, ts: Date.now() });
+        curEntry.msgs = msgs;
+        curEntry.text = msgs.filter(x => x.role !== 'ai').map(x => `[${x.time || ''}] ${x.text}`).join('\n');
+        curEntry.updatedAt = Date.now();
+        state.data.entries[fullKey] = curEntry;
+        scheduleSave();
+        render();
+        setTimeout(() => {
+          const stBox = document.querySelector('.mj-imsg-stream');
+          if (stBox) stBox.scrollTop = stBox.scrollHeight;
+        }, 20);
+      };
+      cInp.onkeydown = e => {
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendMsg(); }
+      };
+      const sendBtn = document.createElement('button');
+      sendBtn.className = 'mj-imsg-send';
+      sendBtn.textContent = '↑';
+      sendBtn.title = '发送';
+      sendBtn.onclick = sendMsg;
+      comp.append(cInp, sendBtn);
+      glass.appendChild(comp);
+
+      const foot = document.createElement('div');
+      foot.className = 'mj-foot mj-imsg-foot';
+      const replyBtn = document.createElement('button');
+      replyBtn.className = 'mj-btn';
+      replyBtn.textContent = state._aiReplying ? '💬 回复中…' : '💬 回我一句(可选)';
+      replyBtn.onclick = async () => {
+        const key = localStorage.getItem('mr_gemini_key') || '';
+        if (!key) { alert('请先在读书或韩语页填入 Gemini Key'); return; }
+        if (!msgs.length) return;
+        state._aiReplying = true; render();
+        try {
+          const context = msgs.slice(-8).map(x => `${x.role === 'ai' ? '朋友' : '我'}(${x.time}): ${x.text}`).join('\n');
+          const m = localStorage.getItem('mr_gemini_last_ok') || 'gemini-2.5-flash';
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: `你是 Mindy 的温柔贴心朋友，用简短温暖、像 iMessage 聊天的口吻（1-3句话，不说教）回应她刚发的内容：\n${context}` }] }],
+              generationConfig: { temperature: 0.7 }
+            })
+          });
+          const j = await res.json();
+          const reply = (j?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+          if (reply) {
+            msgs.push({ id: 'm' + Date.now().toString(36), role: 'ai', time: nowHm(), text: reply, ts: Date.now() });
+            curEntry.updatedAt = Date.now();
+            state.data.entries[fullKey] = curEntry;
+            scheduleSave();
+          }
+        } catch (err) {
+          alert('回复失败：' + (err.message || err));
+        } finally {
+          state._aiReplying = false; render();
+        }
+      };
+      const syncB = document.createElement('button'); syncB.className = 'mj-btn'; syncB.textContent = '🔄 立即同步';
+      syncB.onclick = pushToCloud;
+      const stEl = document.createElement('span'); stEl.className = 'mj-status'; stEl.textContent = state.status;
+      foot.append(replyBtn, syncB, stEl);
+      glass.appendChild(foot);
+
+      shell.appendChild(glass);
+      setTimeout(() => {
+        const stBox = document.querySelector('.mj-imsg-stream');
+        if (stBox) stBox.scrollTop = stBox.scrollHeight;
+      }, 0);
+      return;
+    }
     const card = document.createElement('div');
     card.className = 'mj-paper-wrap' + (state.paper !== 'default' ? ' has-img' : '') + ((state.paper.startsWith('spiral-') || state.paper === 'binder-4ring' || state.paper === 'stitched') ? ' is-spiral' : '');
     if (state.paper !== 'default') {
