@@ -88,8 +88,6 @@
     ['paper-xuan', '宣纸', 'gh'],
     ['paper-kraft', '牛皮纸', 'gh'],
     ['cream', '暖白水彩'],
-    ['spiral-dot', '活页点阵'],
-    ['spiral-grid', '活页方格'],
     ['spiral-blank', '活页空白'],
     ['creased', '折痕牛皮'],
     ['crinkle', '皱纹白纸'],

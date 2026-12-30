@@ -101,9 +101,11 @@ body.is-dark .mj-paper-wrap {
   border-radius: 999px; padding: 5px 12px; font-size: 12.5px; cursor: pointer;
 }
 .mj-paper-wrap.has-img {
-  background-size: 100% auto !important;
-  background-position: center top !important;
-  background-repeat: repeat-y !important;
+  background-size: 108% 108% !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+  border-color: rgba(0, 0, 0, 0.06);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
   color: #2E261E;
 }
 .mj-paper-wrap.has-img .mj-ta { color: #2E261E; }
