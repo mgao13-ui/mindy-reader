@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v220';
+  const APP_VERSION = 'v221';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1128,11 +1128,14 @@
           pos = s + 1;
         }
         if (lastS >= 0) return { start: lastS, end: lastS + q.length };
-        const nq = q.replace(/\s+/g, '');
+        const stripFn = s => s.replace(/\[\d+\]|〔[一二三四五六七八九十百千\d]+〕/g, '');
+        const nq = stripFn(q).replace(/\s+/g, '');
         if (!nq) return null;
         let nt = '';
         const idxMap = [];
         for (let i = 0; i < str.length; i++) {
+          const fnM = str.slice(i).match(/^(\[\d+\]|〔[一二三四五六七八九十百千\d]+〕)/);
+          if (fnM) { i += fnM[0].length - 1; continue; }
           if (!/\s/.test(str[i])) { nt += str[i]; idxMap.push(i); }
         }
         let npos = 0, ns = -1, lastNs = -1;
