@@ -173,6 +173,20 @@ html, body {
 .md-wysiwyg mark.hltr-红 { background: #FADAD8; color: #1F1F1F; }
 .md-wysiwyg mark.hltr-线 { background: transparent; color: inherit; border-bottom: 2px solid #F9AB00; }
 .md-wysiwyg mark.dm-annot { background: rgba(26, 115, 232, 0.14); color: inherit; border-bottom: 1.5px dashed var(--accent); }
+.md-wysiwyg.is-edit-clean mark {
+  background: transparent !important; color: inherit !important;
+  border: none !important; text-decoration: none !important; padding: 0 !important; opacity: 1 !important;
+}
+.md-hl-pop {
+  position: fixed; z-index: 120; display: flex; align-items: center; gap: 3px;
+  padding: 5px 8px; border-radius: 999px; background: var(--side);
+  border: 1px solid var(--border); box-shadow: 0 6px 24px rgba(0,0,0,0.18);
+}
+.md-hl-btn {
+  border: none; background: transparent; color: var(--ink); font-size: 12px;
+  padding: 4px 8px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+}
+.md-hl-btn:hover { background: var(--chip); }
 .md-wysiwyg .md-wikilink {
   display: inline-block; padding: 0 6px; border-radius: 5px; background: var(--accent-soft);
   color: var(--accent); font-weight: 500; cursor: pointer; text-decoration: none;

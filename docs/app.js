@@ -22,6 +22,7 @@
     docs: [],
     activeId: null,
     view: 'home',
+    editMode: false,
     activeFolder: 'ALL',
     customFolders: (() => {
       try {
@@ -506,6 +507,8 @@
     state.docs.unshift(newDoc);
     state.activeId = id;
     state.view = 'doc';
+    state.editMode = true;
+    state.rawMode = false;
     if (parent) state.collapsed[parent.id] = false;
     state.openMenu = null;
     scheduleSave();
@@ -675,7 +678,7 @@
           <div class="md-doc-card-preview">${esc(stripMdPreview(d.content))}</div>
           <div class="md-doc-card-foot"><span>📁 ${esc(d.folder || '默认')}</span><span>${esc(dt)}</span></div>
         `;
-        card.onclick = () => { state.activeId = d.id; state.view = 'doc'; render(); };
+        card.onclick = () => { state.activeId = d.id; state.view = 'doc'; state.editMode = false; state.rawMode = false; render(); };
         grid.appendChild(card);
       }
     };
@@ -767,6 +770,8 @@
       item.textContent = doc.title;
       item.onclick = () => {
         state.activeId = doc.id;
+        state.editMode = false;
+        state.rawMode = false;
         if (window.innerWidth < 760) state.sideOpen = false;
         render();
       };
@@ -832,6 +837,7 @@
       const titleInp = document.createElement('input');
       titleInp.className = 'md-doc-title-inp';
       titleInp.value = doc.title;
+      titleInp.readOnly = !state.editMode;
       titleInp.oninput = () => {
         doc.title = titleInp.value;
         doc.updatedAt = new Date().toISOString();
@@ -843,11 +849,23 @@
       st.className = 'md-status'; st.textContent = state.status;
       top.appendChild(st);
 
-      const rawBtn = document.createElement('button');
-      rawBtn.className = 'md-btn' + (state.rawMode ? ' on' : '');
-      rawBtn.textContent = state.rawMode ? '✓ 返回排版编辑' : 'MD 源码';
-      rawBtn.onclick = () => { state.rawMode = !state.rawMode; render(); };
-      top.appendChild(rawBtn);
+      const editToggle = document.createElement('button');
+      editToggle.className = 'md-btn' + (state.editMode ? ' on' : '');
+      editToggle.textContent = state.editMode ? '✓ 完成阅读' : '✎ 编辑';
+      editToggle.onclick = () => {
+        state.editMode = !state.editMode;
+        if (!state.editMode) state.rawMode = false;
+        render();
+      };
+      top.appendChild(editToggle);
+
+      if (state.editMode) {
+        const rawBtn = document.createElement('button');
+        rawBtn.className = 'md-btn' + (state.rawMode ? ' on' : '');
+        rawBtn.textContent = state.rawMode ? '✓ 返回排版编辑' : 'MD 源码';
+        rawBtn.onclick = () => { state.rawMode = !state.rawMode; render(); };
+        top.appendChild(rawBtn);
+      }
 
       // Export & Backup Menu
       const expWrap = document.createElement('div');
@@ -886,9 +904,9 @@
     top.appendChild(themeBtn);
     main.appendChild(top);
 
-    // Google Docs Formatting Toolbar (in WYSIWYG mode)
+    // Google Docs Formatting Toolbar (only in Edit + WYSIWYG mode)
     let editorRef = null;
-    if (doc && !state.rawMode) {
+    if (doc && state.editMode && !state.rawMode) {
       const bar = document.createElement('div');
       bar.className = 'md-gdoc-bar';
 
@@ -1056,7 +1074,7 @@
       meta.appendChild(parentSel);
       paper.appendChild(meta);
 
-      if (state.rawMode) {
+      if (state.editMode && state.rawMode) {
         const ta = document.createElement('textarea');
         ta.className = 'md-editor-raw';
         ta.value = doc.content || '';
@@ -1069,10 +1087,68 @@
         paper.appendChild(ta);
       } else {
         const ed = document.createElement('div');
-        ed.className = 'md-wysiwyg';
-        ed.contentEditable = 'true';
+        ed.className = 'md-wysiwyg' + (state.editMode ? ' is-edit-clean' : '');
+        ed.contentEditable = state.editMode ? 'true' : 'false';
         ed.innerHTML = mdToHtml(doc.content || '');
         editorRef = ed;
+
+        // Reading Mode: floating Obsidian Highlighter bar on text selection
+        if (!state.editMode) {
+          const showHlBar = () => {
+            document.querySelectorAll('.md-hl-pop').forEach(el => el.remove());
+            const sel = window.getSelection();
+            if (!sel || sel.isCollapsed || !sel.toString().trim()) return;
+            const range = sel.getRangeAt(0);
+            if (!ed.contains(range.commonAncestorContainer)) return;
+            const rect = range.getBoundingClientRect();
+            const pop = document.createElement('div');
+            pop.className = 'md-hl-pop';
+            pop.style.left = Math.max(12, Math.min(window.innerWidth - 320, rect.left + rect.width / 2 - 140)) + 'px';
+            pop.style.top = Math.max(12, rect.top - 46) + 'px';
+
+            const applyMark = (cls) => {
+              if (!cls) {
+                const mk = range.commonAncestorContainer.nodeType === 1
+                  ? range.commonAncestorContainer.closest('mark')
+                  : range.commonAncestorContainer.parentElement?.closest('mark');
+                if (mk && ed.contains(mk)) {
+                  mk.replaceWith(document.createTextNode(mk.textContent || ''));
+                }
+              } else {
+                const mark = document.createElement('mark');
+                if (cls !== 'default') mark.className = cls;
+                try { range.surroundContents(mark); } catch {
+                  const frag = range.extractContents();
+                  mark.appendChild(frag);
+                  range.insertNode(mark);
+                }
+              }
+              sel.removeAllRanges();
+              pop.remove();
+              doc.content = htmlToMd(ed);
+              doc.updatedAt = new Date().toISOString();
+              scheduleSave();
+            };
+
+            const opts = [
+              ['🟡 高光', 'default'],
+              ['🌸 粉标', 'hltr-粉'],
+              ['🔴 圈红', 'hltr-圈红'],
+              ['〰️ 波红', 'hltr-波红'],
+              ['✖ 划掉', 'hltr-划掉'],
+              ['🧹 清除', ''],
+            ];
+            for (const [label, cls] of opts) {
+              const b = document.createElement('button');
+              b.className = 'md-hl-btn'; b.textContent = label;
+              b.onmousedown = (e) => { e.preventDefault(); e.stopPropagation(); applyMark(cls); };
+              pop.appendChild(b);
+            }
+            document.body.appendChild(pop);
+          };
+          ed.addEventListener('mouseup', () => setTimeout(showHlBar, 10));
+          ed.addEventListener('touchend', () => setTimeout(showHlBar, 40));
+        }
 
         ed.addEventListener('click', (e) => {
           const wl = e.target.closest?.('.md-wikilink');
@@ -1166,6 +1242,12 @@
   window.addEventListener('resize', () => {
     const shouldOpen = window.innerWidth >= 760;
     if (state.sideOpen !== shouldOpen) { state.sideOpen = shouldOpen; render(); }
+  });
+
+  document.addEventListener('mousedown', (e) => {
+    if (!e.target.closest?.('.md-hl-pop')) {
+      document.querySelectorAll('.md-hl-pop').forEach(el => el.remove());
+    }
   });
 
   window.addEventListener('online', () => {
