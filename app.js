@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v222';
+  const APP_VERSION = 'v223';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1249,7 +1249,7 @@
 
       // Top bar (clean single-row reader header inspired by modern mobile readers)
       const top = root.createDiv('mr-topbar');
-      const shelfBtn = top.createEl('button', { cls: 'mr-icon-btn', text: '‹' });
+      const shelfBtn = top.createEl('button', { cls: 'mr-icon-btn mr-topbar-keep', text: '‹' });
       shelfBtn.title = '返回书架';
       shelfBtn.onclick = async () => { await this.persistTime(); this.activeBook = null; this.render(); };
       top.createSpan({ cls: 'mr-title', text: this.activeBook.title });
@@ -1310,12 +1310,36 @@
       nextTop.disabled = this.idx >= this.activeBook.chapters.length - 1;
       nextTop.onclick = async () => { if (this.idx < this.activeBook.chapters.length - 1) { this.idx++; st.scrollRatio = 0; st.pageRatio = 0; this._goLastPage = false; await this.persistTime(); this.render(); } };
 
-      const moreBtn = top.createEl('button', { cls: 'mr-icon-btn' + (this.drawer === 'more' ? ' on' : ''), text: '⋯' });
+      const moreBtn = top.createEl('button', { cls: 'mr-icon-btn mr-topbar-keep' + (this.drawer === 'more' ? ' on' : ''), text: '⋯' });
       moreBtn.title = '更多';
       moreBtn.onclick = () => { this.drawer = this.drawer === 'more' ? '' : 'more'; this.render(); };
 
       if (this.drawer === 'more') {
         const pop = root.createDiv('mr-more-pop');
+        const addMobItem = (label, fn) => {
+          const r = pop.createDiv({ cls: 'mr-more-item mr-more-mobile-only', text: label });
+          r.onclick = () => { this.drawer = ''; fn(); };
+        };
+        if (this.activeBook.isVernacular) {
+          addMobItem(this.storyMode ? '📖 切换原版' : '💬 切换白话', async () => { this.storyMode = !this.storyMode; await this.persistTime(); this.render(); });
+          addMobItem('👥 人物关系图', () => { this.render(); this.openRelationsModal(document.querySelector('.mr-root')); });
+        } else if (Object.keys(this.activeBook.storyByTitle || {}).length) {
+          addMobItem(this.storyMode ? '📖 切换原版' : '🎭 切换剧情', async () => { this.storyMode = !this.storyMode; await this.persistTime(); this.render(); });
+        }
+        addMobItem('☰ 目录', () => { this.drawer = 'toc'; this.render(); });
+        addMobItem(`🖍 批注列表 (${(st.annotations || []).length})`, () => { this.drawer = 'anns'; this.render(); });
+        addMobItem('➴ 贴纸画板', () => { this.drawer = 'stickers'; this.render(); });
+        addMobItem('🔖 贴侧面书签', () => {
+          this.render();
+          const curP = document.querySelector('.mr-body [data-para]');
+          this.openIndexTabModal(document.querySelector('.mr-root'), curP ? Number(curP.dataset.para) : 0, '');
+        });
+        addMobItem('Aa 排版与阅读', () => { this.render(); this.openPrefsModal(document.querySelector('.mr-root')); });
+        addMobItem(this._immersive ? '⛶ 退出沉浸全屏' : '⛶ 沉浸全屏', () => {
+          this._immersive = !this._immersive;
+          this.render();
+          if (this._immersive) Notice('已进入沉浸阅读 · 轻点屏幕中央恢复菜单', 1600);
+        });
         const noteRow = pop.createDiv({ cls: 'mr-more-item', text: '✎ 本章阅读笔记 / 便利贴' });
         noteRow.onclick = () => { this.drawer = ''; this.render(); this.openChapterNoteModal(document.querySelector('.mr-root')); };
         const pdfRow = pop.createDiv({ cls: 'mr-more-item', text: '📄 导出 PDF（含批注）' });

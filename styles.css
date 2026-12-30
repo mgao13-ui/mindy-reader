@@ -1699,7 +1699,16 @@ html, body, #app {
   right: -196px;
   left: auto;
 }
+@media (min-width: 721px) {
+  .mr-more-mobile-only { display: none !important; }
+}
 @media (max-width: 720px) {
+  .mr-topbar { flex-wrap: nowrap; overflow: hidden; }
+  .mr-topbar > .mr-btn:not(.mr-chap-top):not(.mr-topbar-keep),
+  .mr-topbar > .mr-icon-btn:not(.mr-topbar-keep) {
+    display: none !important;
+  }
+  .mr-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mr-body-wrap:has(.mr-body.is-a4-paged) {
     padding: 10px 6px 80px !important;
   }
