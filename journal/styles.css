@@ -208,7 +208,7 @@ body.is-dark .mj-idea-card {
   height: auto;
   padding: calc(env(safe-area-inset-top, 0px) + 6px) 10px 8px;
   background: transparent;
-  border-bottom: 1px solid rgba(140, 140, 150, 0.12);
+  border-bottom: none;
   flex-shrink: 0;
 }
 .mj-shell.is-daily .mj-imsg-glass {
@@ -315,18 +315,33 @@ body.is-dark .mj-imsg-head {
 }
 .mj-lp-ov {
   position: fixed; inset: 0; z-index: 960; background: rgba(0,0,0,0.34);
-  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   display: flex; align-items: center; justify-content: center; padding: 18px;
 }
+.mj-lp-stack {
+  display: flex; flex-direction: column; gap: 10px; max-width: 86vw;
+}
+.mj-lp-stack.me { align-items: flex-end; }
+.mj-lp-stack.ai { align-items: flex-start; }
+.mj-lp-preview {
+  max-width: 78vw; max-height: 36vh; overflow-y: auto;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28) !important;
+  transform: scale(1.02);
+  background: #0A84FF; color: #fff;
+}
+.mj-lp-stack.ai .mj-lp-preview { background: rgba(233, 233, 238, 0.96); color: #1C1C1E; }
+body.is-dark .mj-lp-stack.ai .mj-lp-preview { background: rgba(58, 58, 64, 0.96); color: #F2F2F7; }
 .mj-lp-pop {
-  width: 240px; background: rgba(255,255,255,0.94); border-radius: 18px; padding: 8px;
-  box-shadow: 0 18px 42px rgba(0,0,0,0.28); display: flex; flex-direction: column; gap: 3px;
+  width: 220px; background: rgba(255,255,255,0.94); border-radius: 16px; padding: 6px;
+  box-shadow: 0 18px 42px rgba(0,0,0,0.28); display: flex; flex-direction: column; gap: 2px;
 }
 body.is-dark .mj-lp-pop { background: rgba(36, 36, 40, 0.96); }
 .mj-lp-rxbar {
-  display: flex; justify-content: space-between; padding: 4px 6px 8px;
-  border-bottom: 1px solid rgba(140,140,150,0.18); margin-bottom: 4px;
+  display: flex; justify-content: space-between; gap: 4px; padding: 6px 10px;
+  background: rgba(255,255,255,0.94); border-radius: 999px;
+  box-shadow: 0 10px 26px rgba(0,0,0,0.22);
 }
+body.is-dark .mj-lp-rxbar { background: rgba(36, 36, 40, 0.96); }
 .mj-lp-rxbtn {
   border: none; background: transparent; font-size: 20px; cursor: pointer; border-radius: 50%; width: 32px; height: 32px;
 }

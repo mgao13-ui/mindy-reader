@@ -644,9 +644,10 @@
               const ov = document.createElement('div');
               ov.className = 'mj-lp-ov';
               ov.onclick = () => ov.remove();
-              const pop = document.createElement('div');
-              pop.className = 'mj-lp-pop';
-              pop.onclick = e => e.stopPropagation();
+
+              const stack = document.createElement('div');
+              stack.className = 'mj-lp-stack ' + (isMe ? 'me' : 'ai');
+              stack.onclick = e => e.stopPropagation();
 
               const rxBar = document.createElement('div');
               rxBar.className = 'mj-lp-rxbar';
@@ -661,7 +662,14 @@
                 };
                 rxBar.appendChild(rb);
               });
-              pop.appendChild(rxBar);
+              stack.appendChild(rxBar);
+
+              const preview = bbl.cloneNode(true);
+              preview.className += ' mj-lp-preview';
+              stack.appendChild(preview);
+
+              const pop = document.createElement('div');
+              pop.className = 'mj-lp-pop';
 
               const addAct = (lbl, fn, danger) => {
                 const ab = document.createElement('button');
@@ -693,7 +701,8 @@
                 scheduleSave(); render();
               }, true);
 
-              ov.appendChild(pop);
+              stack.appendChild(pop);
+              ov.appendChild(stack);
               document.body.appendChild(ov);
             };
             let lpTimer = null;
