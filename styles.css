@@ -1659,38 +1659,89 @@ html, body, #app {
 .mr-ribbon-bm .mr-rb-dot { opacity: 0; transition: opacity 0.2s; }
 .mr-ribbon-bm.is-here .mr-rb-dot { opacity: 1; }
 
-/* 3D 翻书动效 */
-@keyframes mrTurnNextSpread {
-  0% { transform: perspective(2000px) rotateY(22deg); opacity: 0.72; box-shadow: inset 44px 0 48px -14px rgba(30, 18, 8, 0.36); }
-  100% { transform: perspective(2000px) rotateY(0deg); opacity: 1; }
+/* 真实 3D 翻页（跨中缝对折翻页叶片 + 纸背 + 动态折痕阴影） */
+.mr-flip-stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 44;
+  perspective: 2600px;
+  transform-style: preserve-3d;
 }
-@keyframes mrTurnPrevSpread {
-  0% { transform: perspective(2000px) rotateY(-22deg); opacity: 0.72; box-shadow: inset -44px 0 48px -14px rgba(30, 18, 8, 0.36); }
-  100% { transform: perspective(2000px) rotateY(0deg); opacity: 1; }
+.mr-flip-leaf {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
 }
-@keyframes mrTurnNextSingle {
-  0% { transform: perspective(1800px) rotateY(14deg) translateX(18px); opacity: 0.76; }
-  100% { transform: perspective(1800px) rotateY(0deg) translateX(0); opacity: 1; }
-}
-@keyframes mrTurnPrevSingle {
-  0% { transform: perspective(1800px) rotateY(-14deg) translateX(-18px); opacity: 0.76; }
-  100% { transform: perspective(1800px) rotateY(0deg) translateX(0); opacity: 1; }
-}
-.mr-body.is-a4-paged.is-two-spread .mr-a4-sheet.mr-spread-right.mr-turn-next {
+.mr-flip-leaf.is-spread-next {
+  left: 50%;
+  width: 50%;
   transform-origin: left center;
-  animation: mrTurnNextSpread 0.34s cubic-bezier(0.22, 0.61, 0.36, 1);
+  animation: mrLeafNextSpread 0.48s cubic-bezier(0.32, 0.08, 0.24, 1) forwards;
 }
-.mr-body.is-a4-paged.is-two-spread .mr-a4-sheet.mr-spread-left.mr-turn-prev {
+.mr-flip-leaf.is-spread-prev {
+  left: 0;
+  width: 50%;
   transform-origin: right center;
-  animation: mrTurnPrevSpread 0.34s cubic-bezier(0.22, 0.61, 0.36, 1);
+  animation: mrLeafPrevSpread 0.48s cubic-bezier(0.32, 0.08, 0.24, 1) forwards;
 }
-.mr-body.is-a4-paged:not(.is-two-spread) .mr-a4-sheet.mr-turn-next {
+.mr-flip-leaf.is-single-next {
+  left: 0;
+  width: 100%;
   transform-origin: left center;
-  animation: mrTurnNextSingle 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
+  animation: mrLeafNextSingle 0.42s cubic-bezier(0.32, 0.08, 0.24, 1) forwards;
 }
-.mr-body.is-a4-paged:not(.is-two-spread) .mr-a4-sheet.mr-turn-prev {
+.mr-flip-leaf.is-single-prev {
+  left: 0;
+  width: 100%;
   transform-origin: left center;
-  animation: mrTurnPrevSingle 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
+  animation: mrLeafPrevSingle 0.42s cubic-bezier(0.32, 0.08, 0.24, 1) forwards;
+}
+.mr-flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+  border-radius: 4px;
+}
+.mr-flip-face.is-front {
+  box-shadow: -12px 0 28px rgba(30, 18, 8, 0.22);
+}
+.mr-flip-face.is-back {
+  transform: rotateY(180deg);
+  background: linear-gradient(90deg, #EDE6D8 0%, #F7F2E8 45%, #E7DFCF 100%);
+  box-shadow: inset 18px 0 32px -12px rgba(35, 22, 10, 0.22), 10px 0 26px rgba(30, 18, 8, 0.2);
+}
+.mr-root.mr-is-dark .mr-flip-face.is-back {
+  background: linear-gradient(90deg, #1E1E22 0%, #26262B 50%, #1B1B1E 100%);
+}
+.mr-flip-face .mr-a4-sheet {
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  display: block !important;
+}
+@keyframes mrLeafNextSpread {
+  0% { transform: rotateY(0deg); }
+  45% { transform: rotateY(-82deg) scaleX(0.98); }
+  100% { transform: rotateY(-180deg); }
+}
+@keyframes mrLeafPrevSpread {
+  0% { transform: rotateY(0deg); }
+  45% { transform: rotateY(82deg) scaleX(0.98); }
+  100% { transform: rotateY(180deg); }
+}
+@keyframes mrLeafNextSingle {
+  0% { transform: rotateY(0deg); opacity: 1; }
+  75% { transform: rotateY(-95deg); opacity: 0.72; }
+  100% { transform: rotateY(-135deg); opacity: 0; }
+}
+@keyframes mrLeafPrevSingle {
+  0% { transform: rotateY(-115deg); opacity: 0.25; }
+  100% { transform: rotateY(0deg); opacity: 1; }
 }
 
 /* 专注阅读引导（单行阅读尺 / 段落聚光） */

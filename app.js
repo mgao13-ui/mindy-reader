@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v238';
+  const APP_VERSION = 'v239';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -2220,28 +2220,44 @@
 
     setupPagination(root, wrap, vp, body, st, footInfo, fp, fn, curChap) {
       let pageIdx = 0, totalPages = 1, sheets = [], isTwo = false;
-      const applyPage = async (save = true, turnDir = '') => {
+      const spawnFlipLeaf = (dir, prevIdx) => {
+        if (!vp || !sheets.length) return;
+        vp.querySelectorAll('.mr-flip-stage').forEach(x => x.remove());
+        const outSheet = isTwo
+          ? (dir === 'next' ? (sheets[prevIdx + 1] || sheets[prevIdx]) : sheets[prevIdx])
+          : (dir === 'next' ? sheets[prevIdx] : sheets[pageIdx]);
+        if (!outSheet) return;
+        const stage = vp.createDiv('mr-flip-stage');
+        const leaf = stage.createDiv('mr-flip-leaf ' + (isTwo ? (dir === 'next' ? 'is-spread-next' : 'is-spread-prev') : (dir === 'next' ? 'is-single-next' : 'is-single-prev')));
+        const front = leaf.createDiv('mr-flip-face is-front');
+        const back = leaf.createDiv('mr-flip-face is-back');
+        const clone = outSheet.cloneNode(true);
+        clone.classList.remove('mr-spread-left', 'mr-spread-right');
+        front.appendChild(clone);
+        if (isTwo) {
+          const oppSheet = dir === 'next' ? sheets[pageIdx] : (sheets[pageIdx + 1] || sheets[pageIdx]);
+          if (oppSheet) {
+            const backClone = oppSheet.cloneNode(true);
+            backClone.classList.remove('mr-spread-left', 'mr-spread-right');
+            back.appendChild(backClone);
+          }
+        }
+        setTimeout(() => stage.remove(), 500);
+      };
+      const applyPage = async (save = true, turnDir = '', prevIdx = pageIdx) => {
         if (!sheets.length) return;
         pageIdx = Math.max(0, Math.min(totalPages - 1, pageIdx));
         if (isTwo && pageIdx % 2 === 1 && pageIdx > 0) pageIdx--;
+        if (turnDir && prevIdx !== pageIdx && isTwo) spawnFlipLeaf(turnDir, prevIdx);
+        else if (turnDir && prevIdx !== pageIdx && turnDir === 'next') spawnFlipLeaf(turnDir, prevIdx);
         sheets.forEach((s, i) => {
           const vis = i === pageIdx || (isTwo && i === pageIdx + 1);
           s.style.display = vis ? '' : 'none';
           s.classList.toggle('mr-spread-left', isTwo && i === pageIdx);
           s.classList.toggle('mr-spread-right', isTwo && i === pageIdx + 1);
-          s.classList.remove('mr-turn-next', 'mr-turn-prev');
           if (!isTwo) s.style.marginBottom = '16px';
         });
-        if (turnDir) {
-          const targetSheet = isTwo
-            ? (turnDir === 'next' ? sheets[pageIdx + 1] || sheets[pageIdx] : sheets[pageIdx])
-            : sheets[pageIdx];
-          if (targetSheet) {
-            void targetSheet.offsetWidth;
-            targetSheet.classList.add(turnDir === 'next' ? 'mr-turn-next' : 'mr-turn-prev');
-            setTimeout(() => targetSheet.classList.remove('mr-turn-next', 'mr-turn-prev'), 380);
-          }
-        }
+        if (turnDir && prevIdx !== pageIdx && !isTwo && turnDir === 'prev') spawnFlipLeaf(turnDir, prevIdx);
         wrap.scrollTop = 0;
         const endP = isTwo ? Math.min(totalPages, pageIdx + 2) : (pageIdx + 1);
         const pTxt = isTwo && endP > pageIdx + 1 ? `${pageIdx + 1}-${endP}` : `${pageIdx + 1}`;
@@ -2324,12 +2340,12 @@
       }
       const goPrev = async () => {
         const delta = isTwo ? 2 : 1;
-        if (pageIdx > 0) { pageIdx = Math.max(0, pageIdx - delta); await applyPage(true, 'prev'); }
+        if (pageIdx > 0) { const prev = pageIdx; pageIdx = Math.max(0, pageIdx - delta); await applyPage(true, 'prev', prev); }
         else if (this.idx > 0) { this.idx--; st.pageRatio = 1; this._goLastPage = true; await this.persistTime(); this.render(); }
       };
       const goNext = async () => {
         const delta = isTwo ? 2 : 1;
-        if (pageIdx + delta < totalPages) { pageIdx += delta; await applyPage(true, 'next'); }
+        if (pageIdx + delta < totalPages) { const prev = pageIdx; pageIdx += delta; await applyPage(true, 'next', prev); }
         else if (this.idx < this.activeBook.chapters.length - 1) { this.idx++; st.pageRatio = 0; st.scrollRatio = 0; await this.persistTime(); this.render(); }
       };
       fp.onclick = goPrev;
