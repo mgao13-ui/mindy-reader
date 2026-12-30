@@ -274,6 +274,15 @@ body.is-dark .mj-imsg-stream { background: rgba(18, 18, 22, 0.42); }
 .mj-imsg-empty {
   margin: auto; text-align: center; color: var(--muted); font-size: 13.5px; padding: 24px;
 }
+.mj-imsg-time-sep {
+  align-self: center;
+  margin: 6px 0 2px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  color: var(--muted);
+  background: rgba(140, 140, 150, 0.12);
+}
 .mj-imsg-row {
   display: flex; flex-direction: column; max-width: 82%;
 }

@@ -313,7 +313,7 @@
     });
     shell.appendChild(tabs);
 
-    if (state.tab !== 'ideas') {
+    if (state.tab !== 'ideas' && state.tab !== 'daily') {
       const dbar = document.createElement('div');
       dbar.className = 'mj-date-bar';
       const prev = document.createElement('button'); prev.className = 'mj-btn'; prev.textContent = '‹ 前一天';
@@ -435,12 +435,34 @@
     const curPaper = PAPERS.find(x => x[0] === state.paper) || PAPERS[0];
 
     if (state.tab === 'daily') {
-      const msgs = Array.isArray(curEntry.msgs) ? curEntry.msgs : (
-        (curEntry.text || '').trim()
-          ? [{ id: 'm0', role: 'me', time: '日记', text: curEntry.text.trim(), ts: curEntry.updatedAt || Date.now() }]
-          : []
-      );
-      curEntry.msgs = msgs;
+      const fmtHmFromTs = ts => {
+        if (!ts) return '';
+        const d = new Date(ts);
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      };
+      const fmtDateDivider = (dk, hm) => {
+        const today = todayKey();
+        const yest = shiftDay(today, -1);
+        const prefix = dk === today ? '今天' : (dk === yest ? '昨天' : `${Number(dk.slice(5, 7))}月${Number(dk.slice(8, 10))}日`);
+        return hm ? `${prefix} ${hm}` : prefix;
+      };
+      // 合并所有 daily:* 为一条连续时间流（像微信/iMessage一样无限长）
+      const allDaily = [];
+      Object.entries(state.data.entries || {}).forEach(([ek, ev]) => {
+        if (!ek.startsWith('daily:') || !ev) return;
+        const dk = ek.slice(6);
+        if (Array.isArray(ev.msgs)) {
+          ev.msgs.forEach((m, idx) => {
+            allDaily.push({ key: ek, dk, idx, m });
+          });
+        } else if ((ev.text || '').trim()) {
+          const ts = ev.updatedAt || new Date(dk + 'T23:55:00').getTime();
+          const hm = fmtHmFromTs(ts) || '23:55';
+          ev.msgs = [{ id: 'm_' + dk, role: 'me', date: dk, time: hm, text: ev.text.trim(), ts }];
+          allDaily.push({ key: ek, dk, idx: 0, m: ev.msgs[0] });
+        }
+      });
+      allDaily.sort((a, b) => (a.m.ts || 0) - (b.m.ts || 0));
 
       const glass = document.createElement('div');
       glass.className = `mj-imsg-glass theme-${state.msgTheme || 'imsg-blue'} bg-${state.msgBg || 'ios-white'}`;
@@ -450,7 +472,6 @@
 
       const gHead = document.createElement('div');
       gHead.className = 'mj-imsg-head is-contact';
-      const isNightBelongPrev = new Date().getHours() < 5 && state.date === activeAwakeDayKey();
       const avBtn = document.createElement('button');
       avBtn.className = 'mj-imsg-avatar';
       avBtn.textContent = state.contactAvatar || '🫧';
@@ -478,20 +499,33 @@
       };
       const subEl = document.createElement('div');
       subEl.className = 'mj-imsg-contact-sub';
-      subEl.textContent = `${state.date}${isNightBelongPrev ? ' · 深夜未下线' : ''} · ${msgs.length} 条`;
+      subEl.textContent = `共 ${allDaily.length} 条记录`;
       nameWrap.append(nameBtn, subEl);
       gHead.append(avBtn, nameWrap);
       glass.appendChild(gHead);
 
       const stream = document.createElement('div');
       stream.className = 'mj-imsg-stream';
-      if (!msgs.length) {
+      if (!allDaily.length) {
         const emp = document.createElement('div');
         emp.className = 'mj-imsg-empty';
-        emp.textContent = '想到什么随时发一条，就像发 iMessage 一样，不用一口气写完整篇。';
+        emp.textContent = '想到什么随时发一条，就像发 iMessage 一样，不用按天翻页。';
         stream.appendChild(emp);
       } else {
-        msgs.forEach((m, mi) => {
+        let lastDk = '', lastTs = 0;
+        allDaily.forEach(({ key: ek, dk, idx: mi, m }) => {
+          const entryObj = state.data.entries[ek];
+          const msgDk = m.date || dk;
+          const msgTs = m.ts || 0;
+          if (msgDk !== lastDk || (msgTs && lastTs && msgTs - lastTs > 30 * 60 * 1000)) {
+            const divEl = document.createElement('div');
+            divEl.className = 'mj-imsg-time-sep';
+            divEl.textContent = fmtDateDivider(msgDk, m.time || fmtHmFromTs(msgTs));
+            stream.appendChild(divEl);
+          }
+          lastDk = msgDk;
+          if (msgTs) lastTs = msgTs;
+
           const isMe = m.role !== 'ai';
           const row = document.createElement('div');
           row.className = 'mj-imsg-row ' + (isMe ? 'me' : 'ai');
@@ -509,9 +543,8 @@
             sv.onclick = () => {
               m.text = ed.value.trim();
               delete m._editing;
-              curEntry.text = msgs.filter(x => x.role !== 'ai').map(x => `[${x.time || ''}] ${x.text}`).join('\n');
-              curEntry.updatedAt = Date.now();
-              state.data.entries[fullKey] = curEntry;
+              entryObj.text = (entryObj.msgs || []).filter(x => x.role !== 'ai').map(x => `[${x.time || ''}] ${x.text || '[图片]'}`).join('\n');
+              entryObj.updatedAt = Date.now();
               scheduleSave(); render();
             };
             const cn = document.createElement('button'); cn.className = 'mj-btn'; cn.textContent = '取消';
@@ -535,31 +568,32 @@
           }
           row.appendChild(bbl);
 
-          const meta = document.createElement('div');
-          meta.className = 'mj-imsg-meta';
-          meta.appendChild(document.createTextNode(m.time || ''));
-          if (m.ideaId) {
-            const tag = document.createElement('span');
-            tag.className = 'mj-imsg-idea-tag';
-            tag.textContent = '💡 已入想法池';
-            tag.onclick = e => { e.stopPropagation(); state.tab = 'ideas'; state.openIdeaId = m.ideaId; render(); };
-            meta.appendChild(tag);
+          if (m._act || m.ideaId) {
+            const meta = document.createElement('div');
+            meta.className = 'mj-imsg-meta';
+            if (m._act) meta.appendChild(document.createTextNode(m.time || ''));
+            if (m.ideaId) {
+              const tag = document.createElement('span');
+              tag.className = 'mj-imsg-idea-tag';
+              tag.textContent = '💡 已入想法池';
+              tag.onclick = e => { e.stopPropagation(); state.tab = 'ideas'; state.openIdeaId = m.ideaId; render(); };
+              meta.appendChild(tag);
+            }
+            if (m._act) {
+              const edB = document.createElement('button'); edB.className = 'mj-imsg-mini'; edB.textContent = '✎';
+              edB.onclick = e => { e.stopPropagation(); delete m._act; m._editing = true; render(); };
+              const dlB = document.createElement('button'); dlB.className = 'mj-imsg-mini'; dlB.textContent = '🗑';
+              dlB.onclick = e => {
+                e.stopPropagation();
+                entryObj.msgs = (entryObj.msgs || []).filter((_, idx) => idx !== mi);
+                entryObj.text = entryObj.msgs.filter(x => x.role !== 'ai').map(x => `[${x.time || ''}] ${x.text || '[图片]'}`).join('\n');
+                entryObj.updatedAt = Date.now();
+                scheduleSave(); render();
+              };
+              meta.append(edB, dlB);
+            }
+            row.appendChild(meta);
           }
-          if (m._act) {
-            const edB = document.createElement('button'); edB.className = 'mj-imsg-mini'; edB.textContent = '✎';
-            edB.onclick = e => { e.stopPropagation(); delete m._act; m._editing = true; render(); };
-            const dlB = document.createElement('button'); dlB.className = 'mj-imsg-mini'; dlB.textContent = '🗑';
-            dlB.onclick = e => {
-              e.stopPropagation();
-              curEntry.msgs = msgs.filter((_, idx) => idx !== mi);
-              curEntry.text = curEntry.msgs.filter(x => x.role !== 'ai').map(x => `[${x.time || ''}] ${x.text}`).join('\n');
-              curEntry.updatedAt = Date.now();
-              state.data.entries[fullKey] = curEntry;
-              scheduleSave(); render();
-            };
-            meta.append(edB, dlB);
-          }
-          row.appendChild(meta);
           stream.appendChild(row);
         });
       }
@@ -580,6 +614,11 @@
         const v = cInp.value.trim();
         if (!v && !imgDataUrl) return;
         cInp.value = '';
+        const now = Date.now();
+        const dk = todayKey();
+        const ek = `daily:${dk}`;
+        const targetEntry = state.data.entries[ek] || (state.data.entries[ek] = { text: '', msgs: [] });
+        if (!Array.isArray(targetEntry.msgs)) targetEntry.msgs = [];
         let ideaId = null;
         if (v && /#(想法|idea|计划|以后再做)/i.test(v)) {
           const cleaned = v.replace(/#(想法|idea|计划|以后再做)\s*/gi, '').trim();
@@ -587,17 +626,14 @@
             const lines = cleaned.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
             const title = lines[0] || cleaned;
             const notes = lines.slice(1).join('\n');
-            const now = Date.now();
             state.data.ideas = state.data.ideas || [];
             ideaId = 'i' + now.toString(36);
             state.data.ideas.unshift({ id: ideaId, title, notes, ...(imgDataUrl ? { img: imgDataUrl } : {}), steps: [], status: 'seed', createdAt: now, updatedAt: now });
           }
         }
-        msgs.push({ id: 'm' + Date.now().toString(36), role: 'me', time: nowHm(), text: v, ...(imgDataUrl ? { img: imgDataUrl } : {}), ts: Date.now(), ...(ideaId ? { ideaId } : {}) });
-        curEntry.msgs = msgs;
-        curEntry.text = msgs.filter(x => x.role !== 'ai').map(x => `[${x.time || ''}] ${x.text || '[图片]'}`).join('\n');
-        curEntry.updatedAt = Date.now();
-        state.data.entries[fullKey] = curEntry;
+        targetEntry.msgs.push({ id: 'm' + now.toString(36), role: 'me', date: dk, time: nowHm(), text: v, ...(imgDataUrl ? { img: imgDataUrl } : {}), ts: now, ...(ideaId ? { ideaId } : {}) });
+        targetEntry.text = targetEntry.msgs.filter(x => x.role !== 'ai').map(x => `[${x.time || ''}] ${x.text || '[图片]'}`).join('\n');
+        targetEntry.updatedAt = now;
         scheduleSave();
         render();
         setTimeout(() => {
@@ -647,24 +683,28 @@
       replyBtn.onclick = async () => {
         const key = localStorage.getItem('mr_gemini_key') || '';
         if (!key) { alert('请先在读书或韩语页填入 Gemini Key'); return; }
-        if (!msgs.length) return;
+        if (!allDaily.length) return;
         state._aiReplying = true; render();
         try {
-          const context = msgs.slice(-8).map(x => `${x.role === 'ai' ? '朋友' : '我'}(${x.time}): ${x.text}`).join('\n');
+          const recent = allDaily.slice(-8).map(x => `${x.m.role === 'ai' ? '朋友' : '我'}(${x.m.time || ''}): ${x.m.text || '[图片]'}`).join('\n');
           const m = localStorage.getItem('mr_gemini_last_ok') || 'gemini-2.5-flash';
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              contents: [{ role: 'user', parts: [{ text: `你是 Mindy 的温柔贴心朋友，用简短温暖、像 iMessage 聊天的口吻（1-3句话，不说教）回应她刚发的内容：\n${context}` }] }],
+              contents: [{ role: 'user', parts: [{ text: `你是 Mindy 的温柔贴心朋友，用简短温暖、像 iMessage 聊天的口吻（1-3句话，不说教）回应她刚发的内容：\n${recent}` }] }],
               generationConfig: { temperature: 0.7 }
             })
           });
           const j = await res.json();
           const reply = (j?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
           if (reply) {
-            msgs.push({ id: 'm' + Date.now().toString(36), role: 'ai', time: nowHm(), text: reply, ts: Date.now() });
-            curEntry.updatedAt = Date.now();
-            state.data.entries[fullKey] = curEntry;
+            const now = Date.now();
+            const dk = todayKey();
+            const ek = `daily:${dk}`;
+            const targetEntry = state.data.entries[ek] || (state.data.entries[ek] = { text: '', msgs: [] });
+            if (!Array.isArray(targetEntry.msgs)) targetEntry.msgs = [];
+            targetEntry.msgs.push({ id: 'm' + now.toString(36), role: 'ai', date: dk, time: nowHm(), text: reply, ts: now });
+            targetEntry.updatedAt = now;
             scheduleSave();
           }
         } catch (err) {
