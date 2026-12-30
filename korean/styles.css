@@ -1941,8 +1941,8 @@ body.theme-dark .mdl-util-btn {
 .mks-home-sticky {
   position: relative; margin: 18px 4px 16px; padding: 20px 18px 16px;
   background-color: #FCFBF7;
-  background-image: linear-gradient(rgba(160,150,135,0.16) 1px, transparent 1px), linear-gradient(90deg, rgba(160,150,135,0.16) 1px, transparent 1px);
-  background-size: 16px 16px;
+  background-size: cover;
+  background-position: center;
   border-left: 3px dotted rgba(140, 126, 109, 0.38);
   border-radius: 3px;
   box-shadow: 0 8px 20px rgba(60, 42, 20, 0.09);

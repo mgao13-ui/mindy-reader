@@ -1178,7 +1178,48 @@ class KoreanCenterView extends ItemView {
       const [zh, en] = await Promise.all([fetchTr('zh-CN'), fetchTr('en')]);
       this.dictState = { word: clean, sentence: sentence || '', zh, en, loading: false };
     } catch (e) {
-      this.dictState = { word: clean, sentence: sentence || '', zh: localZh ? `${localZh}（离线本地词库）` : '离线或查询失败', en: '', loading: false };
+      // Google Translate 在部分浏览器/PWA 下无 CORS，自动切换维基词典 + MyMemory + 维基百科
+      try {
+        const stripKo = w => {
+          if (w.length <= 2) return w;
+          const m = w.match(/^(.+?)(에서|에게|한테|부터|까지|처럼|보다|으로|로|은|는|이|가|을|를|에|의|와|과|도|만)$/);
+          return (m && m[1].length >= 1) ? m[1] : w;
+        };
+        const base = stripKo(clean);
+        const stripHtml = s => String(s || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+        const [mmRes, enWiktRes, zhWiktRes] = await Promise.all([
+          fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(clean)}&langpair=ko|zh-CN`).then(r => r.ok ? r.json() : null).catch(() => null),
+          fetch(`https://en.wiktionary.org/api/rest_v1/page/definition/${encodeURIComponent(base)}`).then(r => r.ok ? r.json() : null).catch(() => null),
+          fetch(`https://zh.wiktionary.org/w/api.php?action=query&titles=${encodeURIComponent(base)}&prop=extracts&explaintext=1&exintro=1&format=json&origin=*`).then(r => r.ok ? r.json() : null).catch(() => null)
+        ]);
+        const mmZh = mmRes?.responseData?.translatedText ? String(mmRes.responseData.translatedText).trim() : '';
+        const enKo = Array.isArray(enWiktRes?.ko) ? enWiktRes.ko : [];
+        const enDefs = enKo.slice(0, 2).map(x => {
+          const defs = (x.definitions || []).slice(0, 2).map(d => stripHtml(d.definition)).filter(Boolean).join('; ');
+          return defs ? `${x.partOfSpeech || ''}: ${defs}` : '';
+        }).filter(Boolean).join(' | ');
+        let zhWikt = '';
+        const pages = zhWiktRes?.query?.pages || {};
+        for (const k of Object.keys(pages)) {
+          if (k !== '-1' && pages[k]?.extract) {
+            zhWikt = String(pages[k].extract).split('\n').map(s => s.trim()).filter(Boolean).slice(0, 2).join('；').slice(0, 120);
+            break;
+          }
+        }
+        let wikiSum = '';
+        if (!mmZh && !enDefs && !zhWikt) {
+          const koWiki = await fetch(`https://ko.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(base)}`).then(r => r.ok ? r.json() : null).catch(() => null);
+          if (koWiki?.extract) wikiSum = String(koWiki.extract).slice(0, 140);
+        }
+        const zhFinal = [localZh, mmZh, zhWikt, wikiSum].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(' · ');
+        if (zhFinal || enDefs) {
+          this.dictState = { word: clean, sentence: sentence || '', zh: zhFinal || '见下方英文释义（维基词典）', en: enDefs ? `${enDefs}（Wiktionary）` : '', loading: false };
+        } else {
+          this.dictState = { word: clean, sentence: sentence || '', zh: '未查到释义，可点下方维基直查', en: '', loading: false };
+        }
+      } catch (e2) {
+        this.dictState = { word: clean, sentence: sentence || '', zh: localZh ? `${localZh}（离线本地词库）` : '离线或查询失败', en: '', loading: false };
+      }
     }
     this.render();
   }
@@ -1345,7 +1386,23 @@ class KoreanCenterView extends ItemView {
     });
 
     if (todayWords.length) {
-      const wCard = $('div', 'mks-home-sticky');
+      const PAPER_MAP = {
+        cream: '../journal/papers/cream.jpg',
+        creased: '../journal/papers/creased.jpg',
+        crinkle: '../journal/papers/crinkle.jpg',
+        ribbed: '../journal/papers/ribbed.jpg'
+      };
+      const paperKey = d.paperBg || 'cream';
+      const isDarkNow = document.body.classList.contains('theme-dark');
+      const wCard = $('div', 'mks-home-sticky' + (paperKey === 'plain' ? ' is-plain' : ' mks-real-paper'));
+      if (paperKey === 'plain') {
+        wCard.style.backgroundImage = 'none';
+      } else {
+        const pUrl = PAPER_MAP[paperKey] || PAPER_MAP.cream;
+        wCard.style.backgroundImage = isDarkNow
+          ? `linear-gradient(rgba(22, 19, 16, 0.80), rgba(22, 19, 16, 0.84)), url("${pUrl}")`
+          : `url("${pUrl}")`;
+      }
       wCard.appendChild($('div', 'mks-home-sticky-tape'));
       wCard.appendChild($('div', 'mks-home-sticky-hd', `📌 今日韩语单词（${todayWords.length}）`));
       const wListEl = $('div', 'mks-home-sticky-list');
@@ -3877,14 +3934,26 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
     const isStar = !!(d.starredWords || {})[ds.word];
     const isKnown = !!(d.knownWords || {})[ds.word];
     const errW = this.getErrorWeight(ds.word);
-    const zhShort = (ds.queryZh || ds.zh || '').split('（')[0];
+    const rawZh = (ds.queryZh || ds.zh || '').trim();
+    const isFail = !rawZh || rawZh === '离线或查询失败' || rawZh === '查询中…' || rawZh.startsWith('未查到释义');
+    const zhShort = isFail ? '' : rawZh.split('（')[0];
     const starBtn = $('button', 'mks-btn' + (isStar ? ' on' : ''), isStar ? '⭐ 已进复习' : '⭐ 收藏复习');
     starBtn.onclick = () => this.toggleStarWord(ds.word, zhShort);
     const plusBtn = $('button', 'mks-btn' + (errW > 0 ? ' on' : ''), errW > 0 ? `🔁 不会 +1 (现×${errW})` : '🔁 记为易错 (+1)');
     plusBtn.onclick = () => this.bumpErrorWeight(ds.word, zhShort, 1);
     const knownBtn = $('button', 'mks-btn' + (isKnown ? ' on' : ''), errW > 0 ? '✓ 已会 (-1)' : (isKnown ? '✓ 已会(不再抽)' : '✓ 我已会'));
     knownBtn.onclick = () => this.markWordKnown(ds.word);
-    dt.append(spk, plusBtn, knownBtn, starBtn);
+    const wiktBtn = $('a', 'mks-btn', '📖 维基词典');
+    wiktBtn.href = `https://zh.wiktionary.org/wiki/${encodeURIComponent(ds.word)}`;
+    wiktBtn.target = '_blank';
+    wiktBtn.rel = 'noopener';
+    wiktBtn.style.textDecoration = 'none';
+    const wikiBtn = $('a', 'mks-btn', '🌐 维基百科');
+    wikiBtn.href = `https://ko.wikipedia.org/wiki/${encodeURIComponent(ds.word)}`;
+    wikiBtn.target = '_blank';
+    wikiBtn.rel = 'noopener';
+    wikiBtn.style.textDecoration = 'none';
+    dt.append(spk, plusBtn, knownBtn, starBtn, wiktBtn, wikiBtn);
     const cls = $('button', 'mks-btn', '✕'); cls.onclick = () => { this.dictState = null; this.render(); };
     dt.append($('span', 'mks-spacer'), cls);
     box.appendChild(dt);

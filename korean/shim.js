@@ -137,6 +137,27 @@
       }
       const j = await res.json();
       return j.content?.sha || null;
+    },
+    async saveBinary(repoPath, buf) {
+      if (!this.token()) return null;
+      const bytes = new Uint8Array(buf instanceof ArrayBuffer ? buf : buf.buffer || buf);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+      let sha = null;
+      try {
+        const cur = await this.api(`contents/${repoPath}`);
+        if (cur.ok) { const cj = await cur.json(); sha = cj.sha || null; }
+      } catch (e) {}
+      const body = { message: `sync ${repoPath} ${new Date().toISOString()}`, content: btoa(bin) };
+      if (sha) body.sha = sha;
+      const res = await this.api(`contents/${repoPath}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) throw new Error(`上传失败 (${res.status})`);
+      const j = await res.json();
+      return j.content?.sha || null;
     }
   };
 
@@ -268,7 +289,15 @@
       adapter: {
         async exists(p) {
           if (p.includes('library.json') || p.includes('master.md')) return true;
-          return !!(await idb.get(p));
+          if (await idb.get(p)) return true;
+          if (p.includes('recordings/')) {
+            try {
+              const name = p.split('/').pop();
+              const buf = await gh.fetchRaw(`data/recordings/${name}`, false);
+              if (buf && buf.byteLength > 0) { await idb.set(p, buf); return true; }
+            } catch (e) {}
+          }
+          return false;
         },
         async read(p) {
           if (p.includes('library.json')) {
@@ -295,9 +324,22 @@
             }).catch(() => {});
             throw new Error('loading font in background');
           }
-          return await idb.get(p);
+          const local = await idb.get(p);
+          if (local) return local;
+          if (p.includes('recordings/')) {
+            const name = p.split('/').pop();
+            const buf = await gh.fetchRaw(`data/recordings/${name}`, false);
+            if (buf && buf.byteLength > 0) { await idb.set(p, buf); return buf; }
+          }
+          return null;
         },
-        async writeBinary(p, buf) { await idb.set(p, buf); },
+        async writeBinary(p, buf) {
+          await idb.set(p, buf);
+          if (p.includes('recordings/') && gh.token()) {
+            const name = p.split('/').pop();
+            gh.saveBinary(`data/recordings/${name}`, buf).catch(() => {});
+          }
+        },
         async mkdir() {},
         getResourcePath(p) {
           if (p === 'Fonts/MindyMyHandwriting.ttf') return '';
