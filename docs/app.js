@@ -53,9 +53,37 @@
 
   const FONT_MAP = {
     sans: '-apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif',
+    times: '"Times New Roman", "Noto Serif SC", Times, serif',
+    arial: 'Arial, "Helvetica Neue", "PingFang SC", sans-serif',
+    georgia: 'Georgia, "Noto Serif SC", serif',
+    inter: '"Inter", "PingFang SC", sans-serif',
+    roboto: '"Roboto", "PingFang SC", sans-serif',
+    opensans: '"Open Sans", "PingFang SC", sans-serif',
+    lato: '"Lato", "PingFang SC", sans-serif',
+    montserrat: '"Montserrat", "PingFang SC", sans-serif',
+    merriweather: '"Merriweather", "Noto Serif SC", serif',
+    lora: '"Lora", "Noto Serif SC", serif',
+    playfair: '"Playfair Display", "Noto Serif SC", serif',
     serif: '"Songti SC", "Noto Serif SC", Georgia, serif',
-    mono: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+    mono: '"JetBrains Mono", ui-monospace, "Courier New", monospace',
   };
+
+  const FONT_OPTIONS = [
+    ['sans', '默认黑体', 'Default Sans'],
+    ['times', 'Times New Roman (学术)', 'Times New Roman'],
+    ['arial', 'Arial', 'Arial'],
+    ['georgia', 'Georgia', 'Georgia'],
+    ['inter', 'Inter', 'Inter'],
+    ['roboto', 'Roboto', 'Roboto'],
+    ['opensans', 'Open Sans', 'Open Sans'],
+    ['lato', 'Lato', 'Lato'],
+    ['montserrat', 'Montserrat', 'Montserrat'],
+    ['merriweather', 'Merriweather', 'Merriweather'],
+    ['lora', 'Lora', 'Lora'],
+    ['playfair', 'Playfair Display', 'Playfair Display'],
+    ['serif', '宋体 / Noto Serif', 'Songti / Serif'],
+    ['mono', 'JetBrains Mono / 等宽', 'JetBrains Mono'],
+  ];
 
   function esc(s) {
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -532,7 +560,9 @@
     if (kind === 'md') {
       downloadFile(`${safeName}.md`, 'text/markdown;charset=utf-8', doc.content || '');
     } else if (kind === 'doc') {
-      const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(doc.title)}</title><style>body{font-family:-apple-system,"PingFang SC",sans-serif;line-height:1.7;max-width:780px;margin:24px auto;}table{border-collapse:collapse;width:100%;}th,td{border:1px solid #ccc;padding:6px 10px;}th{background:#f5f5f5;}blockquote{border-left:3px solid #1A73E8;padding-left:12px;color:#555;}mark{background:#FFF3A3;}</style></head><body>${mdToHtml(doc.content || '')}</body></html>`;
+      const ff = FONT_MAP[doc.font || 'sans'] || FONT_MAP.sans;
+      const fz = (doc.fontSize || 15.5) + 'px';
+      const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(doc.title)}</title><style>body{font-family:${ff};font-size:${fz};line-height:1.7;max-width:780px;margin:24px auto;}table{border-collapse:collapse;width:100%;}th,td{border:1px solid #ccc;padding:6px 10px;}th{background:#f5f5f5;}blockquote{border-left:3px solid #1A73E8;padding-left:12px;color:#555;}mark{background:#FFF3A3;}</style></head><body>${mdToHtml(doc.content || '')}</body></html>`;
       downloadFile(`${safeName}.doc`, 'application/msword;charset=utf-8', html);
     } else if (kind === 'pdf') {
       document.body.classList.remove('is-print-clean');
@@ -981,8 +1011,8 @@
 
       const fontSel = document.createElement('select');
       fontSel.className = 'md-tb-sel'; fontSel.title = '字体';
-      [['sans', t('默认黑体', 'Sans')], ['serif', t('宋体衬线', 'Serif')], ['mono', t('等宽代码', 'Mono')]].forEach(([v, lbl]) => {
-        const o = document.createElement('option'); o.value = v; o.textContent = lbl;
+      FONT_OPTIONS.forEach(([v, zh, en]) => {
+        const o = document.createElement('option'); o.value = v; o.textContent = t(zh, en);
         if ((doc.font || 'sans') === v) o.selected = true;
         fontSel.appendChild(o);
       });
