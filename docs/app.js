@@ -1411,6 +1411,19 @@
     }
   }, 30000);
 
-  render();
-  loadDocs();
+  try {
+    render();
+    loadDocs();
+  } catch (err) {
+    const r = document.getElementById('docs-app');
+    if (r) r.innerHTML = '<div style="padding:24px;color:#c00;font-family:monospace;">Docs init error: ' + String(err && err.stack || err) + '</div>';
+  }
+  setTimeout(() => {
+    try {
+      const l = document.createElement('link');
+      l.rel = 'stylesheet';
+      l.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Roboto:wght@400;500;700&family=Open+Sans:wght@400;600;700&family=Lato:wght@400;700&family=Merriweather:wght@400;700&family=Lora:wght@400;600;700&family=Playfair+Display:wght@400;700&family=Montserrat:wght@400;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Serif+SC:wght@400;600;700&display=swap';
+      document.head.appendChild(l);
+    } catch {}
+  }, 50);
 })();
