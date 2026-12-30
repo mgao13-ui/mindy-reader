@@ -586,12 +586,16 @@
   function stripMdPreview(md) {
     return String(md || '')
       .replace(/<[^>]+>/g, '')
+      .replace(/^\s*\|[\s:|-]+\|\s*$/gm, '')
+      .replace(/\[![A-Za-z]+\]\s*/g, '')
       .replace(/^#{1,6}\s+/gm, '')
+      .replace(/^\s*[-*]\s+\[[ xX]\]\s*/gm, '')
       .replace(/\[\[([^\]]+)\]\]/g, '$1')
+      .replace(/\|/g, ' ')
       .replace(/[*_`~=>]/g, '')
       .replace(/\s+/g, ' ')
       .trim()
-      .slice(0, 140) || '空白文档';
+      .slice(0, 140) || t('空白文档', 'Empty document');
   }
 
   function renderHome(root) {
@@ -950,6 +954,19 @@
           b.onclick = () => exportDoc(doc, kind);
           dd.appendChild(b);
         }
+        const delB = document.createElement('button');
+        delB.className = 'md-dd-item'; delB.style.color = '#D93025';
+        delB.textContent = t('🗑 删除此文档', '🗑 Delete Doc');
+        delB.onclick = () => {
+          if (!confirm(t(`确定删除「${doc.title}」吗？`, `Delete "${doc.title}"?`))) return;
+          state.docs = state.docs.filter(d => d.id !== doc.id);
+          state.activeId = state.docs[0]?.id || null;
+          state.view = 'home';
+          state.openMenu = null;
+          scheduleSave();
+          render();
+        };
+        dd.appendChild(delB);
         expWrap.appendChild(dd);
       }
       top.appendChild(expWrap);
