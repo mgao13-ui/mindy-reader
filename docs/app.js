@@ -46,9 +46,10 @@
     let h = esc(s);
     // Preserve explicit <u> and <mark> tags if saved inside md
     h = h.replace(/&lt;u&gt;([\s\S]*?)&lt;\/u&gt;/g, '<u>$1</u>');
-    h = h.replace(/&lt;mark(?:\s+style=&quot;background:\s*([^&;"]+)[^&"]*?&quot;)?&gt;([\s\S]*?)&lt;\/mark&gt;/g, (_, bg, txt) =>
-      bg ? `<mark style="background:${bg}">${txt}</mark>` : `<mark>${txt}</mark>`
-    );
+    h = h.replace(/&lt;mark((?:\s+(?:class|style)=&quot;[^&"]*?&quot;)*)\s*&gt;([\s\S]*?)&lt;\/mark&gt;/g, (_, attrs, txt) => {
+      const cleanAttrs = attrs.replace(/&quot;/g, '"');
+      return `<mark${cleanAttrs}>${txt}</mark>`;
+    });
     h = h.replace(/==(.+?)==/g, '<mark>$1</mark>');
     h = h.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
     h = h.replace(/\*(.+?)\*/g, '<em>$1</em>');
@@ -127,7 +128,22 @@
       } else if (/^---+$/.test(ln.trim())) {
         out.push('<hr />');
       } else if (/^>\s*/.test(ln)) {
-        out.push(`<blockquote>${inlineMdToHtml(ln.replace(/^>\s*/, ''))}</blockquote>`);
+        const bqLines = [];
+        while (i < lines.length && /^>\s*/.test(lines[i])) {
+          bqLines.push(lines[i].replace(/^>\s?/, ''));
+          i++;
+        }
+        const first = (bqLines[0] || '').trim();
+        const mCall = first.match(/^\[!([A-Za-z]+)\]\s*(.*)$/);
+        if (mCall) {
+          const kind = mCall[1].toLowerCase();
+          const label = mCall[2] || mCall[1].toUpperCase();
+          const bodyHtml = bqLines.length > 1 ? mdToHtml(bqLines.slice(1).join('\n')) : '';
+          out.push(`<blockquote class="md-callout md-callout-${kind}" data-callout="${mCall[1]}"><div class="md-callout-title">${esc(label)}</div>${bodyHtml}</blockquote>`);
+        } else {
+          out.push(`<blockquote>${mdToHtml(bqLines.join('\n'))}</blockquote>`);
+        }
+        continue;
       } else if (!ln.trim()) {
         out.push('<p><br></p>');
       } else {
@@ -152,7 +168,9 @@
     if (tag === 'u') return inner ? `<u>${inner}</u>` : '';
     if (tag === 'code') return inner ? `\`${inner}\`` : '';
     if (tag === 'mark') {
+      const cls = node.getAttribute('class') || '';
       const bg = node.style?.backgroundColor || node.style?.background;
+      if (cls) return `<mark class="${cls}">${inner}</mark>`;
       if (bg && bg !== 'rgb(255, 243, 163)' && bg !== '#FFF3A3') return `<mark style="background:${bg}">${inner}</mark>`;
       return inner ? `==${inner}==` : '';
     }
@@ -227,7 +245,22 @@
       if (tag === 'h1') blocks.push(`# ${inlineDomToMd(node).trim()}`);
       else if (tag === 'h2') blocks.push(`## ${inlineDomToMd(node).trim()}`);
       else if (tag === 'h3') blocks.push(`### ${inlineDomToMd(node).trim()}`);
-      else if (tag === 'blockquote') blocks.push(`> ${inlineDomToMd(node).trim()}`);
+      else if (tag === 'blockquote') {
+        const cType = node.dataset?.callout;
+        if (cType) {
+          const clone = node.cloneNode(true);
+          const titleEl = clone.querySelector(':scope > .md-callout-title');
+          const titleTxt = titleEl ? titleEl.textContent.trim() : '';
+          if (titleEl) titleEl.remove();
+          const header = titleTxt.toUpperCase() === cType.toUpperCase() ? `[!${cType}]` : `[!${cType}] ${titleTxt}`;
+          const innerMd = htmlToMd(clone);
+          const linesOut = [header, ...(innerMd ? innerMd.split('\n') : [])];
+          blocks.push(linesOut.map(l => `> ${l}`).join('\n'));
+        } else {
+          const innerMd = htmlToMd(node).trim();
+          blocks.push(innerMd.split('\n').map(l => `> ${l}`).join('\n'));
+        }
+      }
       else if (tag === 'hr') blocks.push('---');
       else if (tag === 'ul' || tag === 'ol') blocks.push(listDomToMd(node, 0));
       else if (tag === 'table') blocks.push(tableDomToMd(node));

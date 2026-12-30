@@ -149,9 +149,15 @@ html, body {
 .md-wysiwyg h3 { font-size: 1.12em; margin: 0.95em 0 0.35em; }
 .md-wysiwyg p { margin: 0.35em 0; }
 .md-wysiwyg blockquote {
-  margin: 10px 0; padding: 7px 14px; border-left: 3px solid var(--accent);
-  background: var(--bg); border-radius: 0 8px 8px 0; color: var(--muted);
+  margin: 12px 0; padding: 10px 14px; border-left: 3.5px solid var(--accent);
+  background: var(--bg); border-radius: 0 10px 10px 0; color: var(--ink);
 }
+.md-wysiwyg blockquote.md-callout-important { border-left-color: #D93025; background: rgba(217, 48, 37, 0.06); }
+.md-wysiwyg blockquote.md-callout-tip { border-left-color: #0F9D58; background: rgba(15, 157, 88, 0.06); }
+.md-wysiwyg blockquote.md-callout-success { border-left-color: #1E8E3E; background: rgba(30, 142, 62, 0.06); }
+.md-callout-title { font-weight: 700; font-size: 0.92em; color: var(--accent); margin-bottom: 4px; }
+.md-callout-important .md-callout-title { color: #D93025; }
+.md-callout-tip .md-callout-title, .md-callout-success .md-callout-title { color: #1E8E3E; }
 .md-wysiwyg ul, .md-wysiwyg ol { padding-left: 24px; margin: 6px 0; }
 .md-wysiwyg li.md-task-li { list-style: none; margin-left: -18px; display: flex; align-items: flex-start; gap: 7px; }
 .md-wysiwyg li.md-task-li input[type="checkbox"] { margin-top: 5px; width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
@@ -160,6 +166,13 @@ html, body {
 .md-wysiwyg th { background: var(--bg); font-weight: 600; }
 .md-wysiwyg code { background: var(--chip); padding: 1px 5px; border-radius: 4px; font-family: ui-monospace, Menlo, monospace; font-size: 0.9em; }
 .md-wysiwyg mark { background: #FFF3A3; color: #1F1F1F; padding: 0 2px; border-radius: 3px; }
+.md-wysiwyg mark.hltr-划掉 { background: transparent; color: var(--muted); text-decoration: line-through; opacity: 0.72; }
+.md-wysiwyg mark.hltr-圈, .md-wysiwyg mark.hltr-圈红 { background: rgba(234, 67, 53, 0.08); color: inherit; border: 1.5px solid #EA4335; border-radius: 6px; padding: 0 4px; }
+.md-wysiwyg mark.hltr-波, .md-wysiwyg mark.hltr-波红 { background: transparent; color: inherit; text-decoration: underline wavy #EA4335; text-underline-offset: 3px; }
+.md-wysiwyg mark.hltr-粉 { background: #FAD2E1; color: #1F1F1F; }
+.md-wysiwyg mark.hltr-红 { background: #FADAD8; color: #1F1F1F; }
+.md-wysiwyg mark.hltr-线 { background: transparent; color: inherit; border-bottom: 2px solid #F9AB00; }
+.md-wysiwyg mark.dm-annot { background: rgba(26, 115, 232, 0.14); color: inherit; border-bottom: 1.5px dashed var(--accent); }
 .md-wysiwyg .md-wikilink {
   display: inline-block; padding: 0 6px; border-radius: 5px; background: var(--accent-soft);
   color: var(--accent); font-weight: 500; cursor: pointer; text-decoration: none;
