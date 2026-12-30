@@ -246,9 +246,53 @@ html, body {
 }
 @media print {
   body { background: #fff !important; color: #000 !important; }
-  .md-side, .md-top, .md-gdoc-bar, .md-meta-bar, .md-rel-foot, .mr-ver-tag { display: none !important; }
+  .md-side, .md-top, .md-gdoc-bar, .md-meta-bar, .md-rel-foot, .mr-ver-tag, .md-cmt-del, .md-cmt-drag { display: none !important; }
   .md-main, .md-canvas { height: auto !important; overflow: visible !important; padding: 0 !important; background: #fff !important; }
   .md-paper { border: none !important; box-shadow: none !important; max-width: 100% !important; padding: 0 !important; }
+  body.is-print-clean .md-cmt-rail { display: none !important; }
+  body.is-print-clean mark {
+    background: transparent !important; color: inherit !important;
+    border: none !important; text-decoration: none !important; padding: 0 !important; opacity: 1 !important;
+  }
+}
+
+/* Readwise-style Margin Comment Rail */
+.md-paper-wrap {
+  display: flex; align-items: flex-start; justify-content: center; gap: 18px;
+  max-width: 1140px; margin: 0 auto;
+}
+.md-paper-wrap .md-paper { flex: 1; min-width: 0; margin: 0; }
+.md-cmt-rail {
+  width: 260px; flex-shrink: 0; position: relative; min-height: 360px;
+}
+.md-cmt-card {
+  position: absolute; left: 0; right: 0;
+  background: var(--paper); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+  border-radius: 10px; padding: 9px 11px; box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+  font-size: 12.5px; line-height: 1.5;
+}
+.md-cmt-head {
+  display: flex; align-items: center; gap: 6px; margin-bottom: 4px; color: var(--muted); font-size: 11px;
+}
+.md-cmt-drag {
+  cursor: grab; user-select: none; touch-action: none; padding: 0 4px; font-weight: 700;
+}
+.md-cmt-quote {
+  font-size: 11.5px; color: var(--muted); border-left: 2px solid var(--border);
+  padding-left: 6px; margin-bottom: 5px; overflow: hidden; text-overflow: ellipsis;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.md-cmt-inp {
+  width: 100%; border: none; outline: none; resize: none; background: transparent;
+  color: var(--ink); font-size: 12.5px; line-height: 1.5; font-family: inherit;
+}
+.md-cmt-del {
+  margin-left: auto; border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 13px;
+}
+@media (max-width: 1059px) {
+  .md-paper-wrap { flex-direction: column; align-items: stretch; }
+  .md-cmt-rail { width: 100%; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 0 12px; }
+  .md-cmt-card { position: static !important; }
 }
 .mr-ver-tag {
   position: fixed; right: 10px; bottom: calc(4px + env(safe-area-inset-bottom, 0px));

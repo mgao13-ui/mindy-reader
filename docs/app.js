@@ -43,6 +43,7 @@
   };
 
   const t = (zh, en) => (state.lang === 'en' ? en : zh);
+  const defaultEditFor = (doc) => !!doc && (doc.defaultMode === 'edit' || doc.folder === 'Session Notes');
 
   function getAllFolders() {
     const s = new Set(state.customFolders);
@@ -534,7 +535,14 @@
       const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(doc.title)}</title><style>body{font-family:-apple-system,"PingFang SC",sans-serif;line-height:1.7;max-width:780px;margin:24px auto;}table{border-collapse:collapse;width:100%;}th,td{border:1px solid #ccc;padding:6px 10px;}th{background:#f5f5f5;}blockquote{border-left:3px solid #1A73E8;padding-left:12px;color:#555;}mark{background:#FFF3A3;}</style></head><body>${mdToHtml(doc.content || '')}</body></html>`;
       downloadFile(`${safeName}.doc`, 'application/msword;charset=utf-8', html);
     } else if (kind === 'pdf') {
-      window.print();
+      document.body.classList.remove('is-print-clean');
+      setTimeout(() => window.print(), 60);
+    } else if (kind === 'pdf_clean') {
+      document.body.classList.add('is-print-clean');
+      setTimeout(() => {
+        window.print();
+        setTimeout(() => document.body.classList.remove('is-print-clean'), 400);
+      }, 60);
     } else if (kind === 'copy') {
       navigator.clipboard?.writeText(doc.content || '');
       state.status = '已复制 Markdown';
@@ -562,11 +570,20 @@
 
     const top = document.createElement('div');
     top.className = 'md-home-top';
-    const back = document.createElement('button');
-    back.className = 'md-btn'; back.textContent = t('← 书架', '← Bookshelf');
-    back.onclick = () => { location.href = '../'; };
-    const brand = document.createElement('div');
-    brand.className = 'md-home-brand'; brand.textContent = t('📄 文档主页', '📄 Docs Home');
+    const navGroup = document.createElement('div');
+    navGroup.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;';
+    [
+      [t('📚 读书', '📚 Read'), '../', false],
+      [t('🇰🇷 韩语', '🇰🇷 Korean'), '../korean/', false],
+      [t('📔 日记', '📔 Journal'), '../journal/', false],
+      [t('📄 文档', '📄 Docs'), '', true],
+    ].forEach(([lbl, href, active]) => {
+      const b = document.createElement('button');
+      b.className = 'md-btn' + (active ? ' on' : '');
+      b.textContent = lbl;
+      if (href) b.onclick = () => { location.href = href; };
+      navGroup.appendChild(b);
+    });
 
     const search = document.createElement('input');
     search.className = 'md-home-search'; search.placeholder = t('搜索全部文档标题、关键词或文件夹…', 'Search docs, keywords, or folders…');
@@ -588,7 +605,7 @@
       localStorage.setItem('mr_global_theme', state.dark ? 'dark' : 'light');
       render();
     };
-    top.append(back, brand, search, st, langBtn, themeBtn);
+    top.append(navGroup, search, st, langBtn, themeBtn);
     wrap.appendChild(top);
 
     const body = document.createElement('div');
@@ -688,7 +705,7 @@
           <div class="md-doc-card-preview">${esc(stripMdPreview(d.content))}</div>
           <div class="md-doc-card-foot"><span>📁 ${esc(d.folder || '默认')}</span><span>${esc(dt)}</span></div>
         `;
-        card.onclick = () => { state.activeId = d.id; state.view = 'doc'; state.editMode = false; state.rawMode = false; render(); };
+        card.onclick = () => { state.activeId = d.id; state.view = 'doc'; state.editMode = defaultEditFor(d); state.rawMode = false; render(); };
         grid.appendChild(card);
       }
     };
@@ -780,7 +797,7 @@
       item.textContent = doc.title;
       item.onclick = () => {
         state.activeId = doc.id;
-        state.editMode = false;
+        state.editMode = defaultEditFor(doc);
         state.rawMode = false;
         if (window.innerWidth < 900) state.sideOpen = false;
         render();
@@ -888,10 +905,11 @@
         const dd = document.createElement('div');
         dd.className = 'md-dropdown';
         const exps = [
-          ['⬇ 导出标准 Markdown (.md)', 'md'],
-          ['📄 导出 Word / Google Doc (.doc)', 'doc'],
-          ['🖨 导出 PDF (打印排版)', 'pdf'],
-          ['📋 复制纯 Markdown', 'copy'],
+          [t('⬇ 导出标准 Markdown (.md)', '⬇ Export Markdown (.md)'), 'md'],
+          [t('📄 导出 Word / Google Doc (.doc)', '📄 Export Word (.doc)'), 'doc'],
+          [t('🖨 导出 PDF（含高亮批注）', '🖨 Export PDF (With Notes)'), 'pdf'],
+          [t('🖨 导出 PDF（纯净无批注）', '🖨 Export PDF (Clean)'), 'pdf_clean'],
+          [t('📋 复制纯 Markdown', '📋 Copy Markdown'), 'copy'],
         ];
         for (const [label, kind] of exps) {
           const b = document.createElement('button');
@@ -1155,12 +1173,32 @@
               ['🔴 圈红', 'hltr-圈红'],
               ['〰️ 波红', 'hltr-波红'],
               ['✖ 划掉', 'hltr-划掉'],
+              ['💬 批注', '__cmt__'],
               ['🧹 清除', ''],
             ];
             for (const [label, cls] of opts) {
               const b = document.createElement('button');
               b.className = 'md-hl-btn'; b.textContent = label;
-              b.onmousedown = (e) => { e.preventDefault(); e.stopPropagation(); applyMark(cls); };
+              b.onmousedown = (e) => {
+                e.preventDefault(); e.stopPropagation();
+                if (cls === '__cmt__') {
+                  const quoteTxt = sel.toString().trim().slice(0, 120);
+                  const topPx = Math.max(12, Math.round(rect.top - paper.getBoundingClientRect().top));
+                  applyMark('default');
+                  doc.comments = Array.isArray(doc.comments) ? doc.comments : [];
+                  doc.comments.push({
+                    id: 'cmt_' + Date.now(),
+                    quote: quoteTxt,
+                    text: '',
+                    topPx,
+                    createdAt: new Date().toISOString(),
+                  });
+                  scheduleSave();
+                  render();
+                  return;
+                }
+                applyMark(cls);
+              };
               pop.appendChild(b);
             }
             document.body.appendChild(pop);
@@ -1247,7 +1285,65 @@
       addRelRow(t('↩ 反向关联：', '↩ Backlinks:'), backlinks);
       paper.appendChild(rel);
 
-      canvas.appendChild(paper);
+      const cmts = Array.isArray(doc.comments) ? doc.comments : [];
+      if (cmts.length && !state.editMode) {
+        const pWrap = document.createElement('div');
+        pWrap.className = 'md-paper-wrap';
+        const rail = document.createElement('div');
+        rail.className = 'md-cmt-rail';
+        for (const c of cmts) {
+          const card = document.createElement('div');
+          card.className = 'md-cmt-card';
+          card.style.top = (c.topPx || 24) + 'px';
+
+          const hd = document.createElement('div');
+          hd.className = 'md-cmt-head';
+          const drag = document.createElement('span');
+          drag.className = 'md-cmt-drag'; drag.textContent = '⋮⋮'; drag.title = t('上下拖动位置', 'Drag to move');
+          const dt = document.createElement('span');
+          dt.textContent = c.createdAt ? String(c.createdAt).slice(5, 16).replace('T', ' ') : '';
+          const del = document.createElement('button');
+          del.className = 'md-cmt-del'; del.textContent = '×';
+          del.onclick = () => {
+            doc.comments = doc.comments.filter(x => x.id !== c.id);
+            scheduleSave(); render();
+          };
+          hd.append(drag, dt, del);
+
+          drag.onpointerdown = (ev) => {
+            ev.preventDefault();
+            drag.setPointerCapture?.(ev.pointerId);
+            const startY = ev.clientY;
+            const origTop = c.topPx || 24;
+            const onMove = (m) => {
+              c.topPx = Math.max(0, Math.round(origTop + (m.clientY - startY)));
+              card.style.top = c.topPx + 'px';
+            };
+            const onUp = () => {
+              window.removeEventListener('pointermove', onMove);
+              window.removeEventListener('pointerup', onUp);
+              scheduleSave();
+            };
+            window.addEventListener('pointermove', onMove);
+            window.addEventListener('pointerup', onUp);
+          };
+
+          const qEl = document.createElement('div');
+          qEl.className = 'md-cmt-quote'; qEl.textContent = c.quote || '';
+          const inp = document.createElement('textarea');
+          inp.className = 'md-cmt-inp'; inp.rows = 2;
+          inp.placeholder = t('写下批注想法…', 'Add a comment…');
+          inp.value = c.text || '';
+          inp.oninput = () => { c.text = inp.value; scheduleSave(); };
+
+          card.append(hd, qEl, inp);
+          rail.appendChild(card);
+        }
+        pWrap.append(paper, rail);
+        canvas.appendChild(pWrap);
+      } else {
+        canvas.appendChild(paper);
+      }
     }
 
     main.appendChild(canvas);
