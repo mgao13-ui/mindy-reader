@@ -707,7 +707,7 @@
       const cInp = document.createElement('textarea');
       cInp.className = 'mj-imsg-input';
       cInp.rows = 1;
-      cInp.placeholder = state.ideaComposeMode ? '输入想法…（发送直接存进 💡 想法池）' : '此刻的心情或直接粘贴图片…';
+      cInp.placeholder = state.ideaComposeMode ? '💡' : '';
       cInp.oninput = () => { cInp.style.height = 'auto'; cInp.style.height = Math.min(120, cInp.scrollHeight) + 'px'; };
       const sendMsg = (imgDataUrl = '') => {
         const v = cInp.value.trim();
