@@ -221,6 +221,26 @@
       render();
     };
     top.appendChild(darkBtn);
+    const refBtn = document.createElement('button');
+    refBtn.className = 'mj-btn';
+    refBtn.textContent = '↻ 刷新';
+    refBtn.title = '刷新网页并拉取最新版本';
+    refBtn.onclick = async () => {
+      try {
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => r.update().catch(() => {})));
+        }
+        if ('caches' in window) {
+          const ks = await caches.keys();
+          await Promise.all(ks.map(k => caches.delete(k)));
+        }
+      } catch (e) {}
+      const u = new URL(location.href);
+      u.searchParams.set('_r', String(Date.now()));
+      location.replace(u.toString());
+    };
+    top.appendChild(refBtn);
     shell.appendChild(top);
 
     const tabs = document.createElement('div');

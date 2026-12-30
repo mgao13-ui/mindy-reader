@@ -484,11 +484,20 @@
     document.getElementById('btn-kr-key').onclick = openKeyModal;
     document.getElementById('btn-kr-ai').onclick = openAiModal;
     document.getElementById('btn-kr-sync').onclick = async () => {
-      if (!window.__krPlugin) return;
-      Notice('正在同步韩语数据…');
-      const d = await window.__krPlugin.loadData();
-      if (d) { window.__krPlugin.data = Object.assign(window.__krPlugin.data, d); window.__krView?.render(); }
-      Notice('同步完成 ✓');
+      Notice('正在刷新最新版本…');
+      try {
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => r.update().catch(() => {})));
+        }
+        if ('caches' in window) {
+          const ks = await caches.keys();
+          await Promise.all(ks.map(k => caches.delete(k)));
+        }
+      } catch (e) {}
+      const u = new URL(location.href);
+      u.searchParams.set('_r', String(Date.now()));
+      location.replace(u.toString());
     };
 
     if (!gh.token()) {
