@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v236';
+  const APP_VERSION = 'v237';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1920,6 +1920,7 @@
       });
 
       const foot = root.createDiv('mr-foot');
+      this.setupPenCapsule(root, body, st);
       const fp = foot.createEl('button', { cls: 'mr-btn', text: isPageMode ? '‹ 上一页' : '‹ 上一章' });
       const footInfo = foot.createSpan({ cls: 'mr-dim', text: `${this.idx + 1} / ${this.activeBook.chapters.length} · ${(curChap.title || '').slice(0, 14)}` });
       const fn = foot.createEl('button', { cls: 'mr-btn', text: isPageMode ? '下一页 ›' : '下一章 ›' });
@@ -2072,6 +2073,51 @@
       const cancelBtn = fRow.createEl('button', { cls: 'mr-btn', text: '取消' });
       cancelBtn.onclick = () => ov.remove();
       ov.onclick = e => { if (e.target === ov) ov.remove(); };
+    }
+
+    setupPenCapsule(root, body, st) {
+      const cap = root.createDiv('mr-pen-capsule');
+      const renderCap = () => {
+        cap.empty();
+        if (!this._penCapOpen) {
+          const trig = cap.createEl('button', { cls: 'mr-pen-cap-btn', text: '✏️ 笔盒' });
+          trig.onclick = () => { this._penCapOpen = true; renderCap(); };
+          return;
+        }
+        const cfg = this.data?.settings || {};
+        const addB = (txt, cls, fn) => {
+          const b = cap.createEl('button', { cls: 'mr-pen-cap-btn' + (cls ? ' ' + cls : ''), text: txt });
+          b.onclick = fn;
+          return b;
+        };
+        addB('🖍 批注', this.drawer === 'anns' ? 'on' : '', () => {
+          this.drawer = this.drawer === 'anns' ? '' : 'anns';
+          this.render();
+        });
+        addB('✍️ 画板', '', () => {
+          const curP = body.querySelector('[data-para]');
+          this.openSketchModal(root, curP ? Number(curP.dataset.para) : 0, null);
+        });
+        addB('➴ 贴纸', this.drawer === 'stickers' ? 'on' : '', () => {
+          this.drawer = this.drawer === 'stickers' ? '' : 'stickers';
+          this.render();
+        });
+        addB('🔖 书签', '', () => {
+          const curP = body.querySelector('[data-para]');
+          this.openIndexTabModal(root, curP ? Number(curP.dataset.para) : 0, '');
+        });
+        const fgMap = { off: '🎯 引导:关', line: '🎯 单行尺', para: '🎯 聚光' };
+        const fgOrder = ['off', 'line', 'para'];
+        const curFg = cfg.focusGuide || 'off';
+        addB(fgMap[curFg], curFg !== 'off' ? 'on' : '', async () => {
+          const next = fgOrder[(fgOrder.indexOf(curFg) + 1) % fgOrder.length];
+          cfg.focusGuide = next;
+          await this.saveAll();
+          this.render();
+        });
+        addB('✕', '', () => { this._penCapOpen = false; renderCap(); });
+      };
+      renderCap();
     }
 
     setupRibbonBookmark(vp, st, getPageIdx, jumpToPage) {
