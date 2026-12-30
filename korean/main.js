@@ -3169,7 +3169,8 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
             setTimeout(() => nInp.focus(), 0);
           }
         } else {
-          const addNoteBtn = $('button', 'mks-note-add-btn', '+ 记语法/语序心得（可选）');
+          const addNoteBtn = $('button', 'mks-note-add-btn', '+');
+          addNoteBtn.title = '记语法/语序心得';
           addNoteBtn.onclick = () => {
             e._noteOpen = true;
             e._noteFocus = true;
