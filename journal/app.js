@@ -493,11 +493,24 @@
       addSelRow('✍️ 字体', [['system', '系统正楷(非手写)'], ['weiwandai', '未完待续'], ['my', '默认手写'], ['danren', '淡人'], ['ziyoushi', '自由诗']], state.font, async v => {
         state.font = v; localStorage.setItem('mr_journal_font', v); await ensureFont(v); render();
       });
-      addSelRow('🔠 字号', [['13', '13 小'], ['14', '14 较小'], ['16', '16 标准'], ['18', '18 较大'], ['20', '20 大'], ['22', '22 特大']], String(state.fontSize || 16), v => {
-        state.fontSize = Number(v) || 16;
-        localStorage.setItem('mr_journal_font_size', String(state.fontSize));
-        render();
-      });
+      {
+        const szRow = document.createElement('div');
+        szRow.className = 'mj-gm-menu-row mj-gm-sz-row';
+        const szLbl = document.createElement('span');
+        szLbl.textContent = `🔠 字号 ${state.fontSize || 16}`;
+        const szInp = document.createElement('input');
+        szInp.type = 'range'; szInp.min = '12'; szInp.max = '24'; szInp.step = '1';
+        szInp.value = String(state.fontSize || 16);
+        szInp.className = 'mj-gm-range';
+        szInp.oninput = () => {
+          state.fontSize = Number(szInp.value) || 16;
+          localStorage.setItem('mr_journal_font_size', String(state.fontSize));
+          szLbl.textContent = `🔠 字号 ${state.fontSize}`;
+          document.documentElement.style.setProperty('--msg-font-size', `${state.fontSize}px`);
+        };
+        szRow.append(szLbl, szInp);
+        pop.appendChild(szRow);
+      }
       if (state.tab === 'daily') {
         addSelRow('💬 气泡', [['imsg-blue', 'iMessage 蓝'], ['imsg-glass', '苹果磨砂白'], ['imsg-warm', '暖纸棕'], ['imsg-sage', '鼠尾草绿'], ['imsg-rose', '淡玫瑰']], state.msgTheme, v => {
           state.msgTheme = v; localStorage.setItem('mr_journal_msg_theme', v); render();

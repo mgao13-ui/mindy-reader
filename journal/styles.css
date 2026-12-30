@@ -426,6 +426,9 @@ body.is-dark .mj-gm-menu {
   border: 1px solid var(--border); background: transparent; color: var(--ink);
   border-radius: 8px; padding: 3px 6px; font-size: 12.5px; max-width: 122px;
 }
+.mj-gm-range {
+  width: 108px; accent-color: #0A84FF; cursor: pointer;
+}
 .mj-crop-ov {
   position: fixed; inset: 0; z-index: 950; background: rgba(0,0,0,0.65);
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
