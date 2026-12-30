@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v221';
+  const APP_VERSION = 'v222';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -2676,7 +2676,7 @@ ${hist}
           }
         }
         stage.appendChild(shell);
-        stage.style.cssText = 'display:block;position:fixed;left:0;top:0;width:960px;z-index:-99;opacity:0.01;pointer-events:none;';
+        stage.style.cssText = 'display:block;position:fixed;left:0;top:0;width:960px;height:0;overflow:hidden;opacity:1;pointer-events:none;z-index:-99;';
         document.body.appendChild(stage);
         shell.querySelectorAll('.mr-body:not(.is-a4-paged)').forEach(bEl => this.paginateBodyIntoSheets(bEl));
         stage.querySelectorAll('.mr-inline-thread[data-ann-id]').forEach(box => {
@@ -2706,6 +2706,12 @@ ${hist}
                 sh.style.backgroundImage = 'none';
                 sh.style.boxShadow = 'none';
                 sh.style.border = 'none';
+                const shR = sh.getBoundingClientRect();
+                sh.querySelectorAll('.mr-inline-thread:not(.mr-ann-edge-top):not(.mr-ann-edge-bottom)').forEach(tEl => {
+                  const tr = tEl.getBoundingClientRect();
+                  if (tr.left < shR.left + 4) tEl.style.left = `${(parseFloat(getComputedStyle(tEl).left) || -184) + (shR.left + 4 - tr.left)}px`;
+                  if (tr.right > shR.right - 4) tEl.style.right = `${(parseFloat(getComputedStyle(tEl).right) || -184) + (tr.right - (shR.right - 4))}px`;
+                });
                 const canvas = await window.html2canvas(sh, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, scrollX: 0, scrollY: 0, windowWidth: 960 });
                 const img = document.createElement('img');
                 img.className = 'mr-print-img';
