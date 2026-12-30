@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v234';
+  const APP_VERSION = 'v235';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -594,7 +594,7 @@
       this.rootEl = rootEl;
       this.data = {
         settings: {
-          bionic: false, fontSize: 17, fontFamily: 'jinghua',
+          bionic: false, focusGuide: 'off', fontSize: 17, fontFamily: 'jinghua',
           bgMode: 'paper', bgPaper: 'paper-white', bgDark: false,
           bubbleEnabled: true, bubbleStyle: 'ios',
           handFontMe: 'my-hand', handFontAi: 'ziyoushi-bold'
@@ -1927,6 +1927,8 @@
       if (isPageMode) {
         this.setupPagination(root, wrap, vp, body, st, footInfo, fp, fn, curChap);
       } else {
+        this.setupRibbonBookmark(vp, st, () => 0, (cIdx) => { this.idx = cIdx; st.scrollRatio = 0; this.render(); });
+        this.setupFocusGuide(vp, body);
         fp.onclick = async () => { if (this.idx > 0) { this.idx--; st.scrollRatio = 0; await this.persistTime(); this.render(); } };
         fn.onclick = async () => { if (this.idx < this.activeBook.chapters.length - 1) { this.idx++; st.scrollRatio = 0; await this.persistTime(); this.render(); } };
         requestAnimationFrame(() => {
@@ -2072,6 +2074,86 @@
       ov.onclick = e => { if (e.target === ov) ov.remove(); };
     }
 
+    setupRibbonBookmark(vp, st, getPageIdx, jumpToPage) {
+      if (!vp || !st) return;
+      const rb = st.ribbon || { xPct: 0.78, chapIdx: this.idx, pageIdx: getPageIdx() };
+      const el = vp.createDiv('mr-ribbon-bm');
+      el.title = '左右拖动夹到当前页 · 轻点跳回书签页';
+      const syncVisual = curPage => {
+        el.style.left = `${Math.round((rb.xPct ?? 0.78) * 1000) / 10}%`;
+        el.classList.toggle('is-here', rb.chapIdx === this.idx && (rb.pageIdx || 0) === (curPage || 0));
+      };
+      this._updateRibbonState = syncVisual;
+      syncVisual(getPageIdx());
+
+      let dragStartX = 0, startPct = rb.xPct ?? 0.78, moved = false;
+      el.addEventListener('pointerdown', ev => {
+        ev.stopPropagation();
+        el.setPointerCapture(ev.pointerId);
+        dragStartX = ev.clientX;
+        startPct = rb.xPct ?? 0.78;
+        moved = false;
+        el.style.cursor = 'grabbing';
+      });
+      el.addEventListener('pointermove', ev => {
+        if (!el.hasPointerCapture(ev.pointerId)) return;
+        const dx = ev.clientX - dragStartX;
+        if (Math.abs(dx) > 5) moved = true;
+        const w = Math.max(200, vp.getBoundingClientRect().width || 960);
+        const nextPct = Math.max(0.06, Math.min(0.94, startPct + dx / w));
+        rb.xPct = nextPct;
+        el.style.left = `${Math.round(nextPct * 1000) / 10}%`;
+      });
+      el.addEventListener('pointerup', async ev => {
+        if (!el.hasPointerCapture(ev.pointerId)) return;
+        el.releasePointerCapture(ev.pointerId);
+        el.style.cursor = 'grab';
+        if (moved) {
+          rb.chapIdx = this.idx;
+          rb.pageIdx = getPageIdx();
+          st.ribbon = rb;
+          syncVisual(rb.pageIdx);
+          await this.saveAll();
+          Notice(`🔖 红丝带已夹在第 ${this.idx + 1} 章 · 第 ${(rb.pageIdx || 0) + 1} 页`);
+        } else {
+          if (rb.chapIdx !== this.idx || (rb.pageIdx || 0) !== (getPageIdx() || 0)) {
+            jumpToPage(rb.chapIdx, rb.pageIdx || 0);
+            Notice(`🔖 已跳回书签（第 ${rb.chapIdx + 1} 章 · 第 ${(rb.pageIdx || 0) + 1} 页）`);
+          } else {
+            Notice('🔖 当前正是红丝带书签页（左右拖动可移位）');
+          }
+        }
+      });
+    }
+
+    setupFocusGuide(vp, body) {
+      const mode = this.data?.settings?.focusGuide || 'off';
+      body.classList.toggle('mr-focus-para-mode', mode === 'para');
+      if (mode === 'line') {
+        const ruler = vp.createDiv('mr-focus-ruler');
+        ruler.style.top = '160px';
+        const moveRuler = clientY => {
+          const r = vp.getBoundingClientRect();
+          const y = Math.max(24, Math.min(Math.max(40, r.height - 44), clientY - r.top - 22));
+          ruler.style.top = `${Math.round(y)}px`;
+        };
+        vp.addEventListener('pointermove', ev => { if (ev.pointerType === 'mouse' || ev.pointerType === 'pen') moveRuler(ev.clientY); });
+        vp.addEventListener('pointerdown', ev => { if (!ev.target.closest('button, a, .mr-ribbon-bm, .mr-inline-thread, .mr-page-sticker')) moveRuler(ev.clientY); });
+      } else if (mode === 'para') {
+        const slots = Array.from(body.querySelectorAll('.mr-para-slot'));
+        if (slots.length) slots[0].classList.add('is-focus-para');
+        body.addEventListener('click', ev => {
+          const slot = ev.target.closest('.mr-para-slot');
+          if (!slot || ev.target.closest('button, a, .mr-inline-thread, .mr-page-sticker')) return;
+          if (window.getSelection()?.toString()?.trim()) return;
+          const idx = slots.indexOf(slot);
+          const next = slot.classList.contains('is-focus-para') && idx + 1 < slots.length ? slots[idx + 1] : slot;
+          slots.forEach(s => s.classList.remove('is-focus-para'));
+          next.classList.add('is-focus-para');
+        });
+      }
+    }
+
     setupPagination(root, wrap, vp, body, st, footInfo, fp, fn, curChap) {
       let pageIdx = 0, totalPages = 1, sheets = [], isTwo = false;
       const applyPage = async (save = true) => {
@@ -2090,6 +2172,11 @@
         const pTxt = isTwo && endP > pageIdx + 1 ? `${pageIdx + 1}-${endP}` : `${pageIdx + 1}`;
         footInfo.textContent = `第 ${pTxt}/${totalPages} 页 · ${(curChap.title || '').slice(0, 10)}`;
         st.pageRatio = pageIdx / Math.max(1, totalPages - 1);
+        const totalCh = Math.max(1, this.activeBook?.chapters?.length || 1);
+        const bookProg = (this.idx + (pageIdx / Math.max(1, totalPages))) / totalCh;
+        body.style.setProperty('--mr-stack-l', `${Math.round(4 + bookProg * 14)}px`);
+        body.style.setProperty('--mr-stack-r', `${Math.round(4 + (1 - bookProg) * 14)}px`);
+        if (this._updateRibbonState) this._updateRibbonState(pageIdx);
         requestAnimationFrame(() => {
           this.renderIndexTabRail(root, body, st);
           if (body.isConnected && body.style.transform) {
@@ -2144,6 +2231,22 @@
         const ti = sheets.indexOf(sh);
         if (ti >= 0) { pageIdx = ti; applyPage(true); }
       };
+      this.setupRibbonBookmark(vp, st, () => pageIdx, (cIdx, pIdx) => {
+        if (cIdx !== this.idx) {
+          this.idx = cIdx;
+          st.pageRatio = pIdx / Math.max(1, totalPages - 1);
+          this._pendingRibbonPage = pIdx;
+          this.render();
+        } else {
+          pageIdx = Math.max(0, Math.min(totalPages - 1, pIdx || 0));
+          applyPage(true);
+        }
+      });
+      this.setupFocusGuide(vp, body);
+      if (typeof this._pendingRibbonPage === 'number') {
+        pageIdx = Math.max(0, Math.min(totalPages - 1, this._pendingRibbonPage));
+        delete this._pendingRibbonPage;
+      }
       const goPrev = async () => {
         const delta = isTwo ? 2 : 1;
         if (pageIdx > 0) { pageIdx = Math.max(0, pageIdx - delta); await applyPage(true); }
@@ -3423,6 +3526,16 @@ ${hist}
       featRow.style.marginTop = '10px';
       const bioBtn = featRow.createEl('button', { cls: 'mr-chip' + (cfg.bionic ? ' on' : ''), text: `仿生阅读 ${cfg.bionic ? '开' : '关'}` });
       bioBtn.onclick = () => { cfg.bionic = !cfg.bionic; bioBtn.classList.toggle('on', !!cfg.bionic); bioBtn.textContent = `仿生阅读 ${cfg.bionic ? '开' : '关'}`; };
+      const fgLabels = { off: '专注引导：关', line: '专注引导：单行尺', para: '专注引导：段落聚光' };
+      const fgOrder = ['off', 'line', 'para'];
+      const fgBtn = featRow.createEl('button', { cls: 'mr-chip' + (cfg.focusGuide && cfg.focusGuide !== 'off' ? ' on' : ''), text: fgLabels[cfg.focusGuide || 'off'] });
+      fgBtn.onclick = () => {
+        const cur = cfg.focusGuide || 'off';
+        const next = fgOrder[(fgOrder.indexOf(cur) + 1) % fgOrder.length];
+        cfg.focusGuide = next;
+        fgBtn.classList.toggle('on', next !== 'off');
+        fgBtn.textContent = fgLabels[next];
+      };
 
       // 4. 排版滑块（默认仅针对本回，可切换、一键应用到全局或恢复默认）
       const stTypo = this.activeBook ? this.bookState(this.activeBook.vaultPath) : null;

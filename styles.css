@@ -1564,22 +1564,138 @@ html, body, #app {
   margin: 0 !important;
   min-height: 1205px !important;
 }
+.mr-body.is-a4-paged .mr-a4-sheet {
+  position: relative;
+}
+.mr-body.is-a4-paged:not(.is-two-spread) .mr-a4-sheet::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  right: calc(-1 * var(--mr-stack-r, 10px));
+  width: var(--mr-stack-r, 10px);
+  pointer-events: none;
+  border-radius: 0 5px 5px 0;
+  background:
+    repeating-linear-gradient(90deg, rgba(165, 148, 124, 0.22) 0px, rgba(165, 148, 124, 0.22) 1px, transparent 1px, transparent 3px),
+    linear-gradient(180deg, #E8E1D3 0%, #F4EFE4 50%, #DFD6C5 100%);
+  box-shadow: inset 2px 0 5px rgba(50, 35, 18, 0.16), 3px 4px 10px rgba(0, 0, 0, 0.10);
+}
 .mr-body.is-a4-paged.is-two-spread .mr-a4-sheet.mr-spread-left {
   border-radius: 8px 2px 2px 8px;
   border-left: 3px solid rgba(145, 130, 108, 0.36);
-  box-shadow: inset -28px 0 32px -18px rgba(42, 30, 16, 0.24), -8px 12px 28px rgba(0, 0, 0, 0.14);
+  box-shadow: inset -34px 0 38px -18px rgba(42, 30, 16, 0.28), inset -2px 0 0 rgba(255, 252, 245, 0.35), -8px 12px 28px rgba(0, 0, 0, 0.14);
+}
+.mr-body.is-a4-paged.is-two-spread .mr-a4-sheet.mr-spread-left::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: calc(-1 * var(--mr-stack-l, 8px));
+  width: var(--mr-stack-l, 8px);
+  pointer-events: none;
+  border-radius: 5px 0 0 5px;
+  background:
+    repeating-linear-gradient(90deg, rgba(155, 138, 114, 0.24) 0px, rgba(155, 138, 114, 0.24) 1px, transparent 1px, transparent 3px),
+    linear-gradient(180deg, #E6DFD0 0%, #F3EDE2 50%, #DDD3C2 100%);
+  box-shadow: inset -2px 0 5px rgba(50, 35, 18, 0.18), -3px 4px 10px rgba(0, 0, 0, 0.12);
 }
 .mr-body.is-a4-paged.is-two-spread .mr-a4-sheet.mr-spread-right {
   border-radius: 2px 8px 8px 2px;
   border-right: 3px solid rgba(145, 130, 108, 0.36);
   border-left-color: rgba(110, 95, 76, 0.28);
-  box-shadow: inset 28px 0 32px -18px rgba(42, 30, 16, 0.22), 8px 12px 28px rgba(0, 0, 0, 0.14);
+  box-shadow: inset 34px 0 38px -18px rgba(42, 30, 16, 0.26), inset 2px 0 0 rgba(255, 252, 245, 0.32), 8px 12px 28px rgba(0, 0, 0, 0.14);
+}
+.mr-body.is-a4-paged.is-two-spread .mr-a4-sheet.mr-spread-right::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  right: calc(-1 * var(--mr-stack-r, 10px));
+  width: var(--mr-stack-r, 10px);
+  pointer-events: none;
+  border-radius: 0 5px 5px 0;
+  background:
+    repeating-linear-gradient(90deg, rgba(155, 138, 114, 0.24) 0px, rgba(155, 138, 114, 0.24) 1px, transparent 1px, transparent 3px),
+    linear-gradient(180deg, #E6DFD0 0%, #F3EDE2 50%, #DDD3C2 100%);
+  box-shadow: inset 2px 0 5px rgba(50, 35, 18, 0.18), 3px 4px 10px rgba(0, 0, 0, 0.12);
+}
+.mr-root.mr-is-dark .mr-body.is-a4-paged .mr-a4-sheet::before,
+.mr-root.mr-is-dark .mr-body.is-a4-paged .mr-a4-sheet::after {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.07) 0px, rgba(255, 255, 255, 0.07) 1px, transparent 1px, transparent 3px),
+    linear-gradient(180deg, #242428 0%, #2E2E33 50%, #1F1F23 100%);
 }
 .mr-root.mr-is-dark .mr-body.is-a4-paged.is-two-spread .mr-a4-sheet.mr-spread-left {
-  box-shadow: inset -30px 0 34px -16px rgba(0, 0, 0, 0.55), -8px 12px 28px rgba(0, 0, 0, 0.45);
+  box-shadow: inset -36px 0 40px -16px rgba(0, 0, 0, 0.62), -8px 12px 28px rgba(0, 0, 0, 0.45);
 }
 .mr-root.mr-is-dark .mr-body.is-a4-paged.is-two-spread .mr-a4-sheet.mr-spread-right {
-  box-shadow: inset 30px 0 34px -16px rgba(0, 0, 0, 0.5), 8px 12px 28px rgba(0, 0, 0, 0.45);
+  box-shadow: inset 36px 0 40px -16px rgba(0, 0, 0, 0.58), 8px 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+/* 顶部可拖拽红丝带书签 */
+.mr-page-vp { position: relative; }
+.mr-ribbon-bm {
+  position: absolute;
+  top: -6px;
+  transform: translateX(-50%);
+  width: 24px;
+  height: 54px;
+  z-index: 45;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background: linear-gradient(90deg, #981D24 0%, #C93038 42%, #DF4B52 55%, #B5242C 100%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.28));
+  transition: height 0.16s ease, filter 0.16s ease;
+}
+.mr-ribbon-bm:hover { height: 60px; }
+.mr-ribbon-bm.is-here::after {
+  content: '';
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #FFE082;
+  box-shadow: 0 0 4px rgba(255, 224, 130, 0.8);
+}
+
+/* 专注阅读引导（单行阅读尺 / 段落聚光） */
+.mr-focus-ruler {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 44px;
+  pointer-events: none;
+  z-index: 32;
+  background: linear-gradient(180deg,
+    rgba(255, 213, 79, 0) 0%,
+    rgba(255, 213, 79, 0.18) 18%,
+    rgba(255, 213, 79, 0.18) 82%,
+    rgba(255, 213, 79, 0) 100%);
+  border-top: 1.5px solid rgba(196, 134, 43, 0.42);
+  border-bottom: 1.5px solid rgba(196, 134, 43, 0.42);
+  transition: top 0.08s ease-out;
+}
+.mr-root.mr-is-dark .mr-focus-ruler {
+  background: linear-gradient(180deg,
+    rgba(255, 213, 79, 0) 0%,
+    rgba(255, 213, 79, 0.12) 18%,
+    rgba(255, 213, 79, 0.12) 82%,
+    rgba(255, 213, 79, 0) 100%);
+  border-color: rgba(255, 213, 79, 0.32);
+}
+.mr-body.mr-focus-para-mode .mr-para-slot {
+  opacity: 0.28;
+  transition: opacity 0.2s ease;
+}
+.mr-body.mr-focus-para-mode .mr-para-slot.is-focus-para {
+  opacity: 1;
 }
 
 /* 批注/回复内文字标注（高光、下划线、波浪线、加粗） */
@@ -1749,7 +1865,9 @@ html, body, #app {
     min-height: 0 !important;
     overflow: visible !important;
   }
-  #mr-print-stage .mr-body::before, #mr-print-stage .mr-vern-bar { display: none !important; }
+  #mr-print-stage .mr-body::before, #mr-print-stage .mr-vern-bar,
+  #mr-print-stage .mr-a4-sheet::before, #mr-print-stage .mr-a4-sheet::after,
+  #mr-print-stage .mr-ribbon-bm, #mr-print-stage .mr-focus-ruler { display: none !important; }
   #mr-print-stage .mr-ann-resize, .mr-ver-tag { display: none !important; }
   #mr-print-stage .mr-para-slot { display: block !important; }
   #mr-print-stage .mr-pen-highlight {
