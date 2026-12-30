@@ -192,6 +192,68 @@ body.is-dark .mj-idea-card {
 .mj-idea-empty { padding: 28px 8px; text-align: center; color: var(--muted); font-size: 13.5px; }
 
 /* Apple iMac / iMessage 磨砂玻璃日记窗口 */
+.mj-app-frame.is-wide {
+  display: flex;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+}
+.mj-sidebar {
+  width: 280px;
+  flex-shrink: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: rgba(246, 246, 248, 0.85);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border-right: 1px solid rgba(140, 140, 150, 0.16);
+}
+body.is-dark .mj-sidebar {
+  background: rgba(26, 26, 30, 0.88);
+  border-right-color: rgba(255, 255, 255, 0.1);
+}
+.mj-sb-head {
+  display: flex; align-items: center; gap: 6px;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 10px;
+}
+.mj-sb-title { font-size: 16px; font-weight: 700; color: var(--ink); }
+.mj-sb-list {
+  flex: 1; overflow-y: auto; padding: 6px 8px; display: flex; flex-direction: column; gap: 4px;
+}
+.mj-sb-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+  border: none; background: transparent; padding: 9px 10px; border-radius: 12px; cursor: pointer;
+}
+.mj-sb-item:hover { background: rgba(140, 140, 150, 0.1); }
+.mj-sb-item.on { background: rgba(10, 132, 255, 0.14); }
+.mj-sb-avatar {
+  width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex-shrink: 0;
+}
+.mj-sb-ico {
+  width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: rgba(140, 140, 150, 0.14); font-size: 18px; flex-shrink: 0;
+}
+.mj-sb-meta { flex: 1; min-width: 0; }
+.mj-sb-top { display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: var(--ink); }
+.mj-sb-top span { font-size: 11px; color: var(--muted); }
+.mj-sb-sub {
+  font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px;
+}
+.mj-app-frame.is-wide .mj-shell {
+  flex: 1; min-width: 0; max-width: none; height: 100dvh; overflow-y: auto;
+}
+.mj-app-frame.is-wide .mj-shell.is-daily {
+  overflow: hidden;
+}
+.mj-app-frame.is-wide .mj-shell.is-daily .mj-gm-icon[title="返回读书主页"] {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .mj-sidebar { width: 310px; }
+  .mj-imsg-row { max-width: 64%; }
+}
+
 .mj-shell.is-daily {
   max-width: 680px;
   margin: 0 auto;

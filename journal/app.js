@@ -367,9 +367,84 @@
     applyThemeAndFont();
     const root = document.getElementById('journal-app');
     root.innerHTML = '';
+    const isWide = window.innerWidth >= 760;
+    const outer = document.createElement('div');
+    outer.className = 'mj-app-frame' + (isWide ? ' is-wide' : '');
+    root.appendChild(outer);
+
+    if (isWide) {
+      const side = document.createElement('aside');
+      side.className = 'mj-sidebar';
+      const sHead = document.createElement('div');
+      sHead.className = 'mj-sb-head';
+      const sBack = document.createElement('button');
+      sBack.className = 'mj-gm-icon';
+      sBack.textContent = '←';
+      sBack.title = '返回读书主页';
+      sBack.onclick = () => { location.href = '../'; };
+      const sTitle = document.createElement('span');
+      sTitle.className = 'mj-sb-title';
+      sTitle.textContent = '消息与手帐';
+      sHead.append(sBack, sTitle);
+      side.appendChild(sHead);
+
+      // 计算最新一条日记预览
+      let lastPreview = '随时记一句…', lastTime = '';
+      const dEntries = Object.entries(state.data.entries || {}).filter(([k, v]) => k.startsWith('daily:') && v);
+      const allM = [];
+      dEntries.forEach(([k, v]) => {
+        if (Array.isArray(v.msgs)) v.msgs.forEach(m => allM.push(m));
+        else if ((v.text || '').trim()) allM.push({ text: v.text.trim(), ts: v.updatedAt || 0, time: '' });
+      });
+      allM.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+      if (allM.length) {
+        const last = allM[allM.length - 1];
+        lastPreview = (last.text || '[图片]').slice(0, 24);
+        lastTime = last.time || '';
+      }
+
+      const ideasCnt = (state.data.ideas || []).filter(x => x.status !== 'done').length;
+      const sbList = document.createElement('div');
+      sbList.className = 'mj-sb-list';
+
+      const chatItem = document.createElement('button');
+      chatItem.className = 'mj-sb-item' + (state.tab === 'daily' ? ' on' : '');
+      const cav = document.createElement('img');
+      cav.className = 'mj-sb-avatar';
+      cav.src = state.contactAvatarImg || './chuba-avatar.jpg';
+      const cMeta = document.createElement('div');
+      cMeta.className = 'mj-sb-meta';
+      const cTop = document.createElement('div');
+      cTop.className = 'mj-sb-top';
+      cTop.append(Object.assign(document.createElement('strong'), { textContent: state.contactName || '初八' }), Object.assign(document.createElement('span'), { textContent: lastTime }));
+      const cSub = document.createElement('div');
+      cSub.className = 'mj-sb-sub';
+      cSub.textContent = lastPreview;
+      cMeta.append(cTop, cSub);
+      chatItem.append(cav, cMeta);
+      chatItem.onclick = () => { state.tab = 'daily'; render(); };
+      sbList.appendChild(chatItem);
+
+      [
+        ['ideas', '💡', '想法池', `${ideasCnt} 条进行中`],
+        ['weekly', '📅', '周记', '按周回顾'],
+        ['monthly', '🗓', '月记', '按月总结'],
+        ['quarterly', '🗂', '季度记', '季度复盘'],
+        ['yearly', '📖', '年记', '年度归档'],
+      ].forEach(([k, ico, lbl, sub]) => {
+        const b = document.createElement('button');
+        b.className = 'mj-sb-item' + (state.tab === k ? ' on' : '');
+        b.innerHTML = `<span class="mj-sb-ico">${ico}</span><div class="mj-sb-meta"><div class="mj-sb-top"><strong>${lbl}</strong></div><div class="mj-sb-sub">${sub}</div></div>`;
+        b.onclick = () => { state.tab = k; render(); };
+        sbList.appendChild(b);
+      });
+      side.appendChild(sbList);
+      outer.appendChild(side);
+    }
+
     const shell = document.createElement('div');
     shell.className = 'mj-shell' + (state.tab === 'daily' ? ' is-daily' : '');
-    root.appendChild(shell);
+    outer.appendChild(shell);
 
     const top = document.createElement('div');
     top.className = 'mj-top mj-gm-top';
@@ -1253,6 +1328,11 @@ ${recent}` }] }],
     }
   }
 
+  let lastWide = window.innerWidth >= 760;
+  window.addEventListener('resize', () => {
+    const nowWide = window.innerWidth >= 760;
+    if (nowWide !== lastWide) { lastWide = nowWide; render(); }
+  });
   render();
   ensureFont(state.font).then(() => render());
   syncFromCloud();
