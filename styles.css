@@ -1633,36 +1633,64 @@ html, body, #app {
   box-shadow: inset 36px 0 40px -16px rgba(0, 0, 0, 0.58), 8px 12px 28px rgba(0, 0, 0, 0.45);
 }
 
-/* 顶部可拖拽红丝带书签 */
-.mr-page-vp { position: relative; }
+/* 顶部可拖拽红丝带书签（真实酒红丝绸质感） */
+.mr-page-vp { position: relative; perspective: 2000px; }
 .mr-ribbon-bm {
   position: absolute;
-  top: -6px;
+  top: -3px;
   transform: translateX(-50%);
-  width: 24px;
-  height: 54px;
+  width: 22px;
+  height: 76px;
   z-index: 45;
   cursor: grab;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
-  background: linear-gradient(90deg, #981D24 0%, #C93038 42%, #DF4B52 55%, #B5242C 100%);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
-  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.28));
-  transition: height 0.16s ease, filter 0.16s ease;
+  transition: transform 0.18s ease, filter 0.18s ease;
+  filter: drop-shadow(1px 3px 4px rgba(25, 10, 8, 0.32));
 }
-.mr-ribbon-bm:hover { height: 60px; }
-.mr-ribbon-bm.is-here::after {
-  content: '';
-  position: absolute;
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #FFE082;
-  box-shadow: 0 0 4px rgba(255, 224, 130, 0.8);
+.mr-ribbon-bm svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+.mr-ribbon-bm:hover { transform: translateX(-50%) translateY(3px); }
+.mr-ribbon-bm .mr-rb-dot { opacity: 0; transition: opacity 0.2s; }
+.mr-ribbon-bm.is-here .mr-rb-dot { opacity: 1; }
+
+/* 3D 翻书动效 */
+@keyframes mrTurnNextSpread {
+  0% { transform: perspective(2000px) rotateY(22deg); opacity: 0.72; box-shadow: inset 44px 0 48px -14px rgba(30, 18, 8, 0.36); }
+  100% { transform: perspective(2000px) rotateY(0deg); opacity: 1; }
+}
+@keyframes mrTurnPrevSpread {
+  0% { transform: perspective(2000px) rotateY(-22deg); opacity: 0.72; box-shadow: inset -44px 0 48px -14px rgba(30, 18, 8, 0.36); }
+  100% { transform: perspective(2000px) rotateY(0deg); opacity: 1; }
+}
+@keyframes mrTurnNextSingle {
+  0% { transform: perspective(1800px) rotateY(14deg) translateX(18px); opacity: 0.76; }
+  100% { transform: perspective(1800px) rotateY(0deg) translateX(0); opacity: 1; }
+}
+@keyframes mrTurnPrevSingle {
+  0% { transform: perspective(1800px) rotateY(-14deg) translateX(-18px); opacity: 0.76; }
+  100% { transform: perspective(1800px) rotateY(0deg) translateX(0); opacity: 1; }
+}
+.mr-body.is-a4-paged.is-two-spread .mr-a4-sheet.mr-spread-right.mr-turn-next {
+  transform-origin: left center;
+  animation: mrTurnNextSpread 0.34s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.mr-body.is-a4-paged.is-two-spread .mr-a4-sheet.mr-spread-left.mr-turn-prev {
+  transform-origin: right center;
+  animation: mrTurnPrevSpread 0.34s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.mr-body.is-a4-paged:not(.is-two-spread) .mr-a4-sheet.mr-turn-next {
+  transform-origin: left center;
+  animation: mrTurnNextSingle 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.mr-body.is-a4-paged:not(.is-two-spread) .mr-a4-sheet.mr-turn-prev {
+  transform-origin: left center;
+  animation: mrTurnPrevSingle 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 /* 专注阅读引导（单行阅读尺 / 段落聚光） */

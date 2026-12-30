@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v235';
+  const APP_VERSION = 'v236';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -2079,6 +2079,22 @@
       const rb = st.ribbon || { xPct: 0.78, chapIdx: this.idx, pageIdx: getPageIdx() };
       const el = vp.createDiv('mr-ribbon-bm');
       el.title = '左右拖动夹到当前页 · 轻点跳回书签页';
+      el.innerHTML = `<svg viewBox="0 0 22 76" aria-hidden="true">
+        <defs>
+          <linearGradient id="mrSilkGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#5E1419"/>
+            <stop offset="28%" stop-color="#8B2129"/>
+            <stop offset="52%" stop-color="#A8323B"/>
+            <stop offset="76%" stop-color="#7D1B22"/>
+            <stop offset="100%" stop-color="#541015"/>
+          </linearGradient>
+        </defs>
+        <path d="M5,0 L18,0 C18.5,24 19.5,48 18.2,74 L11.5,64.5 L4.6,73.5 C5.4,48 4.6,24 5,0 Z" fill="url(#mrSilkGrad)"/>
+        <path d="M6.8,0 C6.5,24 7.1,48 6.4,70" fill="none" stroke="rgba(255,215,215,0.20)" stroke-width="0.6" stroke-dasharray="1.5 1.2"/>
+        <path d="M16.2,0 C16.6,24 17.1,48 16.4,70.5" fill="none" stroke="rgba(255,215,215,0.16)" stroke-width="0.6" stroke-dasharray="1.5 1.2"/>
+        <path d="M10.8,0 C10.4,22 12.2,44 11.4,63" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="1.4"/>
+        <circle class="mr-rb-dot" cx="11.5" cy="13" r="2.1" fill="#F2D08A"/>
+      </svg>`;
       const syncVisual = curPage => {
         el.style.left = `${Math.round((rb.xPct ?? 0.78) * 1000) / 10}%`;
         el.classList.toggle('is-here', rb.chapIdx === this.idx && (rb.pageIdx || 0) === (curPage || 0));
@@ -2156,7 +2172,7 @@
 
     setupPagination(root, wrap, vp, body, st, footInfo, fp, fn, curChap) {
       let pageIdx = 0, totalPages = 1, sheets = [], isTwo = false;
-      const applyPage = async (save = true) => {
+      const applyPage = async (save = true, turnDir = '') => {
         if (!sheets.length) return;
         pageIdx = Math.max(0, Math.min(totalPages - 1, pageIdx));
         if (isTwo && pageIdx % 2 === 1 && pageIdx > 0) pageIdx--;
@@ -2165,8 +2181,19 @@
           s.style.display = vis ? '' : 'none';
           s.classList.toggle('mr-spread-left', isTwo && i === pageIdx);
           s.classList.toggle('mr-spread-right', isTwo && i === pageIdx + 1);
+          s.classList.remove('mr-turn-next', 'mr-turn-prev');
           if (!isTwo) s.style.marginBottom = '16px';
         });
+        if (turnDir) {
+          const targetSheet = isTwo
+            ? (turnDir === 'next' ? sheets[pageIdx + 1] || sheets[pageIdx] : sheets[pageIdx])
+            : sheets[pageIdx];
+          if (targetSheet) {
+            void targetSheet.offsetWidth;
+            targetSheet.classList.add(turnDir === 'next' ? 'mr-turn-next' : 'mr-turn-prev');
+            setTimeout(() => targetSheet.classList.remove('mr-turn-next', 'mr-turn-prev'), 380);
+          }
+        }
         wrap.scrollTop = 0;
         const endP = isTwo ? Math.min(totalPages, pageIdx + 2) : (pageIdx + 1);
         const pTxt = isTwo && endP > pageIdx + 1 ? `${pageIdx + 1}-${endP}` : `${pageIdx + 1}`;
@@ -2249,12 +2276,12 @@
       }
       const goPrev = async () => {
         const delta = isTwo ? 2 : 1;
-        if (pageIdx > 0) { pageIdx = Math.max(0, pageIdx - delta); await applyPage(true); }
+        if (pageIdx > 0) { pageIdx = Math.max(0, pageIdx - delta); await applyPage(true, 'prev'); }
         else if (this.idx > 0) { this.idx--; st.pageRatio = 1; this._goLastPage = true; await this.persistTime(); this.render(); }
       };
       const goNext = async () => {
         const delta = isTwo ? 2 : 1;
-        if (pageIdx + delta < totalPages) { pageIdx += delta; await applyPage(true); }
+        if (pageIdx + delta < totalPages) { pageIdx += delta; await applyPage(true, 'next'); }
         else if (this.idx < this.activeBook.chapters.length - 1) { this.idx++; st.pageRatio = 0; st.scrollRatio = 0; await this.persistTime(); this.render(); }
       };
       fp.onclick = goPrev;
