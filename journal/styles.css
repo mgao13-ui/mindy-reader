@@ -126,3 +126,67 @@ body.is-dark .mj-paper-wrap.has-img .mj-status { color: #A69B8D; }
   opacity: 0.45; pointer-events: none; user-select: none;
   font-family: -apple-system, BlinkMacSystemFont, sans-serif;
 }
+
+/* 想法池 */
+.mj-idea-add {
+  display: flex; gap: 8px; align-items: center;
+  padding: 6px 2px 10px; margin-bottom: 10px;
+  border-bottom: 1px dashed var(--border);
+}
+.mj-idea-inp {
+  flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+  color: var(--ink); font-family: var(--hand-font); font-size: 16px;
+}
+.mj-idea-card {
+  border: 1px solid rgba(120, 100, 72, 0.16);
+  background: rgba(255, 255, 255, 0.42);
+  border-radius: 10px;
+  padding: 9px 12px;
+  margin-bottom: 8px;
+}
+body.is-dark .mj-idea-card {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+.mj-idea-card.is-done { opacity: 0.62; }
+.mj-idea-row {
+  display: flex; align-items: center; gap: 8px; cursor: pointer;
+}
+.mj-idea-badge {
+  font-size: 11px; padding: 2px 7px; border-radius: 999px;
+  background: rgba(139, 111, 71, 0.12); color: var(--muted); white-space: nowrap; flex-shrink: 0;
+}
+.mj-idea-title {
+  flex: 1; min-width: 0; font-family: var(--hand-font); font-size: 17px; color: var(--ink);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.mj-idea-card.is-done .mj-idea-title { text-decoration: line-through; }
+.mj-idea-prog { font-size: 11.5px; color: var(--accent); font-weight: 600; flex-shrink: 0; }
+.mj-idea-body {
+  margin-top: 10px; padding-top: 10px;
+  border-top: 1px dashed var(--border);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.mj-idea-title-ed {
+  width: 100%; box-sizing: border-box; border: none; border-bottom: 1px solid var(--border);
+  background: transparent; outline: none; font-family: var(--hand-font); font-size: 18px; color: var(--ink); padding: 2px 0;
+}
+.mj-idea-stbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.mj-idea-memo {
+  width: 100%; box-sizing: border-box; min-height: 68px; resize: vertical;
+  border: 1px dashed var(--border); border-radius: 8px; padding: 7px 9px;
+  background: transparent; outline: none; font-family: var(--hand-font); font-size: 15.5px; line-height: 1.6; color: var(--ink);
+}
+.mj-idea-steps { display: flex; flex-direction: column; gap: 5px; }
+.mj-step-row { display: flex; align-items: center; gap: 7px; }
+.mj-step-row.is-done .mj-step-txt { text-decoration: line-through; opacity: 0.6; }
+.mj-step-txt {
+  flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+  font-family: var(--hand-font); font-size: 15.5px; color: var(--ink);
+}
+.mj-step-add { display: flex; gap: 6px; align-items: center; margin-top: 2px; }
+.mj-step-inp {
+  flex: 1; min-width: 0; border: none; border-bottom: 1px dashed var(--border);
+  background: transparent; outline: none; font-family: var(--hand-font); font-size: 15px; color: var(--ink); padding: 3px 0;
+}
+.mj-idea-empty { padding: 28px 8px; text-align: center; color: var(--muted); font-size: 13.5px; }
