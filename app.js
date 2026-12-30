@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v260';
+  const APP_VERSION = 'v261';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -4447,6 +4447,9 @@ ${hist}
       const jBtn = headActs.createEl('button', { cls: 'mr-btn', text: '📔 日记' });
       jBtn.title = '切换到手帐日记';
       jBtn.onclick = () => { location.href = './journal/'; };
+      const docBtn = headActs.createEl('button', { cls: 'mr-btn', text: '📄 文档' });
+      docBtn.title = '文档与 Session Notes';
+      docBtn.onclick = () => { location.href = './docs/'; };
       const zlibBtn = headActs.createEl('button', { cls: 'mr-icon-btn', text: '🌐' });
       zlibBtn.title = 'Z-Library 找书';
       zlibBtn.onclick = () => window.open('https://zh.z-library.sk/', '_blank');
@@ -5073,8 +5076,8 @@ ${hist}
             }
           }
         } else {
-          const shelfW = Math.min(window.innerWidth || 390, wrap.clientWidth || 390);
-          const perRow = shelfW >= 720 ? 5 : (shelfW >= 480 ? 4 : 3);
+          const shelfW = wrap.clientWidth || window.innerWidth || 390;
+          const perRow = shelfW >= 520 ? Math.max(4, Math.floor((shelfW - 24) / 145)) : 3;
           for (let r = 0; r < list.length; r += perRow) {
             const row = shelfBox.createDiv('mr-spine-row');
             list.slice(r, r + perRow).forEach((entry) => {

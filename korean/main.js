@@ -1349,6 +1349,12 @@ class KoreanCenterView extends ItemView {
       wrap.appendChild(hero);
     }
 
+    const dash = $('div', 'mks-home-dash');
+    const dashLeft = $('div', 'mks-home-dash-left');
+    const dashRight = $('div', 'mks-home-dash-right');
+    dash.append(dashLeft, dashRight);
+    wrap.appendChild(dash);
+
     const activeDays = lessons.filter(l => {
       const vl = (d.dailyVocab || {})[l.id] || [];
       return vl.some(x => x.done) || (l.sentences || []).some(s => s.status === 'done') || !!l.rawMd;
@@ -1371,7 +1377,7 @@ class KoreanCenterView extends ItemView {
       spk.onclick = () => this.speak(pick.ko);
       qTop.appendChild(spk);
       qCard.append(qTop, $('div', 'mks-dq-ko', pick.ko), $('div', 'mks-dq-zh', pick.zh));
-      wrap.appendChild(qCard);
+      dashLeft.appendChild(qCard);
     }
 
     const todayWords = [];
@@ -1431,7 +1437,7 @@ class KoreanCenterView extends ItemView {
         });
         wCard.appendChild(wListEl);
       }
-      wrap.appendChild(wCard);
+      dashRight.appendChild(wCard);
     }
 
     const sumCard = $('div', 'mks-daily-quote');
@@ -1445,7 +1451,7 @@ class KoreanCenterView extends ItemView {
       '碎片时间打开听两句，积累的红蓝笔记以后翻起来会超有成就感！'
     ];
     sumCard.appendChild($('div', 'mks-dq-zh', cheers[(activeDays + masteredCnt) % cheers.length]));
-    wrap.appendChild(sumCard);
+    dashLeft.appendChild(sumCard);
   }
 
   renderStudyHome(wrap) {
@@ -1487,6 +1493,12 @@ class KoreanCenterView extends ItemView {
       hero.append(hLeft, hRight);
       wrap.appendChild(hero);
     }
+
+    const dash = $('div', 'mks-home-dash');
+    const dashLeft = $('div', 'mks-home-dash-left');
+    const dashRight = $('div', 'mks-home-dash-right');
+    dash.append(dashLeft, dashRight);
+    wrap.appendChild(dash);
 
     // 2. 学习节奏条 + 每日一句韩语（带发音）
     const activeDays = lessons.filter(l => {

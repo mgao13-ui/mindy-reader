@@ -1,0 +1,877 @@
+(function () {
+  'use strict';
+  const OWNER = 'mgao13-ui';
+  const DATA_REPO = 'mindy-reader-app';
+  const DOCS_PATH = 'data/docs-data.json';
+
+  const ghToken = () => localStorage.getItem('mr_gh_token') || '';
+  function b64Encode(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+  function b64Decode(b64) {
+    const bin = atob(String(b64 || '').replace(/\s/g, ''));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  const state = {
+    docs: [],
+    activeId: null,
+    rawMode: false,
+    query: '',
+    sideOpen: window.innerWidth >= 760,
+    collapsed: {},
+    openMenu: null,
+    sha: null,
+    status: '就绪',
+    dark: localStorage.getItem('mr_global_theme') === 'dark' ||
+      (localStorage.getItem('mr_global_theme') !== 'light' && window.matchMedia?.('(prefers-color-scheme: dark)').matches),
+  };
+
+  const FONT_MAP = {
+    sans: '-apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif',
+    serif: '"Songti SC", "Noto Serif SC", Georgia, serif',
+    mono: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+  };
+
+  function esc(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function inlineMdToHtml(s) {
+    let h = esc(s);
+    // Preserve explicit <u> and <mark> tags if saved inside md
+    h = h.replace(/&lt;u&gt;([\s\S]*?)&lt;\/u&gt;/g, '<u>$1</u>');
+    h = h.replace(/&lt;mark(?:\s+style=&quot;background:\s*([^&;"]+)[^&"]*?&quot;)?&gt;([\s\S]*?)&lt;\/mark&gt;/g, (_, bg, txt) =>
+      bg ? `<mark style="background:${bg}">${txt}</mark>` : `<mark>${txt}</mark>`
+    );
+    h = h.replace(/==(.+?)==/g, '<mark>$1</mark>');
+    h = h.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    h = h.replace(/\*(.+?)\*/g, '<em>$1</em>');
+    h = h.replace(/~~(.+?)~~/g, '<del>$1</del>');
+    h = h.replace(/`([^`]+)`/g, '<code>$1</code>');
+    h = h.replace(/\[\[([^\]]+)\]\]/g, '<span class="md-wikilink" contenteditable="false" data-wikilink="$1">🔗 $1</span>');
+    return h;
+  }
+
+  function mdToHtml(md) {
+    const lines = String(md || '').split(/\r?\n/);
+    const out = [];
+    let i = 0;
+
+    const parseTable = () => {
+      const splitC = r => r.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => inlineMdToHtml(c.trim()));
+      const ths = splitC(lines[i]);
+      i += 2;
+      const rows = [];
+      while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) {
+        rows.push(splitC(lines[i]));
+        i++;
+      }
+      return `<table><thead><tr>${ths.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    };
+
+    const parseList = () => {
+      const stack = []; // { type: 'ul'|'ol', indent: number }
+      let html = '';
+      const closeTo = (indent) => {
+        while (stack.length && stack[stack.length - 1].indent > indent) {
+          html += `</${stack.pop().type}>`;
+        }
+      };
+      while (i < lines.length) {
+        const mTask = lines[i].match(/^(\s*)[-*]\s+\[([ xX])\]\s*(.*)$/);
+        const mUl = !mTask && lines[i].match(/^(\s*)[-*]\s+(.*)$/);
+        const mOl = !mTask && !mUl && lines[i].match(/^(\s*)\d+\.\s+(.*)$/);
+        if (!mTask && !mUl && !mOl) break;
+        const indent = (mTask || mUl || mOl)[1].length;
+        const type = mOl ? 'ol' : 'ul';
+        closeTo(indent);
+        if (!stack.length || stack[stack.length - 1].indent < indent || stack[stack.length - 1].type !== type) {
+          if (stack.length && stack[stack.length - 1].indent === indent && stack[stack.length - 1].type !== type) {
+            html += `</${stack.pop().type}>`;
+          }
+          stack.push({ type, indent });
+          html += `<${type}>`;
+        }
+        if (mTask) {
+          const checked = mTask[2].toLowerCase() === 'x' ? ' checked' : '';
+          html += `<li class="md-task-li"><input type="checkbox"${checked} /><span>${inlineMdToHtml(mTask[3]) || '<br>'}</span></li>`;
+        } else {
+          const txt = (mUl || mOl)[2];
+          html += `<li>${inlineMdToHtml(txt) || '<br>'}</li>`;
+        }
+        i++;
+      }
+      while (stack.length) html += `</${stack.pop().type}>`;
+      return html;
+    };
+
+    while (i < lines.length) {
+      const ln = lines[i];
+      if (/^\s*\|.*\|\s*$/.test(ln) && i + 1 < lines.length && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i + 1])) {
+        out.push(parseTable());
+        continue;
+      }
+      if (/^\s*(?:[-*]\s+(?:\[[ xX]\]\s*)?|\d+\.\s+)/.test(ln)) {
+        out.push(parseList());
+        continue;
+      }
+      if (/^#{1,3}\s+/.test(ln)) {
+        const lv = ln.match(/^(#{1,3})/)[1].length;
+        out.push(`<h${lv}>${inlineMdToHtml(ln.replace(/^#{1,3}\s+/, ''))}</h${lv}>`);
+      } else if (/^---+$/.test(ln.trim())) {
+        out.push('<hr />');
+      } else if (/^>\s*/.test(ln)) {
+        out.push(`<blockquote>${inlineMdToHtml(ln.replace(/^>\s*/, ''))}</blockquote>`);
+      } else if (!ln.trim()) {
+        out.push('<p><br></p>');
+      } else {
+        out.push(`<p>${inlineMdToHtml(ln)}</p>`);
+      }
+      i++;
+    }
+    return out.join('') || '<p><br></p>';
+  }
+
+  function inlineDomToMd(node) {
+    if (node.nodeType === 3) return node.nodeValue || '';
+    if (node.nodeType !== 1) return '';
+    const tag = node.tagName.toLowerCase();
+    if (tag === 'br') return '';
+    if (node.dataset && node.dataset.wikilink) return `[[${node.dataset.wikilink}]]`;
+    let inner = '';
+    for (const ch of node.childNodes) inner += inlineDomToMd(ch);
+    if (tag === 'strong' || tag === 'b') return inner ? `**${inner}**` : '';
+    if (tag === 'em' || tag === 'i') return inner ? `*${inner}*` : '';
+    if (tag === 'del' || tag === 's' || tag === 'strike') return inner ? `~~${inner}~~` : '';
+    if (tag === 'u') return inner ? `<u>${inner}</u>` : '';
+    if (tag === 'code') return inner ? `\`${inner}\`` : '';
+    if (tag === 'mark') {
+      const bg = node.style?.backgroundColor || node.style?.background;
+      if (bg && bg !== 'rgb(255, 243, 163)' && bg !== '#FFF3A3') return `<mark style="background:${bg}">${inner}</mark>`;
+      return inner ? `==${inner}==` : '';
+    }
+    if (tag === 'span') {
+      const bg = node.style?.backgroundColor;
+      if (bg && bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)') {
+        return `<mark style="background:${bg}">${inner}</mark>`;
+      }
+    }
+    return inner;
+  }
+
+  function listDomToMd(listEl, depth) {
+    const pad = '  '.repeat(depth);
+    const isOl = listEl.tagName.toLowerCase() === 'ol';
+    const out = [];
+    let idx = 1;
+    for (const child of listEl.children) {
+      const tag = child.tagName.toLowerCase();
+      if (tag === 'ul' || tag === 'ol') {
+        out.push(listDomToMd(child, depth + 1));
+        continue;
+      }
+      if (tag !== 'li') continue;
+      const cb = child.querySelector(':scope > input[type="checkbox"]');
+      let textParts = [];
+      let subLists = [];
+      for (const n of child.childNodes) {
+        if (n.nodeType === 1 && (n.tagName.toLowerCase() === 'ul' || n.tagName.toLowerCase() === 'ol')) {
+          subLists.push(listDomToMd(n, depth + 1));
+        } else if (n.nodeType === 1 && n.tagName.toLowerCase() === 'input') {
+          continue;
+        } else {
+          textParts.push(inlineDomToMd(n));
+        }
+      }
+      const lineTxt = textParts.join('').trim();
+      if (cb) {
+        out.push(`${pad}- [${cb.checked ? 'x' : ' '}] ${lineTxt}`);
+      } else if (isOl) {
+        out.push(`${pad}${idx}. ${lineTxt}`);
+        idx++;
+      } else {
+        out.push(`${pad}- ${lineTxt}`);
+      }
+      for (const sub of subLists) if (sub) out.push(sub);
+    }
+    return out.join('\n');
+  }
+
+  function tableDomToMd(tbl) {
+    const rows = Array.from(tbl.querySelectorAll('tr'));
+    if (!rows.length) return '';
+    const serializeRow = tr => '| ' + Array.from(tr.children).map(c => inlineDomToMd(c).replace(/\|/g, '\\|').trim()).join(' | ') + ' |';
+    const head = serializeRow(rows[0]);
+    const colCount = Math.max(1, rows[0].children.length);
+    const sep = '| ' + Array(colCount).fill('---').join(' | ') + ' |';
+    const body = rows.slice(1).map(serializeRow);
+    return [head, sep, ...body].join('\n');
+  }
+
+  function htmlToMd(root) {
+    const blocks = [];
+    for (const node of root.childNodes) {
+      if (node.nodeType === 3) {
+        const t = (node.nodeValue || '').trim();
+        if (t) blocks.push(t);
+        continue;
+      }
+      if (node.nodeType !== 1) continue;
+      const tag = node.tagName.toLowerCase();
+      if (tag === 'h1') blocks.push(`# ${inlineDomToMd(node).trim()}`);
+      else if (tag === 'h2') blocks.push(`## ${inlineDomToMd(node).trim()}`);
+      else if (tag === 'h3') blocks.push(`### ${inlineDomToMd(node).trim()}`);
+      else if (tag === 'blockquote') blocks.push(`> ${inlineDomToMd(node).trim()}`);
+      else if (tag === 'hr') blocks.push('---');
+      else if (tag === 'ul' || tag === 'ol') blocks.push(listDomToMd(node, 0));
+      else if (tag === 'table') blocks.push(tableDomToMd(node));
+      else {
+        const txt = inlineDomToMd(node).replace(/\u00a0/g, ' ').trimRight();
+        blocks.push(txt);
+      }
+    }
+    return blocks.join('\n').replace(/\n{3,}/g, '\n\n');
+  }
+
+  function getDoc(id) {
+    return state.docs.find(d => d.id === id) || null;
+  }
+
+  function extractWikiLinks(doc) {
+    const titles = new Set();
+    const re = /\[\[([^\]]+)\]\]/g;
+    let m;
+    while ((m = re.exec(doc.content || ''))) titles.add(m[1].trim());
+    return Array.from(titles).map(t => state.docs.find(d => d.title === t || d.id === t)).filter(Boolean);
+  }
+
+  function getLinkedDocs(doc) {
+    const ids = new Set(Array.isArray(doc.links) ? doc.links : []);
+    for (const d of extractWikiLinks(doc)) ids.add(d.id);
+    ids.delete(doc.id);
+    return Array.from(ids).map(getDoc).filter(Boolean);
+  }
+
+  function getBacklinks(doc) {
+    return state.docs.filter(other => {
+      if (other.id === doc.id) return false;
+      const outIds = new Set(Array.isArray(other.links) ? other.links : []);
+      if (outIds.has(doc.id)) return true;
+      return (other.content || '').includes(`[[${doc.title}]]`);
+    });
+  }
+
+  function getChildren(parentId) {
+    return state.docs.filter(d => d.parentId === parentId);
+  }
+
+  function getDescendants(docId, seen = new Set()) {
+    for (const c of getChildren(docId)) {
+      if (!seen.has(c.id)) {
+        seen.add(c.id);
+        getDescendants(c.id, seen);
+      }
+    }
+    return seen;
+  }
+
+  function getBreadcrumb(doc) {
+    const chain = [];
+    const seen = new Set();
+    let cur = doc;
+    while (cur && !seen.has(cur.id)) {
+      chain.unshift(cur);
+      seen.add(cur.id);
+      cur = cur.parentId ? getDoc(cur.parentId) : null;
+    }
+    return chain;
+  }
+
+  async function loadDocs() {
+    const tok = ghToken();
+    if (!tok) { state.status = '未设 Token'; render(); return; }
+    try {
+      state.status = '加载中…'; render();
+      const res = await fetch(`https://api.github.com/repos/${OWNER}/${DATA_REPO}/contents/${DOCS_PATH}?t=${Date.now()}`, {
+        headers: { Authorization: `Bearer ${tok}`, Accept: 'application/vnd.github+json' },
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const j = await res.json();
+      state.sha = j.sha;
+      const parsed = JSON.parse(b64Decode(j.content));
+      state.docs = Array.isArray(parsed.docs) ? parsed.docs : [];
+      if (!state.activeId && state.docs.length) state.activeId = state.docs[0].id;
+      state.status = '☁️ 已同步';
+    } catch (e) {
+      state.status = '加载失败';
+    }
+    render();
+  }
+
+  let saveT = null;
+  function scheduleSave() {
+    clearTimeout(saveT);
+    state.status = '保存中…';
+    const stEl = document.querySelector('.md-status');
+    if (stEl) stEl.textContent = state.status;
+    saveT = setTimeout(async () => {
+      const tok = ghToken();
+      if (!tok) return;
+      try {
+        const res = await fetch(`https://api.github.com/repos/${OWNER}/${DATA_REPO}/contents/${DOCS_PATH}`, {
+          method: 'PUT',
+          headers: { Authorization: `Bearer ${tok}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: 'Sync docs-data.json', content: b64Encode(JSON.stringify({ docs: state.docs }, null, 2)), ...(state.sha ? { sha: state.sha } : {}) }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const j = await res.json();
+        state.sha = j?.content?.sha || state.sha;
+        state.status = '☁️ 已同步';
+      } catch (e) {
+        state.status = '保存失败';
+      }
+      const st2 = document.querySelector('.md-status');
+      if (st2) st2.textContent = state.status;
+    }, 900);
+  }
+
+  function createDoc({ title, folder, parentId, template }) {
+    const id = 'doc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+    const parent = parentId ? getDoc(parentId) : null;
+    const today = new Date().toLocaleDateString('sv-SE');
+    let content = '';
+    if (template === 'session') {
+      content = `# ${title}\n\n- 日期：${today}\n- 来访者 / 主题：\n- [ ] 待办跟进\n\n## 本次观察与记录\n\n\n## 下一步计划\n`;
+    } else if (template === '3x3') {
+      content = `# ${title}\n\n> 3×3 核心思路：一主干 + 三分支 + 相互关联\n\n| 维度 | 核心内容 | 关联文档 |\n| --- | --- | --- |\n| 1. 概念 |  |  |\n| 2. 案例 |  |  |\n| 3. 复盘 |  |  |\n`;
+    } else {
+      content = `# ${title}\n\n`;
+    }
+    const newDoc = {
+      id,
+      title,
+      folder: parent ? parent.folder : (folder || 'Session Notes'),
+      parentId: parent ? parent.id : null,
+      links: [],
+      content,
+      updatedAt: new Date().toISOString(),
+    };
+    state.docs.unshift(newDoc);
+    state.activeId = id;
+    if (parent) state.collapsed[parent.id] = false;
+    state.openMenu = null;
+    scheduleSave();
+    render();
+  }
+
+  function downloadFile(filename, mime, text) {
+    const blob = new Blob([text], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  function exportDoc(doc, kind) {
+    const safeName = (doc.title || 'document').replace(/[\\/:*?"<>|]/g, '_');
+    if (kind === 'md') {
+      downloadFile(`${safeName}.md`, 'text/markdown;charset=utf-8', doc.content || '');
+    } else if (kind === 'doc') {
+      const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(doc.title)}</title><style>body{font-family:-apple-system,"PingFang SC",sans-serif;line-height:1.7;max-width:780px;margin:24px auto;}table{border-collapse:collapse;width:100%;}th,td{border:1px solid #ccc;padding:6px 10px;}th{background:#f5f5f5;}blockquote{border-left:3px solid #1A73E8;padding-left:12px;color:#555;}mark{background:#FFF3A3;}</style></head><body>${mdToHtml(doc.content || '')}</body></html>`;
+      downloadFile(`${safeName}.doc`, 'application/msword;charset=utf-8', html);
+    } else if (kind === 'pdf') {
+      window.print();
+    } else if (kind === 'copy') {
+      navigator.clipboard?.writeText(doc.content || '');
+      state.status = '已复制 Markdown';
+      const stEl = document.querySelector('.md-status');
+      if (stEl) stEl.textContent = state.status;
+    }
+    state.openMenu = null;
+    render();
+  }
+
+  function render() {
+    document.body.classList.toggle('is-dark', !!state.dark);
+    const root = document.getElementById('docs-app');
+    root.innerHTML = '';
+    const frame = document.createElement('div');
+    frame.className = 'md-frame';
+
+    // Sidebar
+    const side = document.createElement('aside');
+    side.className = 'md-side' + (state.sideOpen ? '' : ' is-hidden');
+
+    const sh = document.createElement('div');
+    sh.className = 'md-side-head';
+    const back = document.createElement('button');
+    back.className = 'md-btn'; back.textContent = '← 书架';
+    back.onclick = () => { location.href = '../'; };
+    const stitle = document.createElement('div');
+    stitle.className = 'md-side-title'; stitle.textContent = '文档树';
+
+    const newWrap = document.createElement('div');
+    newWrap.className = 'md-menu-pop';
+    const newBtn = document.createElement('button');
+    newBtn.className = 'md-btn on'; newBtn.textContent = '+ 新建';
+    newBtn.onclick = (e) => { e.stopPropagation(); state.openMenu = state.openMenu === 'new' ? null : 'new'; render(); };
+    newWrap.appendChild(newBtn);
+    if (state.openMenu === 'new') {
+      const dd = document.createElement('div');
+      dd.className = 'md-dropdown';
+      const items = [
+        ['📄 新建空白文档', () => createDoc({ title: '未命名文档', folder: 'Session Notes', template: 'blank' })],
+        ['📝 新建 Session Note', () => createDoc({ title: 'Session Note ' + new Date().toLocaleDateString('sv-SE'), folder: 'Session Notes', template: 'session' })],
+        ['⊞ 新建 3×3 关联页', () => createDoc({ title: '3×3 专题页', folder: '5042 ABA', template: '3x3' })],
+      ];
+      if (state.activeId) {
+        const cur = getDoc(state.activeId);
+        if (cur) items.push([`↳ 在「${cur.title.slice(0, 10)}」下建子文档`, () => createDoc({ title: '子文档', parentId: cur.id, template: 'blank' })]);
+      }
+      for (const [label, fn] of items) {
+        const b = document.createElement('button');
+        b.className = 'md-dd-item'; b.textContent = label; b.onclick = fn;
+        dd.appendChild(b);
+      }
+      newWrap.appendChild(dd);
+    }
+    sh.append(back, stitle, newWrap);
+    side.appendChild(sh);
+
+    const search = document.createElement('input');
+    search.className = 'md-search'; search.placeholder = '搜索文档标题或正文…';
+    search.value = state.query;
+    search.oninput = () => { state.query = search.value; renderTree(); };
+    side.appendChild(search);
+
+    const tree = document.createElement('div');
+    tree.className = 'md-tree';
+
+    function renderNode(doc, depth, q) {
+      const children = getChildren(doc.id);
+      const row = document.createElement('div');
+      row.className = 'md-tree-row' + (doc.id === state.activeId ? ' on' : '');
+      row.style.paddingLeft = (6 + depth * 16) + 'px';
+
+      const tog = document.createElement('button');
+      tog.className = 'md-tree-toggle';
+      if (children.length && !q) {
+        tog.textContent = state.collapsed[doc.id] ? '▸' : '▾';
+        tog.onclick = (e) => { e.stopPropagation(); state.collapsed[doc.id] = !state.collapsed[doc.id]; render(); };
+      } else {
+        tog.textContent = depth > 0 ? '└' : '•';
+        tog.style.opacity = '0.45';
+      }
+
+      const item = document.createElement('button');
+      item.className = 'md-doc-item';
+      item.textContent = doc.title;
+      item.onclick = () => {
+        state.activeId = doc.id;
+        if (window.innerWidth < 760) state.sideOpen = false;
+        render();
+      };
+
+      const addChild = document.createElement('button');
+      addChild.className = 'md-tree-add'; addChild.title = '在此文档下新建子文档'; addChild.textContent = '+';
+      addChild.onclick = (e) => { e.stopPropagation(); createDoc({ title: '子文档', parentId: doc.id, template: 'blank' }); };
+
+      row.append(tog, item, addChild);
+      tree.appendChild(row);
+
+      if (!q && children.length && !state.collapsed[doc.id]) {
+        for (const ch of children) renderNode(ch, depth + 1, q);
+      }
+    }
+
+    function renderTree() {
+      tree.innerHTML = '';
+      const q = state.query.trim().toLowerCase();
+      if (q) {
+        const hits = state.docs.filter(d => (d.title + ' ' + (d.content || '')).toLowerCase().includes(q));
+        for (const d of hits) renderNode(d, 0, q);
+        return;
+      }
+      const roots = state.docs.filter(d => !d.parentId || !getDoc(d.parentId));
+      const groups = {};
+      for (const d of roots) {
+        const f = d.folder || '默认文件夹';
+        (groups[f] = groups[f] || []).push(d);
+      }
+      for (const [folder, list] of Object.entries(groups)) {
+        const fl = document.createElement('div');
+        fl.className = 'md-folder-lbl'; fl.textContent = `${folder} (${list.length})`;
+        tree.appendChild(fl);
+        for (const d of list) renderNode(d, 0, '');
+      }
+    }
+    renderTree();
+    side.appendChild(tree);
+
+    const drive = document.createElement('div');
+    drive.className = 'md-drive-box';
+    drive.innerHTML = '☁️ <strong>Google Drive（支持多账号）</strong><br>个人号 / 工作号文档可按目录挂载；本地文件已支持直接导出 .md / Word / PDF 双向兼容。';
+    side.appendChild(drive);
+
+    // Main Area
+    const main = document.createElement('main');
+    main.className = 'md-main';
+    const doc = getDoc(state.activeId);
+
+    // Top Header
+    const top = document.createElement('div');
+    top.className = 'md-top';
+    const menuBtn = document.createElement('button');
+    menuBtn.className = 'md-icon-btn md-menu-toggle'; menuBtn.textContent = '☰';
+    menuBtn.onclick = () => { state.sideOpen = !state.sideOpen; render(); };
+    top.appendChild(menuBtn);
+
+    if (doc) {
+      const titleInp = document.createElement('input');
+      titleInp.className = 'md-doc-title-inp';
+      titleInp.value = doc.title;
+      titleInp.oninput = () => {
+        doc.title = titleInp.value;
+        doc.updatedAt = new Date().toISOString();
+        scheduleSave();
+      };
+      top.appendChild(titleInp);
+
+      const st = document.createElement('span');
+      st.className = 'md-status'; st.textContent = state.status;
+      top.appendChild(st);
+
+      const rawBtn = document.createElement('button');
+      rawBtn.className = 'md-btn' + (state.rawMode ? ' on' : '');
+      rawBtn.textContent = state.rawMode ? '✓ 返回排版编辑' : 'MD 源码';
+      rawBtn.onclick = () => { state.rawMode = !state.rawMode; render(); };
+      top.appendChild(rawBtn);
+
+      // Export & Backup Menu
+      const expWrap = document.createElement('div');
+      expWrap.className = 'md-menu-pop';
+      const expBtn = document.createElement('button');
+      expBtn.className = 'md-btn'; expBtn.textContent = '导出 / 备份 ▾';
+      expBtn.onclick = (e) => { e.stopPropagation(); state.openMenu = state.openMenu === 'export' ? null : 'export'; render(); };
+      expWrap.appendChild(expBtn);
+      if (state.openMenu === 'export') {
+        const dd = document.createElement('div');
+        dd.className = 'md-dropdown';
+        const exps = [
+          ['⬇ 导出标准 Markdown (.md)', 'md'],
+          ['📄 导出 Word / Google Doc (.doc)', 'doc'],
+          ['🖨 导出 PDF (打印排版)', 'pdf'],
+          ['📋 复制纯 Markdown', 'copy'],
+        ];
+        for (const [label, kind] of exps) {
+          const b = document.createElement('button');
+          b.className = 'md-dd-item'; b.textContent = label;
+          b.onclick = () => exportDoc(doc, kind);
+          dd.appendChild(b);
+        }
+        expWrap.appendChild(dd);
+      }
+      top.appendChild(expWrap);
+    }
+
+    const themeBtn = document.createElement('button');
+    themeBtn.className = 'md-icon-btn'; themeBtn.textContent = state.dark ? '☀️' : '🌙';
+    themeBtn.onclick = () => {
+      state.dark = !state.dark;
+      localStorage.setItem('mr_global_theme', state.dark ? 'dark' : 'light');
+      render();
+    };
+    top.appendChild(themeBtn);
+    main.appendChild(top);
+
+    // Google Docs Formatting Toolbar (in WYSIWYG mode)
+    let editorRef = null;
+    if (doc && !state.rawMode) {
+      const bar = document.createElement('div');
+      bar.className = 'md-gdoc-bar';
+
+      const syncFromEditor = () => {
+        if (!editorRef) return;
+        doc.content = htmlToMd(editorRef);
+        doc.updatedAt = new Date().toISOString();
+        scheduleSave();
+      };
+      const exec = (cmd, val) => {
+        editorRef?.focus();
+        document.execCommand(cmd, false, val);
+        syncFromEditor();
+      };
+      const addBtn = (label, title, fn) => {
+        const b = document.createElement('button');
+        b.className = 'md-tb-btn'; b.textContent = label; b.title = title;
+        b.onmousedown = (e) => e.preventDefault();
+        b.onclick = fn;
+        bar.appendChild(b);
+      };
+      const addSep = () => { const s = document.createElement('div'); s.className = 'md-tb-sep'; bar.appendChild(s); };
+
+      addBtn('↶', '撤销', () => exec('undo'));
+      addBtn('↷', '重做', () => exec('redo'));
+      addSep();
+
+      const blockSel = document.createElement('select');
+      blockSel.className = 'md-tb-sel'; blockSel.title = '段落样式';
+      [['P', '正文'], ['H1', '标题 1'], ['H2', '标题 2'], ['H3', '标题 3'], ['BLOCKQUOTE', '引用']].forEach(([v, t]) => {
+        const o = document.createElement('option'); o.value = v; o.textContent = t; blockSel.appendChild(o);
+      });
+      blockSel.onchange = () => { exec('formatBlock', blockSel.value); blockSel.value = 'P'; };
+      bar.appendChild(blockSel);
+
+      const fontSel = document.createElement('select');
+      fontSel.className = 'md-tb-sel'; fontSel.title = '字体';
+      [['sans', '默认黑体'], ['serif', '宋体衬线'], ['mono', '等宽代码']].forEach(([v, t]) => {
+        const o = document.createElement('option'); o.value = v; o.textContent = t;
+        if ((doc.font || 'sans') === v) o.selected = true;
+        fontSel.appendChild(o);
+      });
+      fontSel.onchange = () => { doc.font = fontSel.value; scheduleSave(); render(); };
+      bar.appendChild(fontSel);
+
+      const sizeSel = document.createElement('select');
+      sizeSel.className = 'md-tb-sel'; sizeSel.title = '字号';
+      [13, 14, 15.5, 17, 19].forEach(sz => {
+        const o = document.createElement('option'); o.value = sz; o.textContent = sz + 'px';
+        if ((doc.fontSize || 15.5) === sz) o.selected = true;
+        sizeSel.appendChild(o);
+      });
+      sizeSel.onchange = () => { doc.fontSize = parseFloat(sizeSel.value); scheduleSave(); render(); };
+      bar.appendChild(sizeSel);
+
+      addSep();
+      addBtn('B', '加粗', () => exec('bold'));
+      addBtn('I', '斜体', () => exec('italic'));
+      addBtn('U', '下划线', () => exec('underline'));
+      addBtn('S̶', '删除线', () => exec('strikeThrough'));
+      addBtn('🖍 高光', '黄色高光', () => {
+        editorRef?.focus();
+        const sel = window.getSelection();
+        if (sel && !sel.isCollapsed) {
+          const range = sel.getRangeAt(0);
+          const mark = document.createElement('mark');
+          try { range.surroundContents(mark); } catch { exec('hiliteColor', '#FFF3A3'); }
+          syncFromEditor();
+        }
+      });
+
+      addSep();
+      addBtn('☑ 待办', '插入 Check 待办框', () => {
+        editorRef?.focus();
+        document.execCommand('insertHTML', false, '<ul><li class="md-task-li"><input type="checkbox" /><span>待办事项</span></li></ul>');
+        syncFromEditor();
+      });
+      addBtn('• 列表', '无序列表', () => exec('insertUnorderedList'));
+      addBtn('123', '有序列表', () => exec('insertOrderedList'));
+      addBtn('⇤', '减少缩进', () => exec('outdent'));
+      addBtn('⇥', '增加缩进', () => exec('indent'));
+
+      addSep();
+      addBtn('⊞ 表格', '插入 3×3 表格', () => {
+        editorRef?.focus();
+        document.execCommand('insertHTML', false, '<table><thead><tr><th>列 1</th><th>列 2</th><th>列 3</th></tr></thead><tbody><tr><td>内容</td><td>内容</td><td>内容</td></tr><tr><td>内容</td><td>内容</td><td>内容</td></tr></tbody></table><p><br></p>');
+        syncFromEditor();
+      });
+
+      // Link Doc dropdown
+      const linkWrap = document.createElement('div');
+      linkWrap.className = 'md-menu-pop';
+      const lBtn = document.createElement('button');
+      lBtn.className = 'md-tb-btn'; lBtn.textContent = '🔗 关联文档';
+      lBtn.onmousedown = (e) => e.preventDefault();
+      lBtn.onclick = (e) => { e.stopPropagation(); state.openMenu = state.openMenu === 'link' ? null : 'link'; render(); };
+      linkWrap.appendChild(lBtn);
+      if (state.openMenu === 'link') {
+        const dd = document.createElement('div');
+        dd.className = 'md-dropdown';
+        dd.style.maxHeight = '260px'; dd.style.overflowY = 'auto';
+        for (const other of state.docs) {
+          if (other.id === doc.id) continue;
+          const b = document.createElement('button');
+          b.className = 'md-dd-item'; b.textContent = '🔗 ' + other.title;
+          b.onclick = () => {
+            doc.links = Array.from(new Set([...(doc.links || []), other.id]));
+            doc.content = (doc.content || '') + `\n[[${other.title}]]`;
+            state.openMenu = null;
+            scheduleSave(); render();
+          };
+          dd.appendChild(b);
+        }
+        linkWrap.appendChild(dd);
+      }
+      bar.appendChild(linkWrap);
+      main.appendChild(bar);
+    }
+
+    // Canvas & Paper
+    const canvas = document.createElement('div');
+    canvas.className = 'md-canvas';
+
+    if (!doc) {
+      canvas.innerHTML = `<div class="md-paper" style="text-align:center;color:var(--muted);padding-top:90px;">${ghToken() ? '请选择或新建一篇文档' : '请先在书架页右上角 🔑 设置 GitHub Token 后加载文档。'}</div>`;
+    } else {
+      const paper = document.createElement('div');
+      paper.className = 'md-paper';
+      paper.style.fontFamily = FONT_MAP[doc.font || 'sans'];
+      paper.style.fontSize = (doc.fontSize || 15.5) + 'px';
+
+      // Meta Bar: Breadcrumb + Parent Selector
+      const meta = document.createElement('div');
+      meta.className = 'md-meta-bar';
+      const chain = getBreadcrumb(doc);
+      const bcSpan = document.createElement('span');
+      bcSpan.textContent = `${doc.folder || '默认'} / `;
+      meta.appendChild(bcSpan);
+      chain.forEach((c, idx) => {
+        if (idx > 0) meta.appendChild(document.createTextNode(' › '));
+        const chip = document.createElement('button');
+        chip.className = 'md-chip'; chip.textContent = c.title;
+        chip.onclick = () => { state.activeId = c.id; render(); };
+        meta.appendChild(chip);
+      });
+
+      const parentSel = document.createElement('select');
+      parentSel.className = 'md-tb-sel'; parentSel.style.marginLeft = 'auto';
+      parentSel.title = '设置父级文档';
+      const desc = getDescendants(doc.id);
+      const optNone = document.createElement('option');
+      optNone.value = ''; optNone.textContent = '父级：顶层文档';
+      parentSel.appendChild(optNone);
+      for (const cand of state.docs) {
+        if (cand.id === doc.id || desc.has(cand.id)) continue;
+        const o = document.createElement('option');
+        o.value = cand.id; o.textContent = '父级：' + cand.title;
+        if (doc.parentId === cand.id) o.selected = true;
+        parentSel.appendChild(o);
+      }
+      parentSel.onchange = () => {
+        doc.parentId = parentSel.value || null;
+        scheduleSave(); render();
+      };
+      meta.appendChild(parentSel);
+      paper.appendChild(meta);
+
+      if (state.rawMode) {
+        const ta = document.createElement('textarea');
+        ta.className = 'md-editor-raw';
+        ta.value = doc.content || '';
+        ta.placeholder = '标准 Markdown 内容…';
+        ta.oninput = () => {
+          doc.content = ta.value;
+          doc.updatedAt = new Date().toISOString();
+          scheduleSave();
+        };
+        paper.appendChild(ta);
+      } else {
+        const ed = document.createElement('div');
+        ed.className = 'md-wysiwyg';
+        ed.contentEditable = 'true';
+        ed.innerHTML = mdToHtml(doc.content || '');
+        editorRef = ed;
+
+        ed.addEventListener('click', (e) => {
+          const wl = e.target.closest?.('.md-wikilink');
+          if (wl) {
+            const target = state.docs.find(d => d.title === wl.dataset.wikilink);
+            if (target) { state.activeId = target.id; render(); }
+            return;
+          }
+          if (e.target.tagName === 'INPUT' && e.target.type === 'checkbox') {
+            setTimeout(() => {
+              doc.content = htmlToMd(ed);
+              doc.updatedAt = new Date().toISOString();
+              scheduleSave();
+            }, 0);
+          }
+        });
+
+        ed.addEventListener('keydown', (e) => {
+          if (e.key === 'Tab') {
+            e.preventDefault();
+            document.execCommand(e.shiftKey ? 'outdent' : 'indent');
+            doc.content = htmlToMd(ed);
+            scheduleSave();
+          }
+        });
+
+        ed.addEventListener('input', () => {
+          // Markdown shortcuts at start of block
+          const sel = window.getSelection();
+          if (sel && sel.isCollapsed && sel.anchorNode && sel.anchorNode.nodeType === 3) {
+            const txt = sel.anchorNode.nodeValue || '';
+            const block = sel.anchorNode.parentElement?.closest('p, div');
+            if (block && ed.contains(block) && block.textContent === txt) {
+              if (txt === '# ') { block.textContent = ''; document.execCommand('formatBlock', false, 'H1'); }
+              else if (txt === '## ') { block.textContent = ''; document.execCommand('formatBlock', false, 'H2'); }
+              else if (txt === '### ') { block.textContent = ''; document.execCommand('formatBlock', false, 'H3'); }
+              else if (txt === '> ') { block.textContent = ''; document.execCommand('formatBlock', false, 'BLOCKQUOTE'); }
+              else if (txt === '- ') { block.textContent = ''; document.execCommand('insertUnorderedList'); }
+              else if (txt === '1. ') { block.textContent = ''; document.execCommand('insertOrderedList'); }
+              else if (txt === '[] ') {
+                block.outerHTML = '<ul><li class="md-task-li"><input type="checkbox" /><span>待办</span></li></ul>';
+              }
+            }
+          }
+          doc.content = htmlToMd(ed);
+          doc.updatedAt = new Date().toISOString();
+          scheduleSave();
+        });
+        paper.appendChild(ed);
+      }
+
+      // 3x3 Related Footer: Sub-docs + Outgoing Links + Backlinks
+      const rel = document.createElement('div');
+      rel.className = 'md-rel-foot';
+      const children = getChildren(doc.id);
+      const linked = getLinkedDocs(doc);
+      const backlinks = getBacklinks(doc);
+
+      const addRelRow = (label, list) => {
+        const row = document.createElement('div');
+        row.className = 'md-rel-row';
+        const lb = document.createElement('span'); lb.textContent = label; row.appendChild(lb);
+        if (!list.length) {
+          const em = document.createElement('span'); em.style.opacity = '0.6'; em.textContent = '暂无'; row.appendChild(em);
+        } else {
+          for (const item of list) {
+            const c = document.createElement('button');
+            c.className = 'md-chip link-chip'; c.textContent = item.title;
+            c.onclick = () => { state.activeId = item.id; render(); };
+            row.appendChild(c);
+          }
+        }
+        rel.appendChild(row);
+      };
+      addRelRow('↳ 子文档：', children);
+      addRelRow('🔗 关联文档：', linked);
+      addRelRow('↩ 反向关联：', backlinks);
+      paper.appendChild(rel);
+
+      canvas.appendChild(paper);
+    }
+
+    main.appendChild(canvas);
+    frame.append(side, main);
+    root.appendChild(frame);
+  }
+
+  document.addEventListener('click', () => {
+    if (state.openMenu) { state.openMenu = null; render(); }
+  });
+  window.addEventListener('resize', () => {
+    const shouldOpen = window.innerWidth >= 760;
+    if (state.sideOpen !== shouldOpen) { state.sideOpen = shouldOpen; render(); }
+  });
+
+  render();
+  loadDocs();
+})();
