@@ -1204,16 +1204,19 @@ class KoreanCenterView extends ItemView {
   }
 
   makeAutoTextarea(cls, val, color, placeholder, onChange) {
+    const isBig = String(cls || '').includes('mks-inline-ta');
     const ta = $('textarea', cls);
-    ta.rows = 1;
+    ta.rows = isBig ? 2 : 1;
     if (placeholder) ta.placeholder = placeholder;
     ta.value = val || '';
     if (color) ta.style.color = color;
+    const minH = isBig ? 52 : 36;
     const fit = () => {
       ta.style.height = 'auto';
-      ta.style.height = Math.max(26, ta.scrollHeight) + 'px';
+      ta.style.height = Math.max(minH, ta.scrollHeight + 4) + 'px';
     };
-    setTimeout(fit, 0);
+    requestAnimationFrame(fit);
+    setTimeout(fit, 40);
     ta.oninput = () => {
       fit();
       onChange(ta.value, ta);
@@ -1636,6 +1639,19 @@ class KoreanCenterView extends ItemView {
     const spkBtn = $('button', 'mks-btn', '🔊 朗读');
     spkBtn.onclick = () => { this.speak(txt); };
 
+    const hlBtn = $('button', 'mks-btn', '🖍 高光');
+    hlBtn.onclick = async () => {
+      sel.removeAllRanges(); bar.remove();
+      if (!cur) return;
+      const d = this.plugin.data;
+      cur.highlights = cur.highlights || [];
+      const exIdx = cur.highlights.findIndex(h => h.text === txt);
+      if (exIdx >= 0) cur.highlights.splice(exIdx, 1);
+      else cur.highlights.push({ id: 'hl' + Date.now().toString(36), text: txt, color: d.penColor || '#FFE57F' });
+      await this.plugin.saveData(d);
+      this.render();
+    };
+
     const noteBtn = $('button', 'mks-btn', '💬 批注');
     noteBtn.onclick = async () => {
       sel.removeAllRanges(); bar.remove();
@@ -1659,7 +1675,7 @@ class KoreanCenterView extends ItemView {
       await this.toggleStarWord(txt, '');
     };
 
-    bar.append(spkBtn, noteBtn, aiBtn, starBtn);
+    bar.append(spkBtn, hlBtn, noteBtn, aiBtn, starBtn);
     document.body.appendChild(bar);
   }
 
@@ -2081,13 +2097,15 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
       const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : cleaned);
       cur.teacherReview = Object.assign({ date: todayIso() }, parsed);
+      delete cur._gradeErr;
       cur._graded = true;
       this._activeEditKey = null;
       await this.plugin.saveData(d);
       new Notice('🧑‍🏫 老师已用红笔批改完这页作业！');
     } catch (e) {
       cur._graded = true;
-      new Notice('老师批改请求失败，已切换本地红笔比对：' + (e.message || e));
+      cur._gradeErr = e.message || String(e);
+      new Notice('老师批改请求失败：' + cur._gradeErr, 6000);
     } finally {
       this._grading = false;
       this.render();
@@ -2335,6 +2353,11 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
 
     const vList = (d.dailyVocab || {})[cur.id] || [];
     const tRev = cur.teacherReview || null;
+    if (cur._gradeErr) {
+      const errBox = $('div', 'mks-grade-err', `⚠️ 老师批改请求失败原因：${cur._gradeErr}（点击关闭提示）`);
+      errBox.onclick = async () => { delete cur._gradeErr; await this.plugin.saveData(d); this.render(); };
+      pageWrap.appendChild(errBox);
+    }
     vList.forEach((item, idx) => {
       const row = $('div', 'mks-paper-vocab');
       const chk = $('button', 'mks-ink-chk' + (item.done ? ' done' : ''), item.done ? '✓' : '○');
@@ -2750,6 +2773,44 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
     nPage.onclick = async () => { if (nextLesson) { this.stopAudio(); d.activeDayId = nextLesson.id; await this.ensureDailyVocab(nextLesson.id); await this.plugin.saveData(d); this.render(); } };
     pager.append(pPage, $('span', 'mks-pager-mid', `第 ${curIdx + 1} / ${lessons.length} 页`), nPage);
     pageWrap.appendChild(pager);
+
+    // Apply user text highlights onto rendered lesson paper
+    if (Array.isArray(cur.highlights) && cur.highlights.length) {
+      const walker = document.createTreeWalker(pageWrap, NodeFilter.SHOW_TEXT, null);
+      const tNodes = [];
+      let tn;
+      while ((tn = walker.nextNode())) {
+        if (!tn.nodeValue || !tn.nodeValue.trim()) continue;
+        const p = tn.parentElement;
+        if (!p || p.closest('textarea, input, button, summary, .mks-hl-mark, .mks-grade-err')) continue;
+        tNodes.push(tn);
+      }
+      cur.highlights.forEach(h => {
+        const q = String(h.text || '').trim();
+        if (!q) return;
+        for (const node of tNodes) {
+          if (!node.isConnected) continue;
+          const idx = node.nodeValue.indexOf(q);
+          if (idx >= 0) {
+            const after = node.splitText(idx);
+            after.splitText(q.length);
+            const mk = document.createElement('mark');
+            mk.className = 'mks-hl-mark';
+            mk.style.background = `color-mix(in srgb, ${h.color || '#FFE57F'} 34%, transparent)`;
+            mk.title = '点击取消高光';
+            mk.textContent = q;
+            mk.onclick = async ev => {
+              ev.stopPropagation();
+              cur.highlights = (cur.highlights || []).filter(x => x.id !== h.id);
+              await this.plugin.saveData(d);
+              this.render();
+            };
+            after.parentNode.replaceChild(mk, after);
+            break;
+          }
+        }
+      });
+    }
 
     const attachTransform = (box, item, dragHandle, rotHandle, resHandle) => {
       let mode = '', sx = 0, sy = 0, ox = 0, oy = 0, ow = 0, oh = 0, sa = 0, orot = 0;

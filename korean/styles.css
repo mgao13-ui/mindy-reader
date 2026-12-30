@@ -1499,15 +1499,21 @@
 }
 .mks-ink-ico:hover { opacity: 1; }
 .mks-inline-pen {
-  width: 100%; flex: 1 1 100%; min-width: 160px; border: none !important; outline: none !important; box-shadow: none !important;
-  background: transparent !important; padding: 2px 4px !important;
+  width: 100%; flex: 1 1 100%; min-width: 160px; min-height: 36px; border: none !important; outline: none !important; box-shadow: none !important;
+  background: transparent !important; padding: 5px 6px !important;
   font-family: var(--mdl-hand-kr, "MDLHandKR", "MindyKoreanFont"), var(--mdl-hand-cn, "MDLHandCNZiyouBold", sans-serif);
   font-size: calc(16px * var(--kr-scale, 1)); line-height: 1.65;
   resize: none; overflow: hidden; white-space: pre-wrap; word-break: keep-all; overflow-wrap: break-word;
   box-sizing: border-box;
 }
 .mks-inline-pen::placeholder { color: rgba(140, 126, 109, 0.55); font-size: 13px; }
-.mks-inline-ta { width: 100%; resize: vertical; }
+.mks-inline-ta { width: 100%; min-height: 52px; padding: 6px 6px !important; resize: vertical; }
+.mks-hl-mark { padding: 1px 2px; border-radius: 3px; cursor: pointer; }
+.mks-grade-err {
+  margin: 8px 0 10px; padding: 8px 12px; border-radius: 10px; cursor: pointer;
+  background: rgba(185, 56, 46, 0.1); border: 1px solid rgba(185, 56, 46, 0.35);
+  color: #B9382E; font-size: 12.5px; line-height: 1.5; word-break: break-word;
+}
 .mks-paper-sent {
   padding: 6px 0 8px; border-bottom: none;
 }
