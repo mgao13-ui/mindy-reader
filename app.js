@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v223';
+  const APP_VERSION = 'v224';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -987,11 +987,17 @@
       return typeof ov === 'boolean' ? ov : !!this.data.settings.bubbleEnabled;
     }
 
+    isMobileFitActive() {
+      const isPhone = Math.min(window.innerWidth, window.innerHeight) <= 520;
+      if (!isPhone) return false;
+      return localStorage.getItem('mr_mobile_fit') === '1';
+    }
+
     paginateBodyIntoSheets(bodyEl) {
       if (!bodyEl || !bodyEl.isConnected) return;
       if (/活着/.test(this.activeBook?.title || '')) return;
       const inPrint = !!bodyEl.closest('#mr-print-stage');
-      if (!inPrint && this.data?.settings?.mobileFitMode && this.data?.settings?.pageMode !== 'page') return;
+      if (!inPrint && this.isMobileFitActive() && this.data?.settings?.pageMode !== 'page') return;
       const kids = Array.from(bodyEl.children).filter(el => !el.classList.contains('mr-a4-sheet'));
       if (!kids.length) return;
       const tpMeasure = this.curTypoPrefs(this.idx);
@@ -3312,12 +3318,15 @@ ${hist}
       // 0. 阅读模式（A4 笔记版默认 / 手机纯读不分页 / 仿真翻页）
       sheet.createDiv({ cls: 'mr-pref-lbl', text: '阅读模式' });
       const pmRow = sheet.createDiv('mr-chip-row');
-      [['a4', '📄 A4 笔记版'], ['mobile', '📱 手机适配（纯读）'], ['page', '📖 仿真翻页']].forEach(([val, lbl]) => {
-        const cur = cfg.pageMode === 'page' ? 'page' : (cfg.mobileFitMode ? 'mobile' : 'a4');
+      const modes = [['a4', '📄 A4 笔记版'], ...(Math.min(window.innerWidth, window.innerHeight) <= 520 ? [['mobile', '📱 手机适配（纯读）']] : []), ['page', '📖 仿真翻页']];
+      modes.forEach(([val, lbl]) => {
+        const cur = cfg.pageMode === 'page' ? 'page' : (this.isMobileFitActive() ? 'mobile' : 'a4');
         const b = pmRow.createEl('button', { cls: 'mr-chip' + (cur === val ? ' on' : ''), text: lbl });
         b.onclick = () => {
           cfg.pageMode = val === 'page' ? 'page' : 'scroll';
-          cfg.mobileFitMode = val === 'mobile';
+          if (Math.min(window.innerWidth, window.innerHeight) <= 520) {
+            localStorage.setItem('mr_mobile_fit', val === 'mobile' ? '1' : '0');
+          }
           pmRow.querySelectorAll('.mr-chip').forEach(x => x.classList.remove('on'));
           b.classList.add('on');
         };
@@ -3419,7 +3428,7 @@ ${hist}
       const stTypo = this.activeBook ? this.bookState(this.activeBook.vaultPath) : null;
       if (stTypo) stTypo.chapterTypo = stTypo.chapterTypo || {};
       let typoScope = this.activeBook ? 'chap' : 'global';
-      const isA4Book = !!(this.activeBook && !/活着/.test(this.activeBook.title || '') && (cfg.pageMode === 'page' || !cfg.mobileFitMode));
+      const isA4Book = !!(this.activeBook && !/活着/.test(this.activeBook.title || '') && (cfg.pageMode === 'page' || !this.isMobileFitActive()));
       const sliders = [];
       const syncSliders = () => {
         const tpCur = typoScope === 'chap' ? this.curTypoPrefs(this.idx) : {
