@@ -335,43 +335,169 @@
     root.appendChild(shell);
 
     const top = document.createElement('div');
-    top.className = 'mj-top';
-    top.innerHTML = `<span class="mj-title">📔 手帐日记</span>`;
-    [['📚 读书', '../'], ['🇰🇷 韩语', '../korean/']].forEach(([lbl, href]) => {
-      const b = document.createElement('button');
-      b.className = 'mj-btn'; b.textContent = lbl;
-      b.onclick = () => { location.href = href; };
-      top.appendChild(b);
-    });
-    const darkBtn = document.createElement('button');
-    darkBtn.className = 'mj-btn';
-    darkBtn.textContent = state.darkMode === 'auto' ? '🖥️ 跟随' : (state.darkMode === 'dark' ? '🌙 夜纸' : '☀️ 日纸');
-    darkBtn.onclick = () => {
-      state.darkMode = state.darkMode === 'auto' ? 'light' : (state.darkMode === 'light' ? 'dark' : 'auto');
-      localStorage.setItem('mr_journal_theme', state.darkMode);
-      render();
-    };
-    top.appendChild(darkBtn);
-    const refBtn = document.createElement('button');
-    refBtn.className = 'mj-btn';
-    refBtn.textContent = '↻ 刷新';
-    refBtn.title = '刷新网页并拉取最新版本';
-    refBtn.onclick = async () => {
-      try {
-        if ('serviceWorker' in navigator) {
-          const regs = await navigator.serviceWorker.getRegistrations();
-          await Promise.all(regs.map(r => r.update().catch(() => {})));
+    top.className = 'mj-top mj-gm-top';
+
+    const backBtn = document.createElement('button');
+    backBtn.className = 'mj-gm-icon';
+    backBtn.textContent = '←';
+    backBtn.title = '返回读书主页';
+    backBtn.onclick = () => { location.href = '../'; };
+    top.appendChild(backBtn);
+
+    if (state.tab === 'daily') {
+      const mid = document.createElement('div');
+      mid.className = 'mj-gm-contact';
+      const avBtn = document.createElement('button');
+      avBtn.className = 'mj-imsg-avatar';
+      const avImg = document.createElement('img');
+      avImg.className = 'mj-imsg-avatar-img';
+      avImg.src = state.contactAvatarImg || './chuba-avatar.jpg';
+      avBtn.appendChild(avImg);
+      avBtn.title = '点击上传并裁剪圆形头像';
+      avBtn.onclick = () => {
+        const fi = document.createElement('input');
+        fi.type = 'file'; fi.accept = 'image/*';
+        fi.onchange = () => {
+          const f = fi.files?.[0];
+          if (!f) return;
+          const u = URL.createObjectURL(f);
+          const img = new Image();
+          img.onload = () => openCircleCropModal(img, () => URL.revokeObjectURL(u));
+          img.onerror = () => URL.revokeObjectURL(u);
+          img.src = u;
+        };
+        fi.click();
+      };
+      const nameBtn = document.createElement('div');
+      nameBtn.className = 'mj-gm-name';
+      nameBtn.textContent = state.contactName || '初八';
+      nameBtn.title = '点击修改名称';
+      nameBtn.onclick = () => {
+        const nv = prompt('设置对话对象名称（如：初八、小树洞）：', state.contactName || '初八');
+        if (nv && nv.trim()) {
+          state.contactName = nv.trim();
+          localStorage.setItem('mr_journal_contact_name', state.contactName);
+          render();
         }
-        if ('caches' in window) {
-          const ks = await caches.keys();
-          await Promise.all(ks.map(k => caches.delete(k)));
-        }
-      } catch (e) {}
-      const u = new URL(location.href);
-      u.searchParams.set('_r', String(Date.now()));
-      location.replace(u.toString());
-    };
-    top.appendChild(refBtn);
+      };
+      mid.append(avBtn, nameBtn);
+      top.appendChild(mid);
+    } else {
+      const tabTitles = { weekly: '周记', monthly: '月记', quarterly: '季度记', yearly: '年记', ideas: '💡 想法池' };
+      const mid = document.createElement('div');
+      mid.className = 'mj-gm-name';
+      mid.textContent = tabTitles[state.tab] || '日记';
+      top.appendChild(mid);
+    }
+
+    const moreWrap = document.createElement('div');
+    moreWrap.className = 'mj-gm-more-wrap';
+    const moreBtn = document.createElement('button');
+    moreBtn.className = 'mj-gm-icon';
+    moreBtn.textContent = '⋮';
+    moreBtn.title = '更多设置';
+    moreBtn.onclick = e => { e.stopPropagation(); state.menuOpen = !state.menuOpen; render(); };
+    moreWrap.appendChild(moreBtn);
+
+    if (state.menuOpen) {
+      const pop = document.createElement('div');
+      pop.className = 'mj-gm-menu';
+      pop.onclick = e => e.stopPropagation();
+
+      const addItem = (lbl, fn) => {
+        const b = document.createElement('button');
+        b.className = 'mj-gm-menu-item';
+        b.textContent = lbl;
+        b.onclick = () => { state.menuOpen = false; fn(); };
+        pop.appendChild(b);
+      };
+      const addSelRow = (lbl, opts, curVal, onChg) => {
+        const row = document.createElement('div');
+        row.className = 'mj-gm-menu-row';
+        row.appendChild(Object.assign(document.createElement('span'), { textContent: lbl }));
+        const sel = document.createElement('select');
+        sel.className = 'mj-gm-menu-sel';
+        opts.forEach(([v, t]) => {
+          const o = document.createElement('option');
+          o.value = v; o.textContent = t;
+          if (curVal === v) o.selected = true;
+          sel.appendChild(o);
+        });
+        sel.onchange = () => onChg(sel.value);
+        row.appendChild(sel);
+        pop.appendChild(row);
+      };
+
+      const themeLbl = state.darkMode === 'auto' ? '🖥️ 主题：跟随系统' : (state.darkMode === 'dark' ? '🌙 主题：夜纸' : '☀️ 主题：日纸');
+      addItem(themeLbl, () => {
+        state.darkMode = state.darkMode === 'auto' ? 'light' : (state.darkMode === 'light' ? 'dark' : 'auto');
+        localStorage.setItem('mr_journal_theme', state.darkMode);
+        render();
+      });
+      addSelRow('✍️ 字体', [['weiwandai', '未完待续'], ['my', '默认手写'], ['danren', '淡人'], ['ziyoushi', '自由诗']], state.font, async v => {
+        state.font = v; localStorage.setItem('mr_journal_font', v); await ensureFont(v); render();
+      });
+      if (state.tab === 'daily') {
+        addSelRow('💬 气泡', [['imsg-blue', 'iMessage 蓝'], ['imsg-glass', '苹果磨砂白'], ['imsg-warm', '暖纸棕'], ['imsg-sage', '鼠尾草绿'], ['imsg-rose', '淡玫瑰']], state.msgTheme, v => {
+          state.msgTheme = v; localStorage.setItem('mr_journal_msg_theme', v); render();
+        });
+        addSelRow('🎨 字色', [['auto', '自动'], ['#1C1C1E', '炭黑'], ['#FFFFFF', '纯白'], ['#2E4A62', '墨蓝'], ['#5B4636', '咖啡'], ['#7D3C4E', '酒红']], state.msgInk, v => {
+          state.msgInk = v; localStorage.setItem('mr_journal_msg_ink', v); render();
+        });
+        addSelRow('🖼️ 背景', [['ios-white', '苹果白'], ['ios-ocean', '雾蓝渐变'], ['ios-blush', '柔粉晨曦'], ['ios-mint', '薄荷渐变'], ['ios-midnight', '午夜深蓝'], ['custom', '自定义图片']], state.msgBg, v => {
+          if (v === 'custom') {
+            const fi = document.createElement('input');
+            fi.type = 'file'; fi.accept = 'image/*';
+            fi.onchange = async () => {
+              const f = fi.files?.[0];
+              if (!f) return;
+              try {
+                const dataUrl = await compressImageFile(f, 960, 0.72);
+                state.msgCustomBg = dataUrl;
+                state.msgBg = 'custom';
+                localStorage.setItem('mr_journal_msg_custom_bg', dataUrl);
+                localStorage.setItem('mr_journal_msg_bg', 'custom');
+                state.menuOpen = false;
+                render();
+              } catch (err) { alert('图片读取失败'); }
+            };
+            fi.click();
+            return;
+          }
+          state.msgBg = v; localStorage.setItem('mr_journal_msg_bg', v); render();
+        });
+      } else {
+        addSelRow('📄 纸张', PAPERS.map(([pid, plbl]) => [pid, plbl]), state.paper, async v => {
+          const item = PAPERS.find(x => x[0] === v);
+          state.paper = v; localStorage.setItem('mr_journal_paper', v);
+          if (item && item[2] === 'gh' && !ghPaperUrls[v]) await loadGhPaper(v);
+          render();
+        });
+      }
+      addItem('🇰🇷 去韩语主页', () => { location.href = '../korean/'; });
+      addItem('🔄 立即同步云端', () => pushToCloud());
+      addItem('↻ 刷新最新版本', async () => {
+        try {
+          if ('serviceWorker' in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map(r => r.update().catch(() => {})));
+          }
+          if ('caches' in window) {
+            const ks = await caches.keys();
+            await Promise.all(ks.map(k => caches.delete(k)));
+          }
+        } catch (e) {}
+        const u = new URL(location.href);
+        u.searchParams.set('_r', String(Date.now()));
+        location.replace(u.toString());
+      });
+      moreWrap.appendChild(pop);
+      setTimeout(() => {
+        const closeMenu = () => { state.menuOpen = false; document.removeEventListener('click', closeMenu); render(); };
+        document.addEventListener('click', closeMenu, { once: true });
+      }, 0);
+    }
+    top.appendChild(moreWrap);
     shell.appendChild(top);
 
     const tabs = document.createElement('div');
@@ -399,110 +525,8 @@
       shell.appendChild(dbar);
     }
 
-    const paperBar = document.createElement('div');
-    paperBar.className = 'mj-paper-bar';
-    if (state.tab !== 'daily') {
-      const pSel = document.createElement('select');
-      pSel.className = 'mj-sel';
-      PAPERS.forEach(([pid, plbl]) => {
-        const opt = document.createElement('option');
-        opt.value = pid; opt.textContent = `📄 ${plbl}`;
-        if (state.paper === pid) opt.selected = true;
-        pSel.appendChild(opt);
-      });
-      pSel.onchange = async () => {
-        const pid = pSel.value;
-        const item = PAPERS.find(x => x[0] === pid);
-        state.paper = pid; localStorage.setItem('mr_journal_paper', pid);
-        if (item && item[2] === 'gh' && !ghPaperUrls[pid]) await loadGhPaper(pid);
-        render();
-      };
-      paperBar.appendChild(pSel);
-    }
-
-    const fSel = document.createElement('select');
-    fSel.className = 'mj-sel';
-    [['weiwandai', '未完待续'], ['my', '默认手写'], ['danren', '淡人'], ['ziyoushi', '自由诗']].forEach(([fid, flbl]) => {
-      const opt = document.createElement('option');
-      opt.value = fid; opt.textContent = `✍️ ${flbl}`;
-      if (state.font === fid) opt.selected = true;
-      fSel.appendChild(opt);
-    });
-    fSel.onchange = async () => {
-      state.font = fSel.value; localStorage.setItem('mr_journal_font', state.font);
-      await ensureFont(state.font); render();
-    };
-    paperBar.appendChild(fSel);
-
-    if (state.tab === 'daily') {
-      const bSel = document.createElement('select');
-      bSel.className = 'mj-sel';
-      [['imsg-blue', '💬 iMessage 蓝'], ['imsg-glass', '🫧 苹果磨砂白'], ['imsg-warm', '🤎 暖纸棕'], ['imsg-sage', '🌿 鼠尾草绿'], ['imsg-rose', '🌸 淡玫瑰']].forEach(([tid, tlbl]) => {
-        const opt = document.createElement('option');
-        opt.value = tid; opt.textContent = tlbl;
-        if (state.msgTheme === tid) opt.selected = true;
-        bSel.appendChild(opt);
-      });
-      bSel.onchange = () => { state.msgTheme = bSel.value; localStorage.setItem('mr_journal_msg_theme', state.msgTheme); render(); };
-      paperBar.appendChild(bSel);
-
-      const cSel = document.createElement('select');
-      cSel.className = 'mj-sel';
-      [['auto', '🎨 字色:自动'], ['#1C1C1E', '🖤 炭黑字'], ['#FFFFFF', '🤍 纯白字'], ['#2E4A62', '💙 墨蓝字'], ['#5B4636', '🤎 咖啡字'], ['#7D3C4E', '❤️ 酒红字']].forEach(([cid, clbl]) => {
-        const opt = document.createElement('option');
-        opt.value = cid; opt.textContent = clbl;
-        if (state.msgInk === cid) opt.selected = true;
-        cSel.appendChild(opt);
-      });
-      cSel.onchange = () => { state.msgInk = cSel.value; localStorage.setItem('mr_journal_msg_ink', state.msgInk); render(); };
-      paperBar.appendChild(cSel);
-
-      const bgSel = document.createElement('select');
-      bgSel.className = 'mj-sel';
-      [['ios-white', '🖼️ 背景:苹果白'], ['ios-ocean', '🌊 雾蓝渐变'], ['ios-blush', '🌅 柔粉晨曦'], ['ios-mint', '🌿 薄荷渐变'], ['ios-midnight', '🌌 午夜深蓝'], ['custom', '📷 自定义图片']].forEach(([bid, blbl]) => {
-        const opt = document.createElement('option');
-        opt.value = bid; opt.textContent = blbl;
-        if (state.msgBg === bid) opt.selected = true;
-        bgSel.appendChild(opt);
-      });
-      const pickCustomBg = () => {
-        const fi = document.createElement('input');
-        fi.type = 'file'; fi.accept = 'image/*';
-        fi.onchange = async () => {
-          const f = fi.files?.[0];
-          if (!f) return;
-          try {
-            const dataUrl = await compressImageFile(f, 960, 0.72);
-            state.msgCustomBg = dataUrl;
-            state.msgBg = 'custom';
-            localStorage.setItem('mr_journal_msg_custom_bg', dataUrl);
-            localStorage.setItem('mr_journal_msg_bg', 'custom');
-            render();
-          } catch (e) { alert('图片读取失败'); }
-        };
-        fi.click();
-      };
-      bgSel.onchange = () => {
-        if (bgSel.value === 'custom' && !state.msgCustomBg) { pickCustomBg(); return; }
-        state.msgBg = bgSel.value;
-        localStorage.setItem('mr_journal_msg_bg', state.msgBg);
-        render();
-      };
-      paperBar.appendChild(bgSel);
-      if (state.msgBg === 'custom') {
-        const upBgBtn = document.createElement('button');
-        upBgBtn.className = 'mj-btn';
-        upBgBtn.textContent = '换背景图';
-        upBgBtn.onclick = pickCustomBg;
-        paperBar.appendChild(upBgBtn);
-      }
-    }
-
-    shell.appendChild(paperBar);
-
     const fullKey = `${state.tab}:${periodKey(state.tab, state.date)}`;
     const curEntry = state.data.entries[fullKey] || { text: '' };
-
     const curPaper = PAPERS.find(x => x[0] === state.paper) || PAPERS[0];
 
     if (state.tab === 'daily') {
@@ -540,50 +564,6 @@
       if (state.msgBg === 'custom' && state.msgCustomBg) {
         glass.style.backgroundImage = `url("${state.msgCustomBg}")`;
       }
-
-      const gHead = document.createElement('div');
-      gHead.className = 'mj-imsg-head is-contact';
-      const avBtn = document.createElement('button');
-      avBtn.className = 'mj-imsg-avatar';
-      const avImg = document.createElement('img');
-      avImg.className = 'mj-imsg-avatar-img';
-      avImg.src = state.contactAvatarImg || './chuba-avatar.jpg';
-      avBtn.appendChild(avImg);
-      avBtn.title = '点击上传并裁剪圆形头像';
-      avBtn.onclick = () => {
-        const fi = document.createElement('input');
-        fi.type = 'file'; fi.accept = 'image/*';
-        fi.onchange = () => {
-          const f = fi.files?.[0];
-          if (!f) return;
-          const u = URL.createObjectURL(f);
-          const img = new Image();
-          img.onload = () => openCircleCropModal(img, () => URL.revokeObjectURL(u));
-          img.onerror = () => URL.revokeObjectURL(u);
-          img.src = u;
-        };
-        fi.click();
-      };
-      const nameWrap = document.createElement('div');
-      nameWrap.className = 'mj-imsg-contact-meta';
-      const nameBtn = document.createElement('div');
-      nameBtn.className = 'mj-imsg-contact-name';
-      nameBtn.textContent = `${state.contactName || '初八'} ›`;
-      nameBtn.title = '点击修改对话名称';
-      nameBtn.onclick = () => {
-        const nv = prompt('设置对话对象名称（如：初八、小树洞）：', state.contactName || '初八');
-        if (nv && nv.trim()) {
-          state.contactName = nv.trim();
-          localStorage.setItem('mr_journal_contact_name', state.contactName);
-          render();
-        }
-      };
-      const subEl = document.createElement('div');
-      subEl.className = 'mj-imsg-contact-sub';
-      subEl.textContent = `共 ${allDaily.length} 条记录`;
-      nameWrap.append(nameBtn, subEl);
-      gHead.append(avBtn, nameWrap);
-      glass.appendChild(gHead);
 
       const stream = document.createElement('div');
       stream.className = 'mj-imsg-stream';

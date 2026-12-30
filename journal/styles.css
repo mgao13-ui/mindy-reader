@@ -242,6 +242,52 @@ body.is-dark .mj-imsg-head {
   box-shadow: 0 2px 8px rgba(0,0,0,0.12);
 }
 .mj-imsg-avatar-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mj-gm-top {
+  max-width: 600px;
+  margin: 0 auto 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mj-gm-icon {
+  width: 36px; height: 36px; border-radius: 50%; border: none; background: transparent;
+  color: var(--ink); font-size: 20px; line-height: 36px; text-align: center; cursor: pointer; flex-shrink: 0;
+}
+.mj-gm-icon:hover { background: rgba(140, 140, 150, 0.14); }
+.mj-gm-contact {
+  display: flex; align-items: center; gap: 10px; margin-right: auto;
+}
+.mj-gm-name {
+  font-size: 16px; font-weight: 600; color: var(--ink); cursor: pointer;
+}
+.mj-gm-more-wrap { position: relative; }
+.mj-gm-menu {
+  position: absolute; right: 0; top: 40px; z-index: 900; width: 236px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(60, 50, 38, 0.12);
+  border-radius: 16px; padding: 6px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.18);
+  display: flex; flex-direction: column; gap: 2px;
+}
+body.is-dark .mj-gm-menu {
+  background: rgba(36, 36, 40, 0.94);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+.mj-gm-menu-item {
+  width: 100%; text-align: left; border: none; background: transparent; color: var(--ink);
+  font-size: 13.5px; padding: 9px 12px; border-radius: 10px; cursor: pointer;
+}
+.mj-gm-menu-item:hover { background: rgba(140, 140, 150, 0.14); }
+.mj-gm-menu-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 7px 12px; font-size: 13px; color: var(--ink);
+}
+.mj-gm-menu-sel {
+  border: 1px solid var(--border); background: transparent; color: var(--ink);
+  border-radius: 8px; padding: 3px 6px; font-size: 12.5px; max-width: 122px;
+}
 .mj-crop-ov {
   position: fixed; inset: 0; z-index: 950; background: rgba(0,0,0,0.65);
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
