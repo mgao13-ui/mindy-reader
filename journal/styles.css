@@ -194,6 +194,9 @@ body.is-dark .mj-idea-card {
 /* Apple iMac / iMessage 磨砂玻璃日记窗口 */
 .mj-imsg-glass {
   max-width: 600px;
+  height: calc(100dvh - 160px);
+  min-height: 420px;
+  max-height: 680px;
   margin: 0 auto;
   border-radius: 22px;
   overflow: hidden;
@@ -234,10 +237,35 @@ body.is-dark .mj-imsg-head {
   flex-direction: column; justify-content: center; text-align: center; gap: 4px; padding: 12px 16px 10px;
 }
 .mj-imsg-avatar {
-  width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.7);
-  background: rgba(255,255,255,0.68); font-size: 20px; line-height: 36px; text-align: center; cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  width: 44px; height: 44px; padding: 0; overflow: hidden; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.85);
+  background: rgba(255,255,255,0.68); cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.12);
 }
+.mj-imsg-avatar-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mj-crop-ov {
+  position: fixed; inset: 0; z-index: 950; background: rgba(0,0,0,0.65);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.mj-crop-card {
+  width: 288px; background: #1C1C1E; color: #F2F2F7; border-radius: 18px;
+  padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 12px;
+  box-shadow: 0 18px 44px rgba(0,0,0,0.45);
+}
+.mj-crop-title { font-size: 13px; color: #D1D1D6; }
+.mj-crop-stage {
+  position: relative; width: 240px; height: 240px; overflow: hidden; border-radius: 10px;
+  background: #000; touch-action: none; cursor: grab;
+}
+.mj-crop-mask {
+  position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.56);
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+}
+.mj-crop-range { width: 220px; accent-color: #0A84FF; }
+.mj-crop-acts { display: flex; gap: 10px; width: 100%; justify-content: flex-end; }
+.mj-crop-acts .mj-btn { color: #E5E5EA; }
+.mj-crop-acts .mj-btn.on { color: #0A84FF; font-weight: 600; }
 .mj-imsg-contact-meta { display: flex; flex-direction: column; align-items: center; }
 .mj-imsg-contact-name { font-size: 13.5px; font-weight: 600; color: var(--ink); cursor: pointer; }
 .mj-imsg-contact-sub { font-size: 11px; color: var(--muted); }
@@ -260,9 +288,10 @@ body.is-dark .mj-imsg-head {
 .mj-imsg-cnt { margin-left: auto; font-size: 11.5px; }
 .mj-imsg-stream {
   padding: 16px 16px 12px;
-  min-height: 360px;
-  max-height: 58vh;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
   gap: 10px;

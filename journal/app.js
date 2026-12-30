@@ -26,6 +26,77 @@
     });
   }
 
+  function openCircleCropModal(img, onCleanup) {
+    const ov = document.createElement('div');
+    ov.className = 'mj-crop-ov';
+    const card = document.createElement('div');
+    card.className = 'mj-crop-card';
+    card.appendChild(Object.assign(document.createElement('div'), { className: 'mj-crop-title', textContent: '裁剪圆形头像（拖动调整位置）' }));
+
+    const stage = document.createElement('div');
+    stage.className = 'mj-crop-stage';
+    const cv = document.createElement('canvas');
+    cv.width = 240; cv.height = 240;
+    const mask = document.createElement('div');
+    mask.className = 'mj-crop-mask';
+    stage.append(cv, mask);
+    card.appendChild(stage);
+
+    const iw = img.naturalWidth || 240, ih = img.naturalHeight || 240;
+    const baseScale = Math.max(240 / iw, 240 / ih);
+    let zoom = 1, ox = 0, oy = 0;
+
+    const draw = () => {
+      const ctx = cv.getContext('2d');
+      ctx.clearRect(0, 0, 240, 240);
+      const sc = baseScale * zoom;
+      const dw = iw * sc, dh = ih * sc;
+      const maxX = Math.max(0, (dw - 240) / 2), maxY = Math.max(0, (dh - 240) / 2);
+      ox = Math.max(-maxX, Math.min(maxX, ox));
+      oy = Math.max(-maxY, Math.min(maxY, oy));
+      ctx.drawImage(img, 120 - dw / 2 + ox, 120 - dh / 2 + oy, dw, dh);
+    };
+    draw();
+
+    let drag = false, sx = 0, sy = 0, sox = 0, soy = 0;
+    stage.onpointerdown = e => { drag = true; stage.setPointerCapture(e.pointerId); sx = e.clientX; sy = e.clientY; sox = ox; soy = oy; };
+    stage.onpointermove = e => { if (!drag) return; ox = sox + (e.clientX - sx); oy = soy + (e.clientY - sy); draw(); };
+    stage.onpointerup = e => { drag = false; try { stage.releasePointerCapture(e.pointerId); } catch (_) {} };
+
+    const zInp = document.createElement('input');
+    zInp.type = 'range'; zInp.min = '1'; zInp.max = '3'; zInp.step = '0.02'; zInp.value = '1';
+    zInp.className = 'mj-crop-range';
+    zInp.oninput = () => { zoom = Number(zInp.value) || 1; draw(); };
+    card.appendChild(zInp);
+
+    const acts = document.createElement('div');
+    acts.className = 'mj-crop-acts';
+    const resetB = document.createElement('button');
+    resetB.className = 'mj-btn'; resetB.textContent = '恢复初八';
+    resetB.onclick = () => {
+      state.contactAvatarImg = './chuba-avatar.jpg';
+      localStorage.removeItem('mr_journal_contact_avatar_img');
+      if (onCleanup) onCleanup();
+      ov.remove(); render();
+    };
+    const cancelB = document.createElement('button');
+    cancelB.className = 'mj-btn'; cancelB.textContent = '取消';
+    cancelB.onclick = () => { if (onCleanup) onCleanup(); ov.remove(); };
+    const okB = document.createElement('button');
+    okB.className = 'mj-btn on'; okB.textContent = '确定使用';
+    okB.onclick = () => {
+      const dataUrl = cv.toDataURL('image/jpeg', 0.8);
+      state.contactAvatarImg = dataUrl;
+      localStorage.setItem('mr_journal_contact_avatar_img', dataUrl);
+      if (onCleanup) onCleanup();
+      ov.remove(); render();
+    };
+    acts.append(resetB, cancelB, okB);
+    card.appendChild(acts);
+    ov.appendChild(card);
+    document.body.appendChild(ov);
+  }
+
   function todayKey(d = new Date()) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
@@ -155,8 +226,8 @@
     msgInk: localStorage.getItem('mr_journal_msg_ink') || 'auto',
     msgBg: localStorage.getItem('mr_journal_msg_bg') || 'ios-white',
     msgCustomBg: localStorage.getItem('mr_journal_msg_custom_bg') || '',
-    contactName: localStorage.getItem('mr_journal_contact_name') || '缪斯',
-    contactAvatar: localStorage.getItem('mr_journal_contact_avatar') || '🫧',
+    contactName: localStorage.getItem('mr_journal_contact_name') || '初八',
+    contactAvatarImg: localStorage.getItem('mr_journal_contact_avatar_img') || './chuba-avatar.jpg',
     sha: null,
     data: (() => {
       try { return JSON.parse(localStorage.getItem('mr_journal_local') || '{}'); } catch (e) { return {}; }
@@ -474,23 +545,33 @@
       gHead.className = 'mj-imsg-head is-contact';
       const avBtn = document.createElement('button');
       avBtn.className = 'mj-imsg-avatar';
-      avBtn.textContent = state.contactAvatar || '🫧';
-      avBtn.title = '点击切换头像';
+      const avImg = document.createElement('img');
+      avImg.className = 'mj-imsg-avatar-img';
+      avImg.src = state.contactAvatarImg || './chuba-avatar.jpg';
+      avBtn.appendChild(avImg);
+      avBtn.title = '点击上传并裁剪圆形头像';
       avBtn.onclick = () => {
-        const avatars = ['🫧', '🐾', '✨', '🌙', '🧸', '💌'];
-        const next = avatars[(avatars.indexOf(state.contactAvatar) + 1) % avatars.length];
-        state.contactAvatar = next;
-        localStorage.setItem('mr_journal_contact_avatar', next);
-        render();
+        const fi = document.createElement('input');
+        fi.type = 'file'; fi.accept = 'image/*';
+        fi.onchange = () => {
+          const f = fi.files?.[0];
+          if (!f) return;
+          const u = URL.createObjectURL(f);
+          const img = new Image();
+          img.onload = () => openCircleCropModal(img, () => URL.revokeObjectURL(u));
+          img.onerror = () => URL.revokeObjectURL(u);
+          img.src = u;
+        };
+        fi.click();
       };
       const nameWrap = document.createElement('div');
       nameWrap.className = 'mj-imsg-contact-meta';
       const nameBtn = document.createElement('div');
       nameBtn.className = 'mj-imsg-contact-name';
-      nameBtn.textContent = `${state.contactName || '缪斯'} ›`;
+      nameBtn.textContent = `${state.contactName || '初八'} ›`;
       nameBtn.title = '点击修改对话名称';
       nameBtn.onclick = () => {
-        const nv = prompt('设置对话对象名称（如：缪斯、小树洞）：', state.contactName || '缪斯');
+        const nv = prompt('设置对话对象名称（如：初八、小树洞）：', state.contactName || '初八');
         if (nv && nv.trim()) {
           state.contactName = nv.trim();
           localStorage.setItem('mr_journal_contact_name', state.contactName);
@@ -720,10 +801,10 @@
       glass.appendChild(foot);
 
       shell.appendChild(glass);
-      setTimeout(() => {
+      requestAnimationFrame(() => {
         const stBox = document.querySelector('.mj-imsg-stream');
         if (stBox) stBox.scrollTop = stBox.scrollHeight;
-      }, 0);
+      });
       return;
     }
     const card = document.createElement('div');
