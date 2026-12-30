@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v255';
+  const APP_VERSION = 'v256';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -3722,6 +3722,15 @@ ${hist}
     async extractCover(entry) {
       if (!entry || !/\.epub$/i.test(entry.name || entry.repoPath || '')) return '';
       if (this.coverCache.has(entry.repoPath)) return this.coverCache.get(entry.repoPath);
+      const cacheKey = 'cover:' + entry.repoPath;
+      try {
+        const cached = await idb.get(cacheKey);
+        if (cached && cached.buf) {
+          const url = URL.createObjectURL(new Blob([cached.buf], { type: cached.mime || 'image/jpeg' }));
+          this.coverCache.set(entry.repoPath, url);
+          return url;
+        }
+      } catch (e) {}
       try {
         const buf = await gh.fetchRaw(entry.repoPath, true);
         const files = await unzipEpub(buf);
@@ -3731,7 +3740,9 @@ ${hist}
         if (!coverName) { this.coverCache.set(entry.repoPath, ''); return ''; }
         const u8 = files.get(coverName);
         const mime = /\.png$/i.test(coverName) ? 'image/png' : /\.webp$/i.test(coverName) ? 'image/webp' : 'image/jpeg';
-        const url = URL.createObjectURL(new Blob([u8], { type: mime }));
+        const ab = u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength);
+        idb.set(cacheKey, { buf: ab, mime }).catch(() => {});
+        const url = URL.createObjectURL(new Blob([ab], { type: mime }));
         this.coverCache.set(entry.repoPath, url);
         return url;
       } catch (e) {

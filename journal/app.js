@@ -169,18 +169,52 @@
     const j = await res.json();
     return j?.content?.sha || sha;
   }
-  async function loadHandFont(fam, repoPath) {
-    const tok = ghToken();
-    if (!tok) return;
-    try {
-      const res = await fetch(`https://api.github.com/repos/${OWNER}/${DATA_REPO}/contents/${encodeURIComponent(repoPath).replace(/%2F/g, '/')}`, {
-        headers: { Authorization: `Bearer ${tok}`, Accept: 'application/vnd.github.raw' },
+  const jFontIdb = {
+    _db: null,
+    open() {
+      if (this._db) return Promise.resolve(this._db);
+      return new Promise((res, rej) => {
+        const req = indexedDB.open('mr-journal-fonts', 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('kv');
+        req.onsuccess = () => { this._db = req.result; res(this._db); };
+        req.onerror = () => rej(req.error);
       });
-      if (!res.ok) return;
-      const buf = await res.arrayBuffer();
+    },
+    async get(k) {
+      const db = await this.open();
+      return new Promise((res, rej) => {
+        const r = db.transaction('kv', 'readonly').objectStore('kv').get(k);
+        r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+      });
+    },
+    async set(k, v) {
+      const db = await this.open();
+      return new Promise((res, rej) => {
+        const tx = db.transaction('kv', 'readwrite');
+        tx.objectStore('kv').put(v, k);
+        tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error);
+      });
+    }
+  };
+  const loadedFonts = new Set();
+  async function loadHandFont(fam, repoPath) {
+    if (loadedFonts.has(fam)) return;
+    try {
+      let buf = await jFontIdb.get(repoPath).catch(() => null);
+      if (!buf) {
+        const tok = ghToken();
+        if (!tok) return;
+        const res = await fetch(`https://api.github.com/repos/${OWNER}/${DATA_REPO}/contents/${encodeURIComponent(repoPath).replace(/%2F/g, '/')}`, {
+          headers: { Authorization: `Bearer ${tok}`, Accept: 'application/vnd.github.raw' },
+        });
+        if (!res.ok) return;
+        buf = await res.arrayBuffer();
+        jFontIdb.set(repoPath, buf).catch(() => {});
+      }
       const ff = new FontFace(fam, buf, { style: 'normal', weight: '400' });
       await ff.load();
       document.fonts.add(ff);
+      loadedFonts.add(fam);
     } catch (e) {}
   }
 
@@ -246,6 +280,7 @@
     document.documentElement.classList.toggle('is-dark', dk);
     document.body.classList.toggle('is-dark', dk);
     const map = {
+      system: `-apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif`,
       weiwandai: `'MRJHandWeiwandai', 'MRJHandMy', 'PingFang SC', serif`,
       my: `'MRJHandMy', 'MRJHandWeiwandai', 'PingFang SC', serif`,
       danren: `'MRJHandDanren', 'MRJHandMy', 'PingFang SC', serif`,
@@ -453,7 +488,7 @@
         localStorage.setItem('mr_journal_theme', state.darkMode);
         render();
       });
-      addSelRow('✍️ 字体', [['weiwandai', '未完待续'], ['my', '默认手写'], ['danren', '淡人'], ['ziyoushi', '自由诗']], state.font, async v => {
+      addSelRow('✍️ 字体', [['system', '系统正楷(非手写)'], ['weiwandai', '未完待续'], ['my', '默认手写'], ['danren', '淡人'], ['ziyoushi', '自由诗']], state.font, async v => {
         state.font = v; localStorage.setItem('mr_journal_font', v); await ensureFont(v); render();
       });
       if (state.tab === 'daily') {
