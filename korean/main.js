@@ -4035,6 +4035,36 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
 
     const isVocabGroup = ['today', 'library', 'review'].includes(this.tab);
     const activeDock = isVocabGroup ? 'vocab' : this.tab;
+    // 顶部等比例 5 个二级子页面 Tab（主页 | 精听 | 语法 | 词库 | 录音）
+    const subHost = document.getElementById('kr-top-subtabs');
+    if (subHost) {
+      subHost.innerHTML = '';
+      [
+        ['home', '主页'],
+        ['study', '精听'],
+        ['grammar', '语法'],
+        ['vocab', '词库'],
+        ['recordings', '录音']
+      ].forEach(([id, lb]) => {
+        const b = document.createElement('button');
+        b.className = 'mdl-pwa-btn' + (activeDock === id ? ' on' : '');
+        b.style.cssText = 'text-align:center;justify-content:center;padding:5px 4px;';
+        b.textContent = lb;
+        b.onclick = () => {
+          this.stopAudio();
+          if (id === 'vocab') this.tab = isVocabGroup ? this.tab : (this._lastVocabTab || 'today');
+          else {
+            if (isVocabGroup) this._lastVocabTab = this.tab;
+            this.tab = id;
+          }
+          this.query = '';
+          if (this.tab === 'study') this.studyPage = 'day';
+          this.render();
+        };
+        subHost.appendChild(b);
+      });
+    }
+
     const titleMap = {
       home: '今日概览',
       study: '精听 · Vitamin',
@@ -4045,19 +4075,21 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       recordings: `录音对比 (${(this.plugin.data.recordings || []).length})`
     };
 
-    const top = $('div', 'mdl-topbar-clean');
-    top.appendChild($('div', 'mdl-page-title', titleMap[this.tab] || '韩语学习'));
+    if (this.tab !== 'home') {
+      const top = $('div', 'mdl-topbar-clean');
+      top.appendChild($('div', 'mdl-page-title', titleMap[this.tab] || '韩语学习'));
 
-    const utilBox = $('div', 'mdl-top-utils');
-    const dictToggle = $('button', 'mdl-util-btn' + (this.showQuickDict ? ' on' : ''), '查词');
-    dictToggle.title = '快速查词';
-    dictToggle.onclick = () => { this.showQuickDict = !this.showQuickDict; this.render(); };
-    const fontToggle = $('button', 'mdl-util-btn' + (this.showFontDrawer ? ' on' : ''), 'Aa');
-    fontToggle.title = '手写字体设置';
-    fontToggle.onclick = () => { this.showFontDrawer = !this.showFontDrawer; this.render(); };
-    utilBox.append(dictToggle, fontToggle);
-    top.appendChild(utilBox);
-    wrap.appendChild(top);
+      const utilBox = $('div', 'mdl-top-utils');
+      const dictToggle = $('button', 'mdl-util-btn' + (this.showQuickDict ? ' on' : ''), '查词');
+      dictToggle.title = '快速查词';
+      dictToggle.onclick = () => { this.showQuickDict = !this.showQuickDict; this.render(); };
+      const fontToggle = $('button', 'mdl-util-btn' + (this.showFontDrawer ? ' on' : ''), 'Aa');
+      fontToggle.title = '手写字体设置';
+      fontToggle.onclick = () => { this.showFontDrawer = !this.showFontDrawer; this.render(); };
+      utilBox.append(dictToggle, fontToggle);
+      top.appendChild(utilBox);
+      wrap.appendChild(top);
+    }
 
     if (isVocabGroup) {
       const vSeg = $('div', 'mdl-seg-bar');
@@ -4149,39 +4181,26 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
     else if (this.tab === 'review') this.renderReview(wrap);
     else this.renderRecordings(wrap);
 
-    // 底部悬浮胶囊导航（进入具体精听课 day 模式时自动隐藏，保持专注）
+    // 底部全局三大频道导航（读书 | 韩语 | 文档）
     const inActiveLesson = this.tab === 'study' && this.studyPage === 'day';
     if (!inActiveLesson) {
       const dock = $('div', 'mdl-bottom-dock');
+      dock.style.gridTemplateColumns = 'repeat(3, 1fr)';
       const DOCK_SVGS = {
-        home: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>',
-        study: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>',
-        grammar: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
-        vocab: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h6"/></svg>',
-        recordings: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>',
+        read: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
+        kr: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+        docs: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
       };
       [
-        ['home', '主页'],
-        ['study', '精听'],
-        ['grammar', '语法'],
-        ['vocab', '词库'],
-        ['recordings', '录音']
-      ].forEach(([id, lb]) => {
-        const b = $('button', 'mdl-dock-btn' + (activeDock === id ? ' on' : ''));
+        ['read', '读书', '../', false],
+        ['kr', '韩语', '', true],
+        ['docs', '文档', '../docs/', false],
+      ].forEach(([id, lb, href, active]) => {
+        const b = $('button', 'mdl-dock-btn' + (active ? ' on' : ''));
         const ic = $('span', 'mdl-dock-ic');
         ic.innerHTML = DOCK_SVGS[id] || '';
         b.append(ic, $('span', 'mdl-dock-lb', lb));
-        b.onclick = () => {
-          this.stopAudio();
-          if (id === 'vocab') {
-            this.tab = isVocabGroup ? this.tab : (this._lastVocabTab || 'today');
-          } else {
-            if (isVocabGroup) this._lastVocabTab = this.tab;
-            this.tab = id;
-          }
-          this.query = '';
-          this.render();
-        };
+        if (href) b.onclick = () => { this.stopAudio(); location.href = href; };
         dock.appendChild(b);
       });
       root.appendChild(dock);

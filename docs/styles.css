@@ -260,6 +260,23 @@ html, body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: co
 .md-btn:active, .md-icon-btn:active, .md-tpl-card:active, .md-doc-card:active, .md-folder-pill:active, .md-tb-btn:active {
   transform: scale(0.96);
 }
+.md-home-body { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+.md-bottom-dock {
+  position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%); z-index: 60;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+  min-width: min(300px, 88vw); padding: 6px; border-radius: 999px;
+  background: color-mix(in srgb, var(--side) 84%, transparent);
+  backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--border); box-shadow: 0 8px 28px rgba(0,0,0,0.12);
+}
+.md-dock-btn {
+  border: none; background: transparent; color: var(--muted); border-radius: 999px;
+  padding: 6px 14px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.md-dock-btn.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.md-dock-ic { display: flex; align-items: center; justify-content: center; line-height: 1; }
+.md-dock-lb { font-size: 11px; }
 @media print {
   body { background: #fff !important; color: #000 !important; }
   .md-side, .md-top, .md-gdoc-bar, .md-meta-bar, .md-rel-foot, .mr-ver-tag, .md-cmt-del, .md-cmt-drag { display: none !important; }

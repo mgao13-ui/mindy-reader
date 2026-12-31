@@ -604,19 +604,8 @@
 
     const top = document.createElement('div');
     top.className = 'md-home-top';
-    const navGroup = document.createElement('div');
-    navGroup.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;';
-    [
-      [t('读书', 'Read'), '../', false],
-      [t('韩语', 'Korean'), '../korean/', false],
-      [t('文档', 'Docs'), '', true],
-    ].forEach(([lbl, href, active]) => {
-      const b = document.createElement('button');
-      b.className = 'md-btn' + (active ? ' on' : '');
-      b.textContent = lbl;
-      if (href) b.onclick = () => { location.href = href; };
-      navGroup.appendChild(b);
-    });
+    const brand = document.createElement('div');
+    brand.className = 'md-home-brand'; brand.textContent = t('文档', 'Docs');
 
     const search = document.createElement('input');
     search.className = 'md-home-search'; search.placeholder = t('搜索全部文档标题、关键词或文件夹…', 'Search docs, keywords, or folders…');
@@ -625,7 +614,7 @@
     const st = document.createElement('span');
     st.className = 'md-status'; st.textContent = state.status;
     const langBtn = document.createElement('button');
-    langBtn.className = 'md-btn'; langBtn.textContent = state.lang === 'en' ? '🌐 中文' : '🌐 EN';
+    langBtn.className = 'md-btn'; langBtn.textContent = state.lang === 'en' ? '中文' : 'EN';
     langBtn.onclick = () => {
       state.lang = state.lang === 'en' ? 'zh' : 'en';
       localStorage.setItem('mr_docs_lang', state.lang);
@@ -638,7 +627,7 @@
       localStorage.setItem('mr_global_theme', state.dark ? 'dark' : 'light');
       render();
     };
-    top.append(navGroup, search, st, langBtn, themeBtn);
+    top.append(brand, search, st, langBtn, themeBtn);
     wrap.appendChild(top);
 
     const body = document.createElement('div');
@@ -751,6 +740,27 @@
 
     body.appendChild(inner);
     wrap.appendChild(body);
+
+    // Global 3-channel bottom dock
+    const dock = document.createElement('div');
+    dock.className = 'md-bottom-dock';
+    const DOCK_SVG = {
+      read: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
+      kr: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+      docs: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
+    };
+    [
+      [DOCK_SVG.read, t('读书', 'Read'), '../', false],
+      [DOCK_SVG.kr, t('韩语', 'Korean'), '../korean/', false],
+      [DOCK_SVG.docs, t('文档', 'Docs'), '', true],
+    ].forEach(([svg, lbl, href, active]) => {
+      const b = document.createElement('button');
+      b.className = 'md-dock-btn' + (active ? ' on' : '');
+      b.innerHTML = `<span class="md-dock-ic">${svg}</span><span class="md-dock-lb">${esc(lbl)}</span>`;
+      if (href) b.onclick = () => { location.href = href; };
+      dock.appendChild(b);
+    });
+    wrap.appendChild(dock);
     root.appendChild(wrap);
   }
 

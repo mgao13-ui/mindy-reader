@@ -2455,3 +2455,28 @@ html, body {
   background: color-mix(in srgb, var(--text-muted, #8e8e93) 34%, transparent);
   margin: -4px auto 10px;
 }
+.mr-chuba-loader {
+  display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; padding: 24px; max-width: 300px;
+}
+@keyframes mr-wobble {
+  0%, 100% { transform: rotate(-6deg) translateY(0); }
+  50% { transform: rotate(6deg) translateY(-3px); }
+}
+.mr-chuba-wobble {
+  width: 68px; height: 68px; border-radius: 50%; object-fit: cover;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+  animation: mr-wobble 1.6s ease-in-out infinite;
+}
+.mr-chuba-quote { font-size: 13.5px; color: var(--text-muted); line-height: 1.6; }
+.mr-chuba-bar {
+  width: 180px; height: 5px; border-radius: 999px; overflow: hidden;
+  background: color-mix(in srgb, var(--text-muted) 18%, transparent);
+}
+@keyframes mr-bar-run {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(220%); }
+}
+.mr-chuba-bar-fill {
+  width: 45%; height: 100%; border-radius: 999px; background: var(--interactive-accent, #3E7BFA);
+  animation: mr-bar-run 1.3s ease-in-out infinite;
+}

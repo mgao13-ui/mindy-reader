@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v300';
+  const APP_VERSION = 'v301';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -695,7 +695,18 @@
       } catch (_) {}
       if (!hasCache) {
         this.rootEl.empty();
-        this.rootEl.createDiv({ cls: 'mr-login-wrap', text: '同步中…' });
+        const lw = this.rootEl.createDiv('mr-login-wrap');
+        const box = lw.createDiv('mr-chuba-loader');
+        box.createEl('img', { cls: 'mr-chuba-wobble', attr: { src: './journal/chuba.jpg', alt: '初八' } });
+        const quotes = [
+          '“满纸荒唐言，一把辛酸泪。”',
+          '“世界上只有一种真正的英雄主义，就是认清生活的真相后依然热爱它。”',
+          '“所有的大人都曾经是小孩，虽然只有少数人记得。”',
+          '“人生是旷野，今天也慢慢读几页吧。”',
+        ];
+        box.createDiv({ cls: 'mr-chuba-quote', text: quotes[Math.floor(Math.random() * quotes.length)] });
+        const bar = box.createDiv('mr-chuba-bar');
+        bar.createDiv('mr-chuba-bar-fill');
       }
 
       // Load fonts & papers in background
@@ -4597,7 +4608,7 @@ ${hist}
       const qCard = wrap.createDiv('mr-quote-card');
       const qTop = qCard.createDiv();
       qTop.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;';
-      qTop.createDiv({ cls: 'mr-dim', text: `✨ 每日一句 · 《${dq.bookName}》` });
+      qTop.createDiv({ cls: 'mr-dim', text: `每日一句 · 《${dq.bookName}》` });
       const nxt = qTop.createEl('button', { cls: 'mr-ann-link', text: '↻ 换一句' });
       nxt.style.cssText = 'font-size:11.5px;color:var(--text-muted);width:auto;';
       nxt.onclick = e => { e.stopPropagation(); this._dqOffset = (this._dqOffset + 1) % pool.length; this.render(); };
@@ -4609,14 +4620,17 @@ ${hist}
       const tabTitles = { reading: '阅读', shelf: '书库', stats: '统计' };
       if (this.homeTab === 'theme') this.homeTab = 'shelf';
       const head = wrap.createDiv('mr-shelf-head');
-      const navLeft = head.createDiv('mr-shelf-head-acts');
-      navLeft.createEl('button', { cls: 'mr-btn on', text: '读书' });
-      const krBtn = navLeft.createEl('button', { cls: 'mr-btn', text: '韩语' });
-      krBtn.title = '韩语学习中心';
-      krBtn.onclick = () => { location.href = './korean/'; };
-      const docBtn = navLeft.createEl('button', { cls: 'mr-btn', text: '文档' });
-      docBtn.title = '文档与 Session Notes';
-      docBtn.onclick = () => { location.href = './docs/'; };
+      const subSeg = head.createDiv('mr-seg-tabs');
+      subSeg.style.cssText = 'flex:1;display:grid;grid-template-columns:repeat(3,1fr);max-width:340px;';
+      [
+        { id: 'reading', label: '阅读' },
+        { id: 'shelf', label: '书库' },
+        { id: 'stats', label: '统计' },
+      ].forEach(t => {
+        const b = subSeg.createEl('button', { cls: 'mr-seg-tab' + (this.homeTab === t.id ? ' on' : ''), text: t.label });
+        b.style.textAlign = 'center';
+        b.onclick = () => { this.homeTab = t.id; this.render(); };
+      });
       const headActs = head.createDiv('mr-shelf-head-acts');
       const homeMoreBtn = headActs.createEl('button', { cls: 'mr-icon-btn', text: '⋯' });
       homeMoreBtn.title = '更多选项';
@@ -5137,7 +5151,7 @@ ${hist}
           const b = tabs.createEl('button', { cls: 'mr-seg-tab' + (this.shelfFilter === t.id ? ' on' : ''), text: t.label });
           b.onclick = () => { this.shelfFilter = t.id; this.render(); };
         });
-        const sInp = ctrlRow.createEl('input', { cls: 'mr-shelf-search', attr: { type: 'search', placeholder: '🔍 搜书名…', value: this.shelfSearch || '' } });
+        const sInp = ctrlRow.createEl('input', { cls: 'mr-shelf-search', attr: { type: 'search', placeholder: '搜书名…', value: this.shelfSearch || '' } });
         let sComposing = false;
         const commitShelfSearch = () => {
           this.shelfSearch = sInp.value;
@@ -5302,17 +5316,23 @@ ${hist}
         }
       }
 
-      // Floating glass bottom tab dock
+      // Global bottom tab dock (3 major channels: 读书 | 韩语 | 文档)
       const dock = root.createDiv('mr-glass-dock');
+      const DOCK_SVG = {
+        read: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
+        kr: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+        docs: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
+      };
       [
-        { id: 'reading', icon: '📖', label: '阅读' },
-        { id: 'shelf', icon: '📚', label: '书库' },
-        { id: 'stats', icon: '📊', label: '统计' },
+        { id: 'read', svg: DOCK_SVG.read, label: '读书', active: true, fn: () => {} },
+        { id: 'kr', svg: DOCK_SVG.kr, label: '韩语', active: false, fn: () => { location.href = './korean/'; } },
+        { id: 'docs', svg: DOCK_SVG.docs, label: '文档', active: false, fn: () => { location.href = './docs/'; } },
       ].forEach(t => {
-        const b = dock.createEl('button', { cls: 'mr-dock-tab' + (this.homeTab === t.id ? ' on' : '') });
-        b.createDiv({ cls: 'mr-dock-ic', text: t.icon });
+        const b = dock.createEl('button', { cls: 'mr-dock-tab' + (t.active ? ' on' : '') });
+        const ic = b.createDiv('mr-dock-ic');
+        ic.innerHTML = t.svg;
         b.createDiv({ cls: 'mr-dock-lb', text: t.label });
-        b.onclick = () => { this.homeTab = t.id; this.render(); };
+        b.onclick = t.fn;
       });
     }
   }
