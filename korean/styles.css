@@ -2137,3 +2137,19 @@ body.theme-dark .mdl-util-btn {
 }
 .theme-dark .mks-hsw-kr { color: #9AC2F5; }
 .theme-dark .mks-hsw-zh { color: #D4C5AE; }
+
+/* Native App Feel Polish */
+html, body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: contain; }
+.mdl-root, .mdl-wrap { scrollbar-width: none; -ms-overflow-style: none; }
+.mdl-root::-webkit-scrollbar, .mdl-wrap::-webkit-scrollbar { display: none; }
+.mdl-pwa-bar {
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+}
+.mdl-btn, .mdl-tab, .mdl-pwa-btn, .mks-dock-item, .mks-home-sticky-word {
+  -webkit-user-select: none; user-select: none;
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), background 0.15s ease;
+}
+.mdl-btn:active, .mdl-tab:active, .mdl-pwa-btn:active, .mks-dock-item:active {
+  transform: scale(0.96);
+}

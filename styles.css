@@ -2340,3 +2340,51 @@ html, body, #app {
   box-shadow: 0 20px 50px rgba(0,0,0,0.28); text-align: center;
 }
 .mr-poster-img { width: 100%; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); display: block; margin: 10px 0 12px; }
+
+/* Native App Feel Polish */
+html, body {
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: contain;
+}
+.mr-body-wrap, .mr-shelf, .mr-drawer, .mr-sheet, .mr-modal {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.mr-body-wrap::-webkit-scrollbar, .mr-shelf::-webkit-scrollbar,
+.mr-drawer::-webkit-scrollbar, .mr-sheet::-webkit-scrollbar, .mr-modal::-webkit-scrollbar {
+  display: none;
+}
+.mr-topbar, .mr-foot, .mr-glass-dock, .mr-btn, .mr-icon-btn, .mr-chip, .mr-dock-tab, .mr-book-card {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.mr-btn, .mr-icon-btn, .mr-chip, .mr-dock-tab, .mr-book-card, .mr-spine {
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), background 0.15s ease, opacity 0.12s ease;
+}
+.mr-btn:active, .mr-icon-btn:active, .mr-chip:active, .mr-dock-tab:active, .mr-book-card:active {
+  transform: scale(0.96);
+}
+.mr-topbar {
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+}
+.mr-sheet-ov, .mr-modal-ov {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+@keyframes mr-sheet-up {
+  from { opacity: 0; transform: translateY(24px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.mr-sheet, .mr-modal {
+  animation: mr-sheet-up 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mr-sheet::before {
+  content: "";
+  display: block;
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-muted, #8e8e93) 34%, transparent);
+  margin: -4px auto 10px;
+}
