@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v329';
+  const APP_VERSION = 'v330';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -3679,7 +3679,8 @@ ${hist}
       const cfg = this.data.settings;
       if (cfg.bgPaper === 'aged') cfg.bgPaper = 'paper-oldbook';
       if (!PAPER_WALLPAPERS.some(p => p.id === cfg.bgPaper)) cfg.bgPaper = 'paper-white';
-      const ov = root.createDiv('mr-sheet-ov');
+      const ov = document.body.createDiv('mr-sheet-ov');
+      ov.classList.toggle('mr-is-dark', this.isDarkEffective());
       const sheet = ov.createDiv('mr-sheet mr-prefs-sheet');
       const hd = sheet.createDiv('mr-sheet-hd');
       hd.createDiv({ cls: 'mr-sheet-title', text: '排版与阅读' });
@@ -3953,7 +3954,7 @@ ${hist}
       else addSlider('padX', '左右边距', tpInit.padX, 12, 56, 2, 'px');
 
       const doneBtn = sheet.createEl('button', { cls: 'mr-sheet-done', text: '完成' });
-      const close = async () => { ov.remove(); await this.saveAll(); this.render(); };
+      const close = async () => { clearTimeout(this._liveRepagTimer); ov.remove(); await this.saveAll(); this.render(); };
       doneBtn.onclick = close;
       clsBtn.onclick = close;
       ov.onclick = e => { if (e.target === ov) close(); };
@@ -4020,7 +4021,18 @@ ${hist}
         body.style.setProperty('--mr-sheet-padx', `${tp.sheetPadX}px`);
         body.style.fontFamily = cfg.fontFamily === 'songti' ? '"Songti SC", "STSong", "Noto Serif SC", serif' : '';
       }
-      if (cfg.pageMode === 'page') window.dispatchEvent(new Event('resize'));
+      if (cfg.pageMode === 'page') {
+        window.dispatchEvent(new Event('resize'));
+        if (this.activeBook) {
+          clearTimeout(this._liveRepagTimer);
+          this._liveRepagTimer = setTimeout(() => {
+            if (this.data?.settings?.pageMode === 'page' && this.activeBook) {
+              this._lastRenderedBook = null;
+              this.render();
+            }
+          }, 140);
+        }
+      }
     }
 
     async extractCover(entry) {
