@@ -1516,8 +1516,13 @@ html, body, #app {
   width: 100% !important;
   height: auto !important;
 }
-.mr-root.mr-phone-flow.mr-immersive .mr-vern-bar {
+.mr-root.mr-phone-flow.mr-immersive .mr-vern-bar,
+.mr-root.mr-phone-flow .mr-a4-sheet::before,
+.mr-root.mr-phone-flow .mr-a4-sheet::after,
+.mr-root.mr-phone-flow .mr-body::before,
+.mr-root.mr-phone-flow .mr-body::after {
   display: none !important;
+  content: none !important;
 }
 .mr-root.mr-phone-flow .mr-body {
   box-sizing: border-box !important;
@@ -1537,6 +1542,7 @@ html, body, #app {
 .mr-root.mr-phone-flow .mr-body p {
   margin-bottom: 1.15em !important;
   line-height: 1.94 !important;
+  text-indent: 2em !important;
 }
 .mr-root.mr-phone-flow .mr-body h1,
 .mr-root.mr-phone-flow .mr-chap-title {
