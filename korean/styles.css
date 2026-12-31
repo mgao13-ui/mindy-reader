@@ -1363,11 +1363,11 @@ body.theme-dark .mdl-bottom-dock {
   border: none; background: transparent; color: var(--text-muted); cursor: pointer;
 }
 .mdl-dock-btn.on {
-  background: rgba(181, 137, 75, 0.14);
-  color: #8B6F47; font-weight: 650;
+  background: color-mix(in srgb, var(--mr-accent, #007AFF) 14%, transparent);
+  color: var(--mr-accent, #007AFF); font-weight: 650;
 }
 body.theme-dark .mdl-dock-btn.on {
-  color: #D4A863;
+  color: var(--mr-accent, #0A84FF);
 }
 .mdl-dock-ic { height: 20px; display: flex; align-items: center; justify-content: center; line-height: 1; }
 .mdl-dock-ic svg { width: 18px; height: 18px; }

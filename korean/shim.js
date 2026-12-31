@@ -473,6 +473,12 @@
       document.documentElement.style.background = isDark ? '#141416' : '#FFFFFF';
       const mc = document.querySelector('meta[name="theme-color"]');
       if (mc) mc.setAttribute('content', isDark ? '#141416' : '#FFFFFF');
+      const ak = localStorage.getItem('mr_global_accent') || 'ios-blue';
+      const am = { 'ios-blue': ['#007AFF', '#0A84FF'], pink: ['#EC4899', '#F472B6'], lavender: ['#8B5CF6', '#A78BFA'], mint: ['#10B981', '#34D399'], peach: ['#F59E0B', '#FBBF24'], brown: ['#8B6F47', '#D4A863'] };
+      const ap = am[ak] || am['ios-blue'];
+      const ac = isDark ? ap[1] : ap[0];
+      document.documentElement.style.setProperty('--mr-accent', ac);
+      document.documentElement.style.setProperty('--interactive-accent', ac);
       if (themeBtn) themeBtn.textContent = m === 'auto' ? '🖥️' : (m === 'dark' ? '🌙' : '☀️');
       if (window.__krLeaf?.view?.render) window.__krLeaf.view.render();
     };

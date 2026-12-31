@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v350';
+  const APP_VERSION = 'v351';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1257,11 +1257,19 @@
       document.documentElement.style.backgroundColor = isDark ? '#141416' : '#FAF8F4';
       const mc = document.querySelector('meta[name="theme-color"]');
       if (mc) mc.setAttribute('content', isDark ? '#141416' : '#FAF8F4');
-      if (cfg.accentColor) {
-        document.documentElement.style.setProperty('--interactive-accent', cfg.accentColor);
-      } else {
-        document.documentElement.style.setProperty('--interactive-accent', '#3E7BFA');
-      }
+      const accentKey = localStorage.getItem('mr_global_accent') || 'ios-blue';
+      const accentMap = {
+        'ios-blue': ['#007AFF', '#0A84FF'],
+        'pink': ['#EC4899', '#F472B6'],
+        'lavender': ['#8B5CF6', '#A78BFA'],
+        'mint': ['#10B981', '#34D399'],
+        'peach': ['#F59E0B', '#FBBF24'],
+        'brown': ['#8B6F47', '#D4A863'],
+      };
+      const pair = accentMap[accentKey] || accentMap['ios-blue'];
+      const actCol = cfg.accentColor || (isDark ? pair[1] : pair[0]);
+      document.documentElement.style.setProperty('--interactive-accent', actCol);
+      document.documentElement.style.setProperty('--mr-accent', actCol);
       this.rootEl.empty();
       const root = this.rootEl.createDiv('mr-root');
       if (!this.activeBook && !this.activeArchive) {
@@ -3969,6 +3977,34 @@ ${hist}
       lightBtn.onclick = () => { cfg.themeMode = 'light'; cfg.bgDark = false; lightBtn.classList.add('on'); darkBtn.classList.remove('on'); autoBtn.classList.remove('on'); secBg.valEl.textContent = `${themeTxt()} · ${paperTxt()}`; this.applyLivePrefs(); this.saveAll(false); };
       darkBtn.onclick = () => { cfg.themeMode = 'dark'; cfg.bgDark = true; darkBtn.classList.add('on'); lightBtn.classList.remove('on'); autoBtn.classList.remove('on'); secBg.valEl.textContent = `${themeTxt()} · ${paperTxt()}`; this.applyLivePrefs(); this.saveAll(false); };
 
+      secBg.body.createDiv({ cls: 'mr-pref-lbl', text: '主题高亮颜色（全站同步）' });
+      const acRow = secBg.body.createDiv('mr-chip-row');
+      acRow.style.marginBottom = '6px';
+      let curAc = localStorage.getItem('mr_global_accent') || 'ios-blue';
+      [
+        ['ios-blue', 'iOS 蓝', '#007AFF'],
+        ['pink', '浅粉色', '#F472B6'],
+        ['lavender', '薰衣草紫', '#8B5CF6'],
+        ['mint', '薄荷绿', '#10B981'],
+        ['peach', '暖杏色', '#F59E0B'],
+        ['brown', '暖茶棕', '#8B6F47'],
+      ].forEach(([aId, aLbl, aHex]) => {
+        const b = acRow.createEl('button', { cls: 'mr-chip' + (curAc === aId ? ' on' : ''), text: aLbl });
+        b.style.cssText = 'display:inline-flex;align-items:center;gap:5px;';
+        const dot = document.createElement('span');
+        dot.style.cssText = `width:10px;height:10px;border-radius:50%;background:${aHex};display:inline-block;`;
+        b.prepend(dot);
+        b.onclick = () => {
+          curAc = aId;
+          localStorage.setItem('mr_global_accent', aId);
+          delete cfg.accentColor;
+          acRow.querySelectorAll('.mr-chip').forEach(x => x.classList.remove('on'));
+          b.classList.add('on');
+          this.applyLivePrefs();
+          this.saveAll(false);
+        };
+      });
+
       secBg.body.createDiv({ cls: 'mr-pref-lbl', text: '纸张纹理' });
       const pRow = secBg.body.createDiv('mr-paper-row');
       PAPER_WALLPAPERS.forEach(p => {
@@ -4199,11 +4235,19 @@ ${hist}
       document.documentElement.style.backgroundColor = isDark ? '#141416' : '#FAF8F4';
       const mc = document.querySelector('meta[name="theme-color"]');
       if (mc) mc.setAttribute('content', isDark ? '#141416' : '#FAF8F4');
-      if (cfg.accentColor) {
-        document.documentElement.style.setProperty('--interactive-accent', cfg.accentColor);
-      } else {
-        document.documentElement.style.setProperty('--interactive-accent', '#3E7BFA');
-      }
+      const accentKey = localStorage.getItem('mr_global_accent') || 'ios-blue';
+      const accentMap = {
+        'ios-blue': ['#007AFF', '#0A84FF'],
+        'pink': ['#EC4899', '#F472B6'],
+        'lavender': ['#8B5CF6', '#A78BFA'],
+        'mint': ['#10B981', '#34D399'],
+        'peach': ['#F59E0B', '#FBBF24'],
+        'brown': ['#8B6F47', '#D4A863'],
+      };
+      const pair = accentMap[accentKey] || accentMap['ios-blue'];
+      const actCol = cfg.accentColor || (isDark ? pair[1] : pair[0]);
+      document.documentElement.style.setProperty('--interactive-accent', actCol);
+      document.documentElement.style.setProperty('--mr-accent', actCol);
       const root = document.querySelector('.mr-root');
       if (root) {
         root.classList.toggle('mr-is-dark', isDark);

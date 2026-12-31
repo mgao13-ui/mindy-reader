@@ -628,7 +628,7 @@
       render();
     };
     const verSpan = document.createElement('span');
-    verSpan.textContent = 'v350';
+    verSpan.textContent = 'v351';
     verSpan.style.cssText = 'font-size:11px;color:var(--muted);padding:0 4px;opacity:0.75;flex-shrink:0;';
     top.append(brand, search, st, langBtn, themeBtn, verSpan);
     wrap.appendChild(top);
@@ -825,6 +825,12 @@
     document.documentElement.style.backgroundColor = state.dark ? '#141416' : '#FFFFFF';
     const mc = document.querySelector('meta[name="theme-color"]');
     if (mc) mc.setAttribute('content', state.dark ? '#141416' : '#FFFFFF');
+    const ak = localStorage.getItem('mr_global_accent') || 'ios-blue';
+    const am = { 'ios-blue': ['#007AFF', '#0A84FF'], pink: ['#EC4899', '#F472B6'], lavender: ['#8B5CF6', '#A78BFA'], mint: ['#10B981', '#34D399'], peach: ['#F59E0B', '#FBBF24'], brown: ['#8B6F47', '#D4A863'] };
+    const ap = am[ak] || am['ios-blue'];
+    const ac = state.dark ? ap[1] : ap[0];
+    document.documentElement.style.setProperty('--mr-accent', ac);
+    document.documentElement.style.setProperty('--accent', ac);
     const root = document.getElementById('docs-app');
     try {
     root.innerHTML = '';
@@ -1057,7 +1063,7 @@
       render();
     };
     const verSpan = document.createElement('span');
-    verSpan.textContent = 'v350';
+    verSpan.textContent = 'v351';
     verSpan.style.cssText = 'font-size:11px;color:var(--muted);padding:0 4px;opacity:0.75;flex-shrink:0;';
     top.append(themeBtn, verSpan);
     main.appendChild(top);

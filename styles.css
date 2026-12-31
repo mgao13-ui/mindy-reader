@@ -2311,11 +2311,11 @@ body.theme-dark .mr-glass-dock, .mr-root.mr-is-dark .mr-glass-dock {
   color: var(--text-muted);
 }
 .mr-dock-tab.on {
-  background: rgba(181, 137, 75, 0.14) !important;
-  color: #8B6F47 !important; font-weight: 650;
+  background: color-mix(in srgb, var(--mr-accent, #007AFF) 14%, transparent) !important;
+  color: var(--mr-accent, #007AFF) !important; font-weight: 650;
 }
 body.theme-dark .mr-dock-tab.on, .mr-root.mr-is-dark .mr-dock-tab.on {
-  color: #D4A863 !important;
+  color: var(--mr-accent, #0A84FF) !important;
 }
 .mr-dock-ic { height: 20px; display: flex; align-items: center; justify-content: center; line-height: 1; }
 .mr-dock-ic svg { width: 18px; height: 18px; }
