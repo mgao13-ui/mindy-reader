@@ -1773,11 +1773,18 @@ html, body, #app {
   border-color: rgba(255, 213, 79, 0.32);
 }
 .mr-body.mr-focus-para-mode .mr-para-slot {
-  opacity: 0.28;
+  opacity: 0.32;
   transition: opacity 0.2s ease;
 }
 .mr-body.mr-focus-para-mode .mr-para-slot.is-focus-para {
   opacity: 1;
+}
+.mr-root.mr-is-dark .mr-body.mr-focus-para-mode .mr-para-slot.is-focus-para {
+  color: #D0CAC0;
+}
+.mr-root.mr-is-dark .mr-body.mr-focus-para-mode .mr-para-slot.is-focus-para .mr-inline-thread,
+.mr-root.mr-is-dark .mr-body.mr-focus-para-mode .mr-para-slot.is-focus-para mark {
+  filter: saturate(0.78) brightness(0.86);
 }
 
 /* 底部悬浮笔盒胶囊 */
