@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v356';
+  const APP_VERSION = 'v357';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -4045,17 +4045,24 @@ ${hist}
       // 4. 排版滑块（默认仅针对本回，可切换、一键应用到全局或恢复默认）
       const stTypo = this.activeBook ? this.bookState(this.activeBook.vaultPath) : null;
       if (stTypo) stTypo.chapterTypo = stTypo.chapterTypo || {};
-      let typoScope = this.activeBook ? 'chap' : 'global';
+      const savedScope = (stTypo && stTypo.lastTypoScope && stTypo.lastTypoScope.chap === this.idx)
+        ? stTypo.lastTypoScope.scope : null;
+      let typoScope = this.activeBook
+        ? (['chap', 'fromHere', 'global'].includes(savedScope) ? savedScope : 'chap')
+        : 'global';
       const isA4Book = !!(this.activeBook && !/活着/.test(this.activeBook.title || '') && (cfg.pageMode === 'page' || !this.isMobileFitActive()));
       const sliders = [];
-      const tpSummary = this.activeBook ? this.curTypoPrefs(this.idx) : { fontSize: cfg.fontSize || 17, lineHeight: cfg.lineHeight || 1.85 };
-      const secTypo = mkSec('字号与间距', `${tpSummary.fontSize}px · ${tpSummary.lineHeight}`, true);
-      const syncSliders = () => {
-        const tpCur = (typoScope === 'chap' || typoScope === 'fromHere') ? this.curTypoPrefs(this.idx) : {
+      const getScopeTypo = () => (this.activeBook && (typoScope === 'chap' || typoScope === 'fromHere'))
+        ? this.curTypoPrefs(this.idx)
+        : {
           fontSize: cfg.fontSize || 17, lineHeight: cfg.lineHeight || 1.85,
           paraGap: cfg.paraGap ?? 16, padY: cfg.padY ?? 20, padX: cfg.padX ?? 28,
           sheetPadX: cfg.sheetPadX ?? 200
         };
+      const tpSummary = getScopeTypo();
+      const secTypo = mkSec('字号与间距', `${tpSummary.fontSize}px · ${tpSummary.lineHeight}`, true);
+      const syncSliders = () => {
+        const tpCur = getScopeTypo();
         sliders.forEach(([k, inp, vEl, unit]) => {
           inp.value = String(tpCur[k]);
           vEl.textContent = `${tpCur[k]}${unit}`;
@@ -4065,17 +4072,22 @@ ${hist}
       if (this.activeBook) {
         secTypo.body.createDiv({ cls: 'mr-pref-lbl', text: '生效范围' });
         const scRow = secTypo.body.createDiv('mr-chip-row');
-        const chapChip = scRow.createEl('button', { cls: 'mr-chip on', text: `📍 仅本回（第 ${this.idx + 1} 章）` });
+        const chapChip = scRow.createEl('button', { cls: 'mr-chip', text: `📍 仅本回（第 ${this.idx + 1} 章）` });
         const fromHereChip = scRow.createEl('button', { cls: 'mr-chip', text: '⏩ 本章到结尾' });
-        const globChip = scRow.createEl('button', { cls: 'mr-chip', text: '🌐 应用到全局' });
-        const applyAllBtn = scRow.createEl('button', { cls: 'mr-chip', text: '✨ 同步本回到全局' });
+        const globChip = scRow.createEl('button', { cls: 'mr-chip', text: '🌐 应用到全书' });
+        const applyAllBtn = scRow.createEl('button', { cls: 'mr-chip', text: '✨ 同步本回到全书' });
         const resetBtn = scRow.createEl('button', { cls: 'mr-chip', text: '↺ 恢复默认' });
-        const setScopeActive = (sc) => {
+        const setScopeActive = (sc, persist = true) => {
           typoScope = sc;
           chapChip.classList.toggle('on', sc === 'chap');
           fromHereChip.classList.toggle('on', sc === 'fromHere');
           globChip.classList.toggle('on', sc === 'global');
+          if (persist && stTypo) {
+            stTypo.lastTypoScope = { chap: this.idx, scope: sc };
+            this.saveAll();
+          }
         };
+        setScopeActive(typoScope, false);
         chapChip.onclick = () => {
           setScopeActive('chap');
           syncSliders();
@@ -4107,7 +4119,7 @@ ${hist}
           if (stTypo && stTypo.chapterTypo) delete stTypo.chapterTypo[this.idx];
           setScopeActive('global');
           this.applyLivePrefs();
-          Notice('已将本回字号与间距应用到全局 ✓');
+          Notice('已将本回字号与间距应用到全书 ✓');
         };
         resetBtn.onclick = () => {
           if (typoScope === 'chap' && stTypo && stTypo.chapterTypo) {
@@ -4124,11 +4136,7 @@ ${hist}
           Notice('已恢复默认排版 ✓');
         };
       }
-      const tpInit = this.activeBook ? this.curTypoPrefs(this.idx) : {
-        fontSize: cfg.fontSize || 17, lineHeight: cfg.lineHeight || 1.85,
-        paraGap: cfg.paraGap ?? 16, padY: cfg.padY ?? 20, padX: cfg.padX ?? 28,
-        sheetPadX: cfg.sheetPadX ?? 200
-      };
+      const tpInit = getScopeTypo();
       const setTypoKey = (key, v) => {
         if (typoScope === 'chap' && stTypo) {
           stTypo.chapterTypo[this.idx] = stTypo.chapterTypo[this.idx] || {};
