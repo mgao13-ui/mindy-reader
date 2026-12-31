@@ -1360,11 +1360,11 @@
   border: none; background: transparent; color: var(--text-muted); cursor: pointer;
 }
 .mdl-dock-btn.on {
-  background: color-mix(in srgb, var(--mdl-ink-blue, #1d4e89) 12%, transparent);
-  color: var(--mdl-ink-blue, #1d4e89); font-weight: 600;
+  background: color-mix(in srgb, var(--interactive-accent, #8B6F47) 14%, transparent);
+  color: var(--interactive-accent, #8B6F47); font-weight: 650;
 }
-.mdl-dock-ic { font-size: 16px; line-height: 1; }
-.mdl-dock-lb { font-size: 11px; line-height: 1.1; }
+.mdl-dock-ic { font-size: 16px; line-height: 1.1; }
+.mdl-dock-lb { font-size: 10.5px; line-height: 1.1; }
 
 /* 纯净黑白主题（对齐读书页：浅色纯白 #FFFFFF，深色夜黑 #141416） */
 .mdl-root {

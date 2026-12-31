@@ -229,7 +229,7 @@ html, body {
   .md-folder-row { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
   .md-folder-pill { flex-shrink: 0; }
   .md-doc-grid { grid-template-columns: 1fr; gap: 10px; }
-  .md-top { gap: 6px; padding: calc(env(safe-area-inset-top, 0px) + 6px) 10px 6px; }
+  .md-top { gap: 6px; flex-wrap: nowrap; padding: max(10px, calc(env(safe-area-inset-top, 0px) + 6px)) 12px 8px; }
   .md-doc-title-inp { min-width: 120px; font-size: 15.5px; }
   .md-gdoc-bar {
     flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch;
@@ -278,9 +278,10 @@ html, body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: co
   width: 100%; padding: 6px 4px; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
 }
-.md-dock-btn.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.md-dock-ic { display: flex; align-items: center; justify-content: center; line-height: 1; }
-.md-dock-lb { font-size: 11px; }
+.md-dock-btn.on { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-weight: 650; }
+.md-dock-ic { display: flex; align-items: center; justify-content: center; line-height: 1.1; }
+.md-dock-ic svg { width: 16px; height: 16px; }
+.md-dock-lb { font-size: 10.5px; line-height: 1.1; }
 @media print {
   body { background: #fff !important; color: #000 !important; }
   .md-side, .md-top, .md-gdoc-bar, .md-meta-bar, .md-rel-foot, .mr-ver-tag, .md-cmt-del, .md-cmt-drag { display: none !important; }
