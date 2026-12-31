@@ -1695,8 +1695,7 @@ html, body, #app {
 }
 .mr-body.is-a4-paged .mr-a4-sheet {
   position: relative;
-  height: 1205px;
-  overflow: hidden;
+  min-height: 1205px;
 }
 .mr-body.is-a4-paged:not(.is-two-spread) .mr-a4-sheet::after {
   content: '';
@@ -1853,11 +1852,10 @@ html, body, #app {
 .mr-inline-thread.is-sticky-note {
   z-index: 30 !important;
   opacity: 1 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  width: 152px !important;
+  display: block !important;
+  width: 152px;
   min-width: 116px;
-  min-height: 144px !important;
+  min-height: 140px;
   padding: 18px 12px 12px !important;
   box-sizing: border-box !important;
   background: var(--mr-sticky-bg, #FFF6C7) !important;
