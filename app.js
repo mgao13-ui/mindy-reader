@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v352';
+  const APP_VERSION = 'v353';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -5675,17 +5675,32 @@ ${hist}
         if (!list.length) {
           shelfBox.createDiv({ cls: 'mr-dim', text: '该分类下暂无书籍。' });
         } else if (this.shelfView === 'spines') {
-          const perRow = window.innerWidth >= 720 ? 8 : (window.innerWidth >= 480 ? 6 : 5);
-          for (let r = 0; r < list.length; r += perRow) {
+          const availW = Math.min(1280, Math.max(290, (wrap.clientWidth || window.innerWidth) - 52));
+          const rows = [];
+          let curRow = [], curW = 0, hasFlatInRow = false;
+          list.forEach((entry, gi) => {
+            const st = this.bookState(entry.vaultPath);
+            const totC = st.totalChapters || 0;
+            const pct = totC ? Math.round((((st.chapterIdx || 0) + 1) / totC) * 100) : 0;
+            const isFlat = (pct >= 100 || !!st.finishedDate) && list.length > 2;
+            const thick = totC >= 80 ? 54 : totC >= 30 ? 46 : totC >= 12 ? 38 : (32 + ((gi * 5) % 10));
+            const needW = isFlat ? (hasFlatInRow ? 0 : 148) : (thick + 4);
+            if (curRow.length && curW + needW > availW) {
+              rows.push(curRow);
+              curRow = []; curW = 0; hasFlatInRow = false;
+            }
+            curRow.push({ entry, isFlat, thick });
+            curW += isFlat ? (hasFlatInRow ? 0 : 148) : (thick + 4);
+            if (isFlat) hasFlatInRow = true;
+          });
+          if (curRow.length) rows.push(curRow);
+          rows.forEach(chunk => {
             const row = shelfBox.createDiv('mr-spine-row mr-spines-mode');
-            const chunk = list.slice(r, r + perRow);
             const standing = [];
             const stacked = [];
-            chunk.forEach(entry => {
-              const st = this.bookState(entry.vaultPath);
-              const pct = st.totalChapters ? Math.round((((st.chapterIdx || 0) + 1) / st.totalChapters) * 100) : 0;
-              if ((pct >= 100 || st.finishedDate) && chunk.length > 2) stacked.push(entry);
-              else standing.push(entry);
+            chunk.forEach(it => {
+              if (it.isFlat) stacked.push(it.entry);
+              else standing.push(it.entry);
             });
             const renderSpineItem = (parent, entry, idx, isFlat) => {
               const st = this.bookState(entry.vaultPath);
@@ -5725,7 +5740,7 @@ ${hist}
               stacked.forEach((entry, idx) => renderSpineItem(stackBox, entry, idx, true));
             }
             shelfBox.createDiv('mr-shelf-ledge');
-          }
+          });
           if (this.selectedSpinePath) {
             const selEntry = list.find(e => e.vaultPath === this.selectedSpinePath);
             if (selEntry) {
