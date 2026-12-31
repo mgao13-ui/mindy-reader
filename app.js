@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v328';
+  const APP_VERSION = 'v329';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -4020,18 +4020,7 @@ ${hist}
         body.style.setProperty('--mr-sheet-padx', `${tp.sheetPadX}px`);
         body.style.fontFamily = cfg.fontFamily === 'songti' ? '"Songti SC", "STSong", "Noto Serif SC", serif' : '';
       }
-      if (cfg.pageMode === 'page') {
-        window.dispatchEvent(new Event('resize'));
-        if (this.activeBook) {
-          clearTimeout(this._liveRepagTimer);
-          this._liveRepagTimer = setTimeout(() => {
-            if (this.data?.settings?.pageMode === 'page' && this.activeBook) {
-              this._lastRenderedBook = null;
-              this.render();
-            }
-          }, 160);
-        }
-      }
+      if (cfg.pageMode === 'page') window.dispatchEvent(new Event('resize'));
     }
 
     async extractCover(entry) {

@@ -1695,6 +1695,8 @@ html, body, #app {
 }
 .mr-body.is-a4-paged .mr-a4-sheet {
   position: relative;
+  height: 1205px;
+  overflow: hidden;
 }
 .mr-body.is-a4-paged:not(.is-two-spread) .mr-a4-sheet::after {
   content: '';
