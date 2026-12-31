@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v347';
+  const APP_VERSION = 'v348';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1444,6 +1444,18 @@
             this.render();
             this.openBubbleModal(document.querySelector('.mr-root'), a, false);
           };
+          const rstAB = btns.createEl('button', { cls: 'mr-btn', text: '↺ 归位' });
+          rstAB.title = '把批注/便利贴归位到原处';
+          rstAB.onclick = async ev => {
+            ev.stopPropagation();
+            delete a.offset; delete a.offsetCompact; delete a.offsetPage;
+            this.idx = a.chapterIdx;
+            this.storyMode = (a.mode === 'story');
+            this.drawer = '';
+            await this.saveAll();
+            this.render();
+            Notice('已归位到原处 ✓', 1500);
+          };
           const delB = btns.createEl('button', { cls: 'mr-btn', text: '🗑 删除' });
           delB.title = '删除这条批注';
           delB.onclick = async ev => {
@@ -2396,8 +2408,7 @@
           this.render();
         });
         addB('✍️ 画板', '', () => {
-          const curP = body.querySelector('[data-para]');
-          this.openSketchModal(root, curP ? Number(curP.dataset.para) : 0, null);
+          this.openReaderSketchModal(root, null);
         });
         addB('➴ 贴纸', this.drawer === 'stickers' ? 'on' : '', () => {
           this.drawer = this.drawer === 'stickers' ? '' : 'stickers';
