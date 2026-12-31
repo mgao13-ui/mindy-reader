@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v330';
+  const APP_VERSION = 'v331';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1559,7 +1559,10 @@
             const isSticky = a.noteStyle === 'sticky';
             const box = slot.createDiv(`mr-inline-thread mr-ann-near-${side}${edgeCls}${isSticky ? ' is-sticky-note' : ''}`);
             box.dataset.annId = a.id;
-            if (isSticky) box.style.setProperty('--mr-sticky-bg', a.stickyBg || '#FFF6C7');
+            if (isSticky) {
+              box.style.setProperty('--mr-sticky-bg', a.stickyBg || '#FFF6C7');
+              if (a.stickyFontSize) box.style.setProperty('--mr-sticky-fs', `${a.stickyFontSize}px`);
+            }
             if (!isFirst && !isLast && (ai > 0 || mi > 0)) box.style.marginTop = `${(ai + mi) * 48}px`;
             box.style.setProperty('--mr-ann', annCommentColor(a));
             const rot = ((annHash(a) + mi * 5) % 13 - 6) / 10;
@@ -2682,6 +2685,16 @@
           if (!isNew) { await this.saveAll(); this.render(); }
         };
       });
+      [[10, '极小'], [11.5, '小'], [13, '中'], [15, '大']].forEach(([fs, lbl]) => {
+        const fb = stickyBgDots.createEl('button', { cls: 'mr-chip' + ((ann.stickyFontSize || 12.5) === fs ? ' on' : ''), text: lbl });
+        fb.style.cssText = 'padding:3px 7px;font-size:11px;';
+        fb.onclick = async () => {
+          ann.stickyFontSize = fs;
+          stickyBgDots.querySelectorAll('.mr-chip').forEach(x => x.classList.remove('on'));
+          fb.classList.add('on');
+          if (!isNew) { await this.saveAll(); this.render(); }
+        };
+      });
       normalStyleBtn.onclick = async () => {
         delete ann.noteStyle;
         normalStyleBtn.classList.add('on'); stickyStyleBtn.classList.remove('on');
@@ -2904,7 +2917,10 @@ ${hist}
                 const isSticky = a.noteStyle === 'sticky';
                 const box = slot.createDiv(`mr-inline-thread mr-ann-near-${side}${edgeCls}${isSticky ? ' is-sticky-note' : ''}`);
                 box.dataset.annId = a.id;
-                if (isSticky) box.style.setProperty('--mr-sticky-bg', a.stickyBg || '#FFF6C7');
+                if (isSticky) {
+              box.style.setProperty('--mr-sticky-bg', a.stickyBg || '#FFF6C7');
+              if (a.stickyFontSize) box.style.setProperty('--mr-sticky-fs', `${a.stickyFontSize}px`);
+            }
                 if (!isFirst && !isLast && (ai > 0 || mi > 0)) box.style.marginTop = `${(ai + mi) * 44}px`;
                 box.style.setProperty('--mr-ann', annCommentColor(a));
                 if (!isFirst && !isLast) box.dataset.annId = a.id;

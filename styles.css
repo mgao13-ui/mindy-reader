@@ -1847,14 +1847,26 @@ html, body, #app {
 .mr-root.mr-immersive .mr-pen-capsule { display: none !important; }
 
 /* 批注便利贴样式（纯打字贴在书页旁，导出 PDF 同款保留） */
+.mr-para-slot:has(.is-sticky-note) {
+  z-index: 25;
+}
+.mr-inline-thread.is-sticky-note {
+  z-index: 30 !important;
+  opacity: 1 !important;
+}
 .mr-inline-thread.is-sticky-note .mr-msg-bubble {
   position: relative;
   background: var(--mr-sticky-bg, #FFF6C7) !important;
   color: #2B241D !important;
-  border: 1px solid rgba(110, 88, 52, 0.22) !important;
-  border-radius: 3px 3px 8px 3px !important;
-  padding: 12px 11px 9px !important;
-  box-shadow: 0 5px 14px rgba(55, 40, 18, 0.16), inset 0 -10px 18px rgba(160, 130, 80, 0.08) !important;
+  border: 1px solid rgba(110, 88, 52, 0.28) !important;
+  border-radius: 3px 3px 9px 3px !important;
+  padding: 13px 11px 10px !important;
+  font-size: var(--mr-sticky-fs, 12.5px) !important;
+  line-height: 1.48 !important;
+  white-space: pre-wrap !important;
+  word-break: break-word !important;
+  overflow-wrap: anywhere !important;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28), inset 0 -10px 18px rgba(160, 130, 80, 0.10) !important;
 }
 .mr-inline-thread.is-sticky-note .mr-msg-bubble::before {
   content: '';
