@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v345';
+  const APP_VERSION = 'v346';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1582,10 +1582,10 @@
             }
             if (tgt.width) {
               box.style.width = `${tgt.width}px`; box.style.maxWidth = `${tgt.width}px`;
-              if (isSticky) {
-                box.style.minHeight = `${Math.max(84, Math.round(tgt.width * 0.88))}px`;
-                box.style.maxHeight = `${Math.max(180, Math.round(tgt.width * 1.18))}px`;
-              }
+            }
+            if (isSticky && tgt.height) {
+              box.style.minHeight = `${tgt.height}px`;
+              box.style.maxHeight = `${tgt.height}px`;
             }
             const w = box.createDiv('mr-msg-wrap ' + (isAi ? 'ai' : 'me'));
             if (isAi && !isSticky) w.createDiv({ cls: 'mr-msg-sender', text: '↳' });
@@ -2500,10 +2500,11 @@
       fn.onclick = goNext;
 
       let sx = 0, sy = 0, swiping = false, lastSwipeAt = 0;
+      const isBlockedTarget = (t) => !t || document.querySelector('.mr-sheet-ov, .mr-ann-drawer')
+        || !!t.closest('.mr-inline-thread, .is-sticky-note, .mr-page-sticker, .mr-fnote, .mr-ann-drawer, .mr-sheet, .mr-sheet-ov, .mr-selbar, .mr-index-tab, .mr-ribbon-bm, canvas, input, textarea, select, mark, button, a');
       const onStart = (x, y, target) => {
         swiping = false;
-        if (!target || document.querySelector('.mr-sheet-ov, .mr-ann-drawer')) return;
-        if (target.closest('.mr-inline-thread, .is-sticky-note, .mr-page-sticker, .mr-fnote, .mr-ann-drawer, .mr-sheet, .mr-sheet-ov, .mr-selbar, .mr-index-tab, .mr-ribbon-bm, canvas, input, textarea, select, mark, button, a')) return;
+        if (isBlockedTarget(target)) return;
         sx = x; sy = y; swiping = true;
       };
       const onEnd = (x, y) => {
@@ -2512,19 +2513,27 @@
         const sel = window.getSelection()?.toString()?.trim();
         if (sel) return;
         const turnMode = cfg.pageTurnMode || 'both';
+        if (turnMode === 'tap') return;
         const dx = x - sx, dy = y - sy;
-        if ((turnMode === 'swipe' || turnMode === 'both') && Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
           lastSwipeAt = Date.now();
           if (dx < 0) goNext(); else goPrev();
-        } else if ((turnMode === 'tap' || turnMode === 'both') && Math.abs(dx) < 10 && Math.abs(dy) < 10) {
-          const rc = wrap.getBoundingClientRect();
-          if (x < rc.left + rc.width * 0.28) { lastSwipeAt = Date.now(); goPrev(); }
-          else if (x > rc.right - rc.width * 0.28) { lastSwipeAt = Date.now(); goNext(); }
         }
       };
-      wrap.addEventListener('pointerdown', ev => onStart(ev.clientX, ev.clientY, ev.target));
-      wrap.addEventListener('pointerup', ev => onEnd(ev.clientX, ev.clientY));
-      wrap.addEventListener('pointercancel', () => { swiping = false; });
+      wrap.addEventListener('click', ev => {
+        const turnMode = cfg.pageTurnMode || 'both';
+        if (turnMode === 'swipe') return;
+        if (Date.now() - lastSwipeAt < 300) return;
+        if (isBlockedTarget(ev.target)) return;
+        const sel = window.getSelection()?.toString()?.trim();
+        if (sel) return;
+        const rc = wrap.getBoundingClientRect();
+        if (ev.clientX < rc.left + rc.width * 0.34) { lastSwipeAt = Date.now(); goPrev(); }
+        else if (ev.clientX > rc.right - rc.width * 0.34) { lastSwipeAt = Date.now(); goNext(); }
+      });
+      wrap.addEventListener('pointerdown', ev => { if (ev.pointerType !== 'touch') onStart(ev.clientX, ev.clientY, ev.target); });
+      wrap.addEventListener('pointerup', ev => { if (ev.pointerType !== 'touch') onEnd(ev.clientX, ev.clientY); });
+      wrap.addEventListener('pointercancel', ev => { if (ev.pointerType !== 'touch') swiping = false; });
       wrap.addEventListener('touchstart', ev => {
         if (ev.touches.length === 1) onStart(ev.touches[0].clientX, ev.touches[0].clientY, ev.target);
         else swiping = false;
@@ -2589,22 +2598,25 @@
       };
 
       const rh = box.createDiv('mr-ann-resize');
-      let rsz = false, rsx = 0, rsy = 0, rsw = 195, rss = 1;
+      let rsz = false, rsx = 0, rsy = 0, rsw = 195, rsh = 168, rss = 1;
+      const isStickyRsz = box.classList.contains('is-sticky-note');
       const calc = ev => {
         const z = getZ();
         const dx = (ev.clientX - rsx) / z, dy = (ev.clientY - rsy) / z;
         const sheetEl = box.closest('.mr-a4-sheet') || box.closest('.mr-body');
         const maxW = Math.max(460, Math.round((sheetEl ? sheetEl.clientWidth : 920) - 32));
-        const nw = Math.max(90, Math.min(maxW, Math.round(rsw + dx)));
+        const nw = Math.max(84, Math.min(maxW, Math.round(rsw + dx)));
+        const nh = Math.max(70, Math.min(540, Math.round(rsh + dy)));
         const effDy = Math.abs(dy) > 10 ? (dy > 0 ? dy - 10 : dy + 10) : 0;
-        const ns = Math.max(0.7, Math.min(2.0, Math.round((rss + effDy / 140) * 100) / 100));
-        return { nw, ns };
+        const ns = isStickyRsz ? rss : Math.max(0.7, Math.min(2.0, Math.round((rss + effDy / 140) * 100) / 100));
+        return { nw, nh, ns };
       };
       rh.addEventListener('pointerdown', ev => {
         ev.stopPropagation();
         if (ev.button && ev.button !== 0) return;
         rsz = true; rsx = ev.clientX; rsy = ev.clientY;
         rsw = box.offsetWidth || a.width || 195;
+        rsh = box.offsetHeight || a.height || 168;
         rss = a.scale || 1;
         box.classList.add('mr-dragging');
         try { rh.setPointerCapture(ev.pointerId); } catch (e) {}
@@ -2612,20 +2624,22 @@
       rh.addEventListener('pointermove', ev => {
         if (!rsz) return;
         ev.stopPropagation();
-        const { nw, ns } = calc(ev);
+        const { nw, nh, ns } = calc(ev);
         box.style.width = `${nw}px`; box.style.maxWidth = `${nw}px`;
-        box.style.fontSize = `${(1.08 * ns).toFixed(2)}em`;
-        if (box.classList.contains('is-sticky-note')) {
-          box.style.setProperty('--mr-sticky-scale', String(ns));
-          box.style.minHeight = `${Math.max(84, Math.round(nw * 0.88))}px`;
-          box.style.maxHeight = `${Math.max(180, Math.round(nw * 1.18))}px`;
+        if (isStickyRsz) {
+          box.style.minHeight = `${nh}px`;
+          box.style.maxHeight = `${nh}px`;
+        } else {
+          box.style.fontSize = `${(1.08 * ns).toFixed(2)}em`;
         }
       });
       const endRsz = async ev => {
         if (!rsz) return;
         ev.stopPropagation(); rsz = false; box._dragAt = Date.now(); box.classList.remove('mr-dragging');
-        const { nw, ns } = calc(ev);
-        a.width = nw; a.scale = ns;
+        const { nw, nh, ns } = calc(ev);
+        a.width = nw;
+        if (isStickyRsz) a.height = nh;
+        else a.scale = ns;
         await this.saveAll();
       };
       rh.addEventListener('pointerup', endRsz);
@@ -3034,10 +3048,10 @@ ${hist}
             }
                 if (tgt.width) {
               box.style.width = `${tgt.width}px`; box.style.maxWidth = `${tgt.width}px`;
-              if (isSticky) {
-                box.style.minHeight = `${Math.max(84, Math.round(tgt.width * 0.88))}px`;
-                box.style.maxHeight = `${Math.max(180, Math.round(tgt.width * 1.18))}px`;
-              }
+            }
+            if (isSticky && tgt.height) {
+              box.style.minHeight = `${tgt.height}px`;
+              box.style.maxHeight = `${tgt.height}px`;
             }
                 const w = box.createDiv('mr-msg-wrap ' + (isAi ? 'ai' : 'me'));
                 if (isAi && !isSticky) w.createDiv({ cls: 'mr-msg-sender', text: '↳' });
