@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v335';
+  const APP_VERSION = 'v336';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -2046,7 +2046,22 @@
 
     toggleTts(root, body) {
       if (this._ttsActive) { this.stopTts(false); this.render(); return; }
+      this._ttsCur = undefined;
       this.startTts(root, body);
+    }
+
+    findFirstVisibleSentIdx(body, sents) {
+      if (body.classList.contains('is-a4-paged')) {
+        const visSheets = Array.from(body.querySelectorAll('.mr-a4-sheet')).filter(sh => sh.style.display !== 'none');
+        if (visSheets.length) {
+          const idx = sents.findIndex(s => s.els[0] && visSheets.includes(s.els[0].closest('.mr-a4-sheet')));
+          if (idx >= 0) return idx;
+        }
+      }
+      const wrap = body.closest('.mr-body-wrap');
+      const topBound = (wrap ? wrap.getBoundingClientRect().top : 0) + 10;
+      const idx = sents.findIndex(s => s.els[0] && s.els[0].getBoundingClientRect().bottom > topBound);
+      return idx >= 0 ? idx : 0;
     }
 
     startTts(root, body) {
@@ -2058,7 +2073,9 @@
       this._ttsRate = parseFloat(localStorage.getItem('mr_tts_rate') || '1') || 1;
       this._ttsAutoTurn = localStorage.getItem('mr_tts_auto_turn') !== '0';
       this._ttsSents = sents;
-      if (typeof this._ttsCur !== 'number' || this._ttsCur >= sents.length) this._ttsCur = 0;
+      if (typeof this._ttsCur !== 'number' || this._ttsCur >= sents.length) {
+        this._ttsCur = this.findFirstVisibleSentIdx(body, sents);
+      }
 
       const renderBar = () => {
         document.querySelectorAll('.mr-tts-bar').forEach(el => el.remove());
