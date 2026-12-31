@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v339';
+  const APP_VERSION = 'v340';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1233,7 +1233,9 @@
               : `<svg xmlns="http://www.w3.org/2000/svg" width="140" height="10" viewBox="0 0 140 10"><path d="M2 5C22 4.4 46 5.6 70 4.8C94 4 116 5.6 138 4.6" fill="none" stroke="${col}" stroke-width="1.8" stroke-linecap="round"/></svg>`;
             svgStyle = `;--mr-svg:url(data:image/svg+xml;base64,${btoa(rawSvg)})`;
           }
-          chunk = `<mark class="mr-pen mr-pen-${pen}" data-ann="${escHtml(sp.ann.id)}" style="--mr-ann:${col}${svgStyle}">${chunk}</mark>`;
+          const cmtCnt = Array.isArray(sp.ann.messages) ? sp.ann.messages.length : (sp.ann.note ? 1 : 0);
+          const cmtAttr = cmtCnt > 0 ? ` data-cmt-cnt="${cmtCnt}"` : '';
+          chunk = `<mark class="mr-pen mr-pen-${pen}" data-ann="${escHtml(sp.ann.id)}"${cmtAttr} style="--mr-ann:${col}${svgStyle}">${chunk}</mark>`;
         }
         out += chunk;
       }

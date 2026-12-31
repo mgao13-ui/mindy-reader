@@ -1604,6 +1604,25 @@ html, body, #app {
 .mr-root.mr-phone-flow mark.mr-mark {
   cursor: pointer;
 }
+.mr-root.mr-phone-flow mark[data-cmt-cnt]::after {
+  content: attr(data-cmt-cnt);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3.5px;
+  margin-left: 3px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: super;
+  background: var(--mr-ann, #3E7BFA);
+  color: #FFFFFF;
+  text-indent: 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
+}
 .mr-page-sticker {
   position: absolute; z-index: 15; cursor: grab; user-select: none; touch-action: none;
   padding: 4px; border-radius: 8px;
