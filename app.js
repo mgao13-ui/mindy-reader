@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v288';
+  const APP_VERSION = 'v289';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -4399,7 +4399,7 @@ ${hist}
         this.openKeyModal(document.querySelector('.mr-root'));
         throw new Error('请先在设置里填入 Gemini API Key');
       }
-      const models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-flash-latest'];
+      const models = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-2.5-flash'];
       let lastErr = '请求失败';
       for (const m of models) {
         const ctrl = new AbortController();

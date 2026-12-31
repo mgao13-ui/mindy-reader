@@ -356,7 +356,7 @@
     const chosen = localStorage.getItem('mr_gemini_model') || 'auto';
     let cached = [];
     try { cached = JSON.parse(localStorage.getItem('mr_gemini_models') || '[]'); } catch (_) {}
-    const defaults = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'];
+    const defaults = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.5-flash-lite'];
     const models = chosen !== 'auto' ? [chosen] : [...new Set([...cached, ...defaults])];
     let lastErr = '请求失败';
     for (const m of models) {
@@ -390,7 +390,7 @@
       mSel.innerHTML = '';
       let cached = [];
       try { cached = JSON.parse(localStorage.getItem('mr_gemini_models') || '[]'); } catch (_) {}
-      const list = [...new Set(['auto', ...cached, 'gemini-flash-latest', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro', 'gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-1.5-pro'])];
+      const list = [...new Set(['auto', ...cached, 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro'])];
       const curM = localStorage.getItem('mr_gemini_model') || 'auto';
       list.forEach(m => {
         const o = document.createElement('option');
