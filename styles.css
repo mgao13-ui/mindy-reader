@@ -82,11 +82,12 @@ html, body, #app {
   --background-secondary: #1E1E22;
   --background-modifier-border: rgba(255, 255, 255, 0.11);
   --background-modifier-hover: #2A2A30;
-  --text-normal: #F2F2F7;
+  --text-normal: #D0CAC0;
   --text-muted: #98989F;
   --text-faint: #6C6C72;
-  color: #F2F2F7;
+  color: #D0CAC0;
 }
+.mr-root.mr-is-dark .mr-body { color: #D0CAC0; }
 .mr-root.mr-bg-warm { background: #FAF6ED; --background-secondary: #F2ECE0; }
 .mr-root.mr-bg-dark { background: #141416; }
 .mr-root.mr-ios-default-bg .mr-body-wrap {
