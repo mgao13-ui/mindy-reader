@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v336';
+  const APP_VERSION = 'v337';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1048,7 +1048,7 @@
       const maxContentH = Math.max(400, 1205 - 56 - padY * 2);
       const splitSlot = (el, remH) => {
         const pEl = el.classList?.contains('mr-para-slot') && el.querySelector('p');
-        if (!pEl || remH < 100 || el.querySelector('.mr-ann-edge-top, .mr-ann-edge-bottom')) return null;
+        if (!pEl || remH < 44 || el.querySelector('.mr-ann-edge-top, .mr-ann-edge-bottom')) return null;
         const origHtml = pEl.innerHTML;
         const p2 = pEl.cloneNode(false);
         p2.style.textIndent = '0';
@@ -1077,7 +1077,7 @@
             p2.insertBefore(last, p2.firstChild);
           }
         }
-        if (pEl.textContent.trim().length < 18 || !p2.textContent.trim()) {
+        if (pEl.textContent.trim().length < 8 || !p2.textContent.trim()) {
           pEl.innerHTML = origHtml;
           return null;
         }
