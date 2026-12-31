@@ -1834,12 +1834,12 @@ class KoreanCenterView extends ItemView {
       const prompt = `学生选中了韩语学习页面上的这段内容：「${quote}」\n${cur ? `当前课程：${cur.title}\n` : ''}学生提问：${userQ}\n请用简明清晰的中文回答，直接解释词义、词干变形或语法用法，不要客套话。`;
       const chosen = localStorage.getItem('mr_gemini_model') || 'auto';
       const lastOk = localStorage.getItem('mr_gemini_last_ok') || '';
-      const fastDefaults = [lastOk, 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'].filter(m => m && !/2\.0-flash|1\.5-/.test(m));
-      const tryModels = chosen !== 'auto' ? [chosen, 'gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-flash-latest'] : [...new Set(fastDefaults)];
+      const fastDefaults = [lastOk, 'gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-flash-latest'].filter(m => m && !/2\.0-flash|1\.5-|2\.5-flash-lite/.test(m));
+      const tryModels = chosen !== 'auto' ? [chosen, 'gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-flash-latest'] : [...new Set(fastDefaults)];
       let ans = '', errTxt = '';
       for (const m of [...new Set(tryModels)]) {
         const ac = new AbortController();
-        const tm = setTimeout(() => ac.abort(), 30000);
+        const tm = setTimeout(() => ac.abort(), 40000);
         try {
           const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -2124,10 +2124,10 @@ class KoreanCenterView extends ItemView {
   getAvailableGeminiModels() {
     const base = [
       'auto',
+      'gemini-3.5-flash-lite',
       'gemini-3.8-flash',
-      'gemini-flash-latest',
       'gemini-2.5-flash',
-      'gemini-2.5-flash-lite',
+      'gemini-flash-latest',
       'gemini-2.5-pro'
     ];
     try {
@@ -2195,11 +2195,11 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       let lastErr = '';
       const chosen = localStorage.getItem('mr_gemini_model') || 'auto';
       const lastOk = localStorage.getItem('mr_gemini_last_ok') || '';
-      const fastDefaults = [lastOk, 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'].filter(m => m && !/2\.0-flash|1\.5-/.test(m));
-      const tryModels = chosen !== 'auto' ? [chosen, 'gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-flash-latest'] : [...new Set(fastDefaults)];
-      for (const m of [...new Set(tryModels)]) {
+      const fastDefaults = [lastOk, 'gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-flash-latest'].filter(m => m && !/2\.0-flash|1\.5-|2\.5-flash-lite/.test(m));
+      let tryModels = chosen !== 'auto' ? [chosen, 'gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-flash-latest'] : [...new Set(fastDefaults)];
+      const runOneModel = async (m) => {
         const ac = new AbortController();
-        const timer = setTimeout(() => ac.abort(), 35000);
+        const timer = setTimeout(() => ac.abort(), 45000);
         try {
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, {
             method: 'POST',
@@ -2213,16 +2213,42 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
           clearTimeout(timer);
           if (res.ok) {
             const j = await res.json();
-            raw = (j?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
-            if (raw) { localStorage.setItem('mr_gemini_last_ok', m); break; }
+            const txt = (j?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+            if (txt) { localStorage.setItem('mr_gemini_last_ok', m); return txt; }
           } else {
             const ej = await res.json().catch(() => ({}));
             lastErr = `${m}: ${ej?.error?.message || ('HTTP ' + res.status)}`;
           }
         } catch (err) {
           clearTimeout(timer);
-          lastErr = `${m}: ${err?.name === 'AbortError' ? '超时(35s)' : (err?.message || err)}`;
+          lastErr = `${m}: ${err?.name === 'AbortError' ? '超时(45s)' : (err?.message || err)}`;
         }
+        return '';
+      };
+      for (const m of [...new Set(tryModels)]) {
+        raw = await runOneModel(m);
+        if (raw) break;
+      }
+      if (!raw) {
+        try {
+          const mRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+          if (mRes.ok) {
+            const mj = await mRes.json();
+            const live = (mj.models || [])
+              .filter(x => (x.supportedGenerationMethods || []).includes('generateContent'))
+              .map(x => String(x.name || '').replace(/^models\//, ''))
+              .filter(n => n && /gemini/i.test(n) && !/embedding|imagen|tts|audio|live|aqa/i.test(n));
+            if (live.length) {
+              localStorage.setItem('mr_gemini_models', JSON.stringify(live));
+              const flashFirst = [...live.filter(n => /flash/i.test(n)), ...live.filter(n => !/flash/i.test(n))];
+              for (const lm of flashFirst.slice(0, 4)) {
+                if (tryModels.includes(lm)) continue;
+                raw = await runOneModel(lm);
+                if (raw) break;
+              }
+            }
+          }
+        } catch (_) {}
       }
       if (!raw) throw new Error(lastErr || '模型未返回内容');
       const cleaned = raw.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
