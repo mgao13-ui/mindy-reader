@@ -1447,6 +1447,78 @@ class KoreanCenterView extends ItemView {
     sumCard.appendChild($('div', 'mks-home-sum', `累计完成 ${activeDays}/${lessons.length} 节精听 · 词库已掌握 ${masteredCnt} 词${reviewDue ? `（待复习 ${reviewDue} 词）` : ''} · 跟读录音 ${recCnt} 段`));
     dashLeft.appendChild(sumCard);
 
+    // 今日精听句子直览（点一句直接听）
+    const todaySents = (todayLesson && Array.isArray(todayLesson.sentences)) ? todayLesson.sentences.slice(0, 4) : [];
+    if (todaySents.length) {
+      const sCard = $('div', 'mks-daily-quote');
+      const sTop = $('div', 'mks-dq-top');
+      sTop.append($('span', 'mks-dq-lbl', `今日精听句 (${todaySents.length})`));
+      const goListen = $('button', 'mks-dq-spk', '去练习 ›');
+      goListen.onclick = async () => {
+        d.activeDayId = todayLesson.id;
+        this.tab = 'study'; this.studyPage = 'day';
+        await this.ensureDailyVocab(todayLesson.id);
+        await this.plugin.saveData(d);
+        this.render();
+      };
+      sTop.appendChild(goListen);
+      sCard.appendChild(sTop);
+      const sList = $('div');
+      sList.style.cssText = 'display:flex;flex-direction:column;gap:8px;margin-top:8px;';
+      todaySents.forEach(s => {
+        const row = $('button', 'mdl-btn');
+        row.style.cssText = 'display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;padding:7px 9px;border-radius:8px;background:color-mix(in srgb,var(--background-secondary) 75%,transparent)!important;white-space:normal;';
+        const krLine = $('div', '', s.ko || s.text || '');
+        krLine.style.cssText = 'font-weight:600;font-size:14px;color:var(--text-normal);line-height:1.45;';
+        const zhLine = $('div', '', s.zh || '');
+        zhLine.style.cssText = 'font-size:12px;color:var(--text-muted);margin-top:2px;';
+        row.append(krLine);
+        if (s.zh) row.append(zhLine);
+        row.onclick = () => this.speak(s.ko || s.text || '');
+        sList.appendChild(row);
+      });
+      sCard.appendChild(sList);
+      dashLeft.appendChild(sCard);
+    }
+
+    // 词库随机抽卡小测
+    const quizPool = Object.values(d.wordbank || {}).filter(w => w && w.kr && w.zh);
+    const fallbackPool = quizPool.length ? quizPool : (this.libItems || []).filter(w => w && w.ko && w.zh).map(w => ({ kr: w.ko, zh: w.zh }));
+    if (fallbackPool.length) {
+      const fCard = $('div', 'mks-daily-quote');
+      const fTop = $('div', 'mks-dq-top');
+      fTop.append($('span', 'mks-dq-lbl', '随机词卡'));
+      const nextQ = $('button', 'mks-dq-spk', '换一题');
+      fTop.appendChild(nextQ);
+      fCard.appendChild(fTop);
+      const qWord = $('div', 'mks-dq-ko');
+      qWord.style.cssText = 'margin-top:8px;cursor:pointer;';
+      const qAns = $('div', 'mks-dq-zh');
+      qAns.style.cssText = 'margin-top:4px;cursor:pointer;';
+      let revealed = false;
+      let curItem = null;
+      const pickRandom = () => {
+        curItem = fallbackPool[Math.floor(Math.random() * fallbackPool.length)];
+        revealed = false;
+        qWord.textContent = curItem.kr;
+        qAns.textContent = '轻点显示释义并朗读';
+        qAns.style.opacity = '0.55';
+      };
+      const reveal = () => {
+        if (!curItem) return;
+        this.speak(curItem.kr);
+        revealed = !revealed;
+        qAns.textContent = revealed ? curItem.zh : '轻点显示释义并朗读';
+        qAns.style.opacity = revealed ? '1' : '0.55';
+      };
+      qWord.onclick = reveal;
+      qAns.onclick = reveal;
+      nextQ.onclick = pickRandom;
+      pickRandom();
+      fCard.append(qWord, qAns);
+      dashLeft.appendChild(fCard);
+    }
+
     // 易错星标词快速复习卡（充实左下角）
     const starredWords = Object.values(d.wordbank || {})
       .filter(w => w && (w.starred || (w.wrongCount || 0) > 0))
@@ -1502,6 +1574,22 @@ class KoreanCenterView extends ItemView {
       });
       lesCard.appendChild(listEl);
       dashRight.appendChild(lesCard);
+    }
+
+    // 今日语法速览（充实右下角）
+    if (todayLesson && (todayLesson.grammar || todayLesson.grammarNote)) {
+      const gCard = $('div', 'mks-daily-quote');
+      const gTop = $('div', 'mks-dq-top');
+      gTop.append($('span', 'mks-dq-lbl', '今日语法速览'));
+      const goGr = $('button', 'mks-dq-spk', '语法地图 ›');
+      goGr.onclick = () => { this.tab = 'grammar'; this.render(); };
+      gTop.appendChild(goGr);
+      gCard.appendChild(gTop);
+      const gBody = $('div', 'mks-dq-zh');
+      gBody.style.cssText = 'margin-top:6px;line-height:1.65;color:var(--text-normal);';
+      gBody.textContent = String(todayLesson.grammarNote || todayLesson.grammar || '').slice(0, 220);
+      gCard.appendChild(gBody);
+      dashRight.appendChild(gCard);
     }
   }
 
