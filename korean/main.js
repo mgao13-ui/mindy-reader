@@ -3880,10 +3880,12 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
         aud.play().catch(() => {});
       };
 
-      const delBtn = $('button', 'mdl-btn', '🗑 删除');
+      const delBtn = $('button', 'mdl-btn', '删除');
       delBtn.onclick = async () => {
-        const ad = this.app.vault.adapter;
-        if (await ad.exists(rec.file)) await ad.remove(rec.file);
+        try {
+          const ad = this.app.vault.adapter;
+          if (ad && rec.file && await ad.exists(rec.file)) await ad.remove(rec.file);
+        } catch (_) {}
         d.recordings = (d.recordings || []).filter(x => x.id !== rec.id);
         await this.plugin.saveData(d);
         new Notice('已删除录音');
