@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v346';
+  const APP_VERSION = 'v347';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1456,6 +1456,49 @@
           if (txt) it.createDiv({ cls: 'mr-ann-n', text: txt });
           it.onclick = () => { this.idx = a.chapterIdx; this.storyMode = (a.mode === 'story'); this.drawer = ''; this.render(); };
         });
+        const stkNotes = (st.stickers || []).filter(s => s.kind === 'note' || s.kind === 'sketch');
+        if (stkNotes.length) {
+          const hd2 = dr.createDiv({ cls: 'mr-drawer-head', text: `🗒 便利贴与手绘（${stkNotes.length}）` });
+          hd2.style.marginTop = '14px';
+          stkNotes.slice().reverse().forEach(s => {
+            const it = dr.createDiv('mr-ann-item');
+            const rowTop = it.createDiv();
+            rowTop.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;';
+            const preview = s.kind === 'note' ? (s.text || '（空白便利贴）').slice(0, 42) : '🎨 手绘贴纸';
+            rowTop.createDiv({ cls: 'mr-ann-q', text: `第 ${(s.chapterIdx || 0) + 1} 章 · ${preview}` }).style.flex = '1';
+            const btns = rowTop.createDiv();
+            btns.style.cssText = 'display:flex;gap:4px;flex-shrink:0;';
+            const rstB = btns.createEl('button', { cls: 'mr-btn', text: '↺ 归位' });
+            rstB.onclick = async ev => {
+              ev.stopPropagation();
+              s.x = 0; s.y = 80;
+              this.idx = s.chapterIdx || 0;
+              this.storyMode = (s.mode === 'story');
+              this.drawer = '';
+              await this.saveAll();
+              this.render();
+              Notice('便利贴已归位到书页中央 ✓', 1600);
+            };
+            if (s.kind === 'note') {
+              const edB = btns.createEl('button', { cls: 'mr-btn', text: '✎ 编辑' });
+              edB.onclick = ev => {
+                ev.stopPropagation();
+                this.idx = s.chapterIdx || 0;
+                this.storyMode = (s.mode === 'story');
+                this.drawer = '';
+                this.render();
+                this.openFloatingNoteModal(document.querySelector('.mr-root'), s);
+              };
+            }
+            const delB = btns.createEl('button', { cls: 'mr-btn', text: '🗑' });
+            delB.onclick = async ev => {
+              ev.stopPropagation();
+              st.stickers = (st.stickers || []).filter(x => x.id !== s.id);
+              await this.saveAll();
+              this.render();
+            };
+          });
+        }
       } else if (this.drawer === 'stickers') {
         const dr = document.createElement('div');
         dr.className = 'mr-sticker-bar';
@@ -1880,6 +1923,7 @@
             let bestIdx = -1, bestDist = Infinity, bestRect = null;
             paraSlots.forEach((sl, idx) => {
               const r = sl.getBoundingClientRect();
+              if (!r.width && !r.height) return;
               const d = cy < r.top ? r.top - cy : (cy > r.bottom ? cy - r.bottom : 0);
               if (d < bestDist) { bestDist = d; bestIdx = idx; bestRect = r; }
             });
