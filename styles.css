@@ -817,7 +817,7 @@ html, body, #app {
 }
 .mr-story-sum-title { font-size: 14px; font-weight: 650; }
 .mr-story-sum-line { font-size: 14px; line-height: 1.65; }
-.mr-story-narr { font-size: 13.5px; color: var(--text-muted); font-style: italic; margin: 10px 0 !important; }
+.mr-story-narr { font-size: inherit; color: var(--text-muted); font-style: italic; margin: 10px 0 !important; }
 .mr-story-msg { display: inline-flex; flex-direction: column; max-width: calc(88% - 36px); gap: 3px; }
 .mr-dlg-row { align-items: flex-start; gap: 8px; }
 .mr-avatar {
@@ -1063,7 +1063,7 @@ html, body, #app {
 .mr-root .mr-dlg-p.mr-style-paper .mr-dlg-bubble {
   position: relative;
   font-family: 'MindyReaderHand', 'MindyKoreanFont', 'KingHwaOldSong-GJ', var(--font-text), serif;
-  font-size: 1.06em;
+  font-size: inherit;
   line-height: 1.72;
   letter-spacing: 0.01em;
   color: #3B3428;
