@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v302';
+  const APP_VERSION = 'v303';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -4621,7 +4621,7 @@ ${hist}
       if (this.homeTab === 'theme') this.homeTab = 'shelf';
       const head = wrap.createDiv('mr-shelf-head');
       const subSeg = head.createDiv('mr-seg-tabs');
-      subSeg.style.cssText = 'flex:1;display:grid;grid-template-columns:repeat(3,1fr);';
+      subSeg.style.cssText = 'flex:1;display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:0;';
       [
         { id: 'reading', label: '阅读' },
         { id: 'shelf', label: '书库' },
@@ -4631,8 +4631,8 @@ ${hist}
         b.style.textAlign = 'center';
         b.onclick = () => { this.homeTab = t.id; this.render(); };
       });
-      const headActs = head.createDiv('mr-shelf-head-acts');
-      const homeMoreBtn = headActs.createEl('button', { cls: 'mr-icon-btn', text: '⋯' });
+      const homeMoreBtn = subSeg.createEl('button', { cls: 'mr-seg-tab', text: '⋯' });
+      homeMoreBtn.style.textAlign = 'center';
       homeMoreBtn.title = '更多选项';
       homeMoreBtn.onclick = (ev) => {
         ev.stopPropagation();
@@ -5099,30 +5099,55 @@ ${hist}
           }
         }
       } else {
-        // 'shelf' tab
-        if (heroEntry) {
-          const hst = this.bookState(heroEntry.vaultPath);
-          const curC = (hst.chapterIdx || 0) + 1, totC = hst.totalChapters || 0;
-          const pct = totC ? Math.min(100, Math.round((curC / totC) * 100)) : 0;
-          const hero = wrap.createDiv('mr-hero');
-          const cov = hero.createDiv('mr-hero-cov');
-          cov.style.background = this.spineColor(heroEntry.title);
-          cov.createDiv({ cls: 'mr-hero-cov-t', text: heroEntry.title.slice(0, 10) });
-          this.extractCover(heroEntry).then(url => {
-            if (!url || !cov.isConnected) return;
-            cov.empty(); cov.style.padding = '0';
-            const img = cov.createEl('img', { attr: { src: url, alt: heroEntry.title } });
-            img.className = 'mr-book-cover-img';
+        // 'shelf' tab: show all currently-reading books (exclude finished books)
+        const isBookDone = (st) => !!(st.finished || st.finishedDate || (st.totalChapters > 0 && (st.chapterIdx || 0) + 1 >= st.totalChapters));
+        const readingBooks = this.bookEntries.filter(e => {
+          const st = this.bookState(e.vaultPath);
+          if (isBookDone(st)) return false;
+          return e.vaultPath === this.data.lastActivePath
+            || (st.readTotalSec || 0) > 0
+            || (st.readTodaySec || 0) > 0
+            || (st.chapterIdx || 0) > 0
+            || (st.lastReadAt || 0) > 0;
+        }).sort((a, b) => {
+          if (a.vaultPath === this.data.lastActivePath) return -1;
+          if (b.vaultPath === this.data.lastActivePath) return 1;
+          const sa = this.bookState(a.vaultPath), sb = this.bookState(b.vaultPath);
+          return ((sb.lastReadAt || 0) - (sa.lastReadAt || 0)) || ((sb.readTotalSec || 0) - (sa.readTotalSec || 0));
+        });
+        if (!readingBooks.length && heroEntry && !isBookDone(this.bookState(heroEntry.vaultPath))) {
+          readingBooks.push(heroEntry);
+        }
+        if (readingBooks.length) {
+          const heroGrid = wrap.createDiv();
+          heroGrid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin-bottom:14px;';
+          readingBooks.forEach(entry => {
+            const hst = this.bookState(entry.vaultPath);
+            const curC = (hst.chapterIdx || 0) + 1, totC = hst.totalChapters || 0;
+            const pct = totC ? Math.min(100, Math.round((curC / totC) * 100)) : 0;
+            const bTodaySec = hst.readTodayDate === todayKey() ? (hst.readTodaySec || 0) : 0;
+            const bTotalSec = hst.readTotalSec || 0;
+            const hero = heroGrid.createDiv('mr-hero');
+            hero.style.marginBottom = '0';
+            const cov = hero.createDiv('mr-hero-cov');
+            cov.style.background = this.spineColor(entry.title);
+            cov.createDiv({ cls: 'mr-hero-cov-t', text: entry.title.slice(0, 10) });
+            this.extractCover(entry).then(url => {
+              if (!url || !cov.isConnected) return;
+              cov.empty(); cov.style.padding = '0';
+              const img = cov.createEl('img', { attr: { src: url, alt: entry.title } });
+              img.className = 'mr-book-cover-img';
+            });
+            const hInfo = hero.createDiv('mr-hero-info');
+            hInfo.createDiv({ cls: 'mr-hero-title', text: entry.title });
+            hInfo.createDiv({ cls: 'mr-dim', text: `今日 ${fmtTime(bTodaySec)} · 累计 ${fmtTime(bTotalSec)}` });
+            const progRow = hInfo.createDiv('mr-prog-row');
+            const bar = progRow.createDiv('mr-prog-bar');
+            const fill = bar.createDiv('mr-prog-fill');
+            fill.style.width = `${pct}%`;
+            progRow.createSpan({ cls: 'mr-dim', text: `${pct}%` });
+            hero.onclick = () => this.openBookSheet(root, entry);
           });
-          const hInfo = hero.createDiv('mr-hero-info');
-          hInfo.createDiv({ cls: 'mr-hero-title', text: heroEntry.title });
-          hInfo.createDiv({ cls: 'mr-dim', text: `今日 ${fmtTime(todaySec)} · 累计 ${fmtTime(totalSec)}` });
-          const progRow = hInfo.createDiv('mr-prog-row');
-          const bar = progRow.createDiv('mr-prog-bar');
-          const fill = bar.createDiv('mr-prog-fill');
-          fill.style.width = `${pct}%`;
-          progRow.createSpan({ cls: 'mr-dim', text: `${pct}%` });
-          hero.onclick = () => this.openBookSheet(root, heroEntry);
         }
 
         this.renderDailyQuoteCard(wrap);

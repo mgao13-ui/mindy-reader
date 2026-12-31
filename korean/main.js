@@ -1481,9 +1481,19 @@ class KoreanCenterView extends ItemView {
       dashLeft.appendChild(sCard);
     }
 
-    // 词库随机抽卡小测
+    // 词库随机抽卡小测（兜底从今日单词与课程词汇抽取，确保左侧栏不空）
     const quizPool = Object.values(d.wordbank || {}).filter(w => w && w.kr && w.zh);
-    const fallbackPool = quizPool.length ? quizPool : (this.libItems || []).filter(w => w && w.ko && w.zh).map(w => ({ kr: w.ko, zh: w.zh }));
+    const lessonVocabPool = [];
+    lessons.forEach(ls => {
+      (ls.vocab || ls.words || []).forEach(v => {
+        const kr = v.kr || v.ko || v.word || '';
+        const zh = v.zh || v.meaning || v.cn || '';
+        if (kr && zh) lessonVocabPool.push({ kr, zh });
+      });
+    });
+    const todayFallback = (todayWords || []).filter(w => w && w.kr && w.zh).map(w => ({ kr: w.kr, zh: w.zh }));
+    const libFallback = (this.libItems || []).filter(w => w && (w.ko || w.kr) && w.zh).map(w => ({ kr: w.ko || w.kr, zh: w.zh }));
+    const fallbackPool = quizPool.length ? quizPool : (libFallback.length ? libFallback : (lessonVocabPool.length ? lessonVocabPool : todayFallback));
     if (fallbackPool.length) {
       const fCard = $('div', 'mks-daily-quote');
       const fTop = $('div', 'mks-dq-top');
@@ -1545,6 +1555,31 @@ class KoreanCenterView extends ItemView {
       dashLeft.appendChild(errCard);
     }
 
+    // 本周精听打卡 & 最近跟读录音（充实左下角）
+    const recList = Object.entries(d.recordings || {}).slice(-3).reverse();
+    const weekCard = $('div', 'mks-daily-quote');
+    const weekTop = $('div', 'mks-dq-top');
+    weekTop.append($('span', 'mks-dq-lbl', recList.length ? `最近跟读录音 (${recCnt})` : '学习节奏'));
+    const goRec = $('button', 'mks-dq-spk', recList.length ? '全部录音 ›' : '去录音 ›');
+    goRec.onclick = () => { this.tab = 'rec'; this.render(); };
+    weekTop.appendChild(goRec);
+    weekCard.appendChild(weekTop);
+    if (recList.length) {
+      const rBox = $('div');
+      rBox.style.cssText = 'display:flex;flex-direction:column;gap:6px;margin-top:8px;';
+      recList.forEach(([rk, rv]) => {
+        const rRow = $('div');
+        rRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:8px;background:color-mix(in srgb,var(--background-secondary) 75%,transparent);font-size:12.5px;';
+        rRow.append($('span', '', (rv && rv.label) || rk));
+        rRow.append($('span', 'mdl-dim', (rv && rv.date) || '已保存'));
+        rBox.appendChild(rRow);
+      });
+      weekCard.appendChild(rBox);
+    } else {
+      weekCard.appendChild($('div', 'mks-home-sum', '每天听 1 节精听 + 跟读 2 句，红蓝笔记会越攒越厚实。'));
+    }
+    dashLeft.appendChild(weekCard);
+
     // 近期精听课程列表（充实右下角）
     if (lessons.length) {
       const lesCard = $('div', 'mks-daily-quote');
@@ -1556,7 +1591,7 @@ class KoreanCenterView extends ItemView {
       lesCard.appendChild(lesTop);
       const listEl = $('div');
       listEl.style.cssText = 'display:flex;flex-direction:column;gap:4px;margin-top:6px;';
-      lessons.slice(0, 6).forEach(ls => {
+      lessons.slice(0, 8).forEach(ls => {
         const row = $('button', 'mdl-btn');
         row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;padding:7px 8px;border-radius:8px;font-size:13px;color:var(--text-normal);';
         const sDone = (ls.sentences || []).filter(s => s.status === 'done').length;
