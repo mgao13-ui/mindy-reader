@@ -731,6 +731,7 @@ html, body, #app {
   justify-content: space-between;
   gap: 10px;
   margin-top: 28px;
+  margin-bottom: 24px;
   padding-top: 18px;
   border-top: 1px dashed var(--background-modifier-border);
 }
@@ -1580,6 +1581,9 @@ html, body, #app {
 .mr-root.mr-phone-flow .mr-body::after {
   display: none !important;
   content: none !important;
+}
+.mr-root.mr-phone-flow .mr-sheet-num {
+  display: none !important;
 }
 .mr-root.mr-phone-flow .mr-body {
   box-sizing: border-box !important;
