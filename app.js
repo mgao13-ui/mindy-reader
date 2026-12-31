@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v279';
+  const APP_VERSION = 'v280';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1300,14 +1300,22 @@
       aaBtn.title = '排版与阅读';
       aaBtn.onclick = () => this.openPrefsModal(root);
 
-      const immBtn = top.createEl('button', { cls: 'mr-btn' + (this._immersive ? ' on' : ''), text: '⛶' });
-      immBtn.title = '沉浸式全屏阅读（轻点页面中央恢复顶底栏）';
+      const immBtn = top.createEl('button', { cls: 'mr-btn mr-topbar-keep' + (this._immersive ? ' on' : ''), text: '📖 纯读' });
+      immBtn.title = '一键进入纯净流式全屏阅读（轻点页面中央退出回笔记版）';
       immBtn.onclick = () => {
-        this._immersive = !this._immersive;
-        root.classList.toggle('mr-immersive', this._immersive);
-        immBtn.classList.toggle('on', this._immersive);
-        if (this._immersive) Notice('已进入沉浸阅读 · 轻点屏幕中央恢复菜单', 1600);
-        requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+        if (!this._immersive) {
+          this._prePurePageMode = cfg.pageMode || 'scroll';
+          if (window.innerWidth > 560) cfg.pageMode = 'flow';
+          this._immersive = true;
+          Notice('已进入纯净阅读 · 轻点页面中央退出', 1600);
+        } else {
+          this._immersive = false;
+          if (this._prePurePageMode && window.innerWidth > 560) {
+            cfg.pageMode = this._prePurePageMode;
+            this._prePurePageMode = null;
+          }
+        }
+        this.render();
       };
 
       const prevTop = top.createEl('button', { cls: 'mr-btn mr-chap-top', text: '上章' });
@@ -1484,9 +1492,11 @@
         if (window.getSelection()?.toString()?.trim()) return;
         if (Math.abs(ev.clientX - window.innerWidth / 2) > window.innerWidth * 0.32) return;
         this._immersive = false;
-        root.classList.remove('mr-immersive');
-        immBtn.classList.remove('on');
-        requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+        if (this._prePurePageMode && window.innerWidth > 560) {
+          cfg.pageMode = this._prePurePageMode;
+          this._prePurePageMode = null;
+        }
+        this.render();
       });
       const tp = this.curTypoPrefs(this.idx);
       wrap.style.setProperty('--mr-padx', `${tp.padX}px`);
