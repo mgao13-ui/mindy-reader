@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v278';
+  const APP_VERSION = 'v279';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -988,6 +988,7 @@
     }
 
     isMobileFitActive() {
+      if (this.data?.settings?.pageMode === 'flow') return true;
       const isPhone = window.innerWidth <= 560;
       if (!isPhone) return false;
       return localStorage.getItem('mr_mobile_fit') !== '0';
@@ -3447,14 +3448,14 @@ ${hist}
       // 0. 阅读模式（A4 笔记版默认 / 手机纯读不分页 / 仿真翻页）
       sheet.createDiv({ cls: 'mr-pref-lbl', text: '阅读模式' });
       const pmRow = sheet.createDiv('mr-chip-row');
-      const modes = [['a4', '📄 A4 笔记版'], ...(Math.min(window.innerWidth, window.innerHeight) <= 520 ? [['mobile', '📱 手机适配（纯读）']] : []), ['page', '📖 仿真翻页']];
+      const modes = [['a4', '📄 A4 笔记版'], ['flow', '📱 纯净流式（App 版）'], ['page', '📖 仿真翻页']];
       modes.forEach(([val, lbl]) => {
-        const cur = cfg.pageMode === 'page' ? 'page' : (this.isMobileFitActive() ? 'mobile' : 'a4');
+        const cur = cfg.pageMode === 'page' ? 'page' : (this.isMobileFitActive() ? 'flow' : 'a4');
         const b = pmRow.createEl('button', { cls: 'mr-chip' + (cur === val ? ' on' : ''), text: lbl });
         b.onclick = () => {
-          cfg.pageMode = val === 'page' ? 'page' : 'scroll';
-          if (Math.min(window.innerWidth, window.innerHeight) <= 520) {
-            localStorage.setItem('mr_mobile_fit', val === 'mobile' ? '1' : '0');
+          cfg.pageMode = val === 'page' ? 'page' : (val === 'flow' ? 'flow' : 'scroll');
+          if (window.innerWidth <= 560) {
+            localStorage.setItem('mr_mobile_fit', val === 'flow' ? '1' : '0');
           }
           pmRow.querySelectorAll('.mr-chip').forEach(x => x.classList.remove('on'));
           b.classList.add('on');

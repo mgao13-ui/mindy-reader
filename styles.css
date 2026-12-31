@@ -1504,15 +1504,22 @@ html, body, #app {
 }
 .mr-root.mr-phone-flow .mr-body {
   width: 100% !important;
-  max-width: 100% !important;
+  max-width: 740px !important;
+  margin: 0 auto !important;
   flex: 1 1 auto !important;
-  padding: 16px 20px 84px !important;
+  padding: 24px 28px 90px !important;
   font-size: 17.5px !important;
   line-height: 1.85 !important;
   box-shadow: none !important;
   border: none !important;
   border-radius: 0 !important;
   transform: none !important;
+}
+@media (max-width: 600px) {
+  .mr-root.mr-phone-flow .mr-body {
+    max-width: 100% !important;
+    padding: 16px 20px 84px !important;
+  }
 }
 .mr-root.mr-phone-flow mark.mr-pen,
 .mr-root.mr-phone-flow mark.mr-mark {
