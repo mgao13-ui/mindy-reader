@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v344';
+  const APP_VERSION = 'v345';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1580,7 +1580,13 @@
               box.style.fontSize = `${(1.08 * tgt.scale).toFixed(2)}em`;
               if (isSticky) box.style.setProperty('--mr-sticky-scale', String(tgt.scale));
             }
-            if (tgt.width) { box.style.width = `${tgt.width}px`; box.style.maxWidth = `${tgt.width}px`; }
+            if (tgt.width) {
+              box.style.width = `${tgt.width}px`; box.style.maxWidth = `${tgt.width}px`;
+              if (isSticky) {
+                box.style.minHeight = `${Math.max(84, Math.round(tgt.width * 0.88))}px`;
+                box.style.maxHeight = `${Math.max(180, Math.round(tgt.width * 1.18))}px`;
+              }
+            }
             const w = box.createDiv('mr-msg-wrap ' + (isAi ? 'ai' : 'me'));
             if (isAi && !isSticky) w.createDiv({ cls: 'mr-msg-sender', text: '↳' });
             w.createDiv('mr-msg-bubble').innerHTML = formatCommentHtml(m.text);
@@ -2609,7 +2615,11 @@
         const { nw, ns } = calc(ev);
         box.style.width = `${nw}px`; box.style.maxWidth = `${nw}px`;
         box.style.fontSize = `${(1.08 * ns).toFixed(2)}em`;
-        if (box.classList.contains('is-sticky-note')) box.style.setProperty('--mr-sticky-scale', String(ns));
+        if (box.classList.contains('is-sticky-note')) {
+          box.style.setProperty('--mr-sticky-scale', String(ns));
+          box.style.minHeight = `${Math.max(84, Math.round(nw * 0.88))}px`;
+          box.style.maxHeight = `${Math.max(180, Math.round(nw * 1.18))}px`;
+        }
       });
       const endRsz = async ev => {
         if (!rsz) return;
@@ -3022,7 +3032,13 @@ ${hist}
               box.style.fontSize = `${(1.08 * tgt.scale).toFixed(2)}em`;
               if (isSticky) box.style.setProperty('--mr-sticky-scale', String(tgt.scale));
             }
-                if (tgt.width) { box.style.width = `${tgt.width}px`; box.style.maxWidth = `${tgt.width}px`; }
+                if (tgt.width) {
+              box.style.width = `${tgt.width}px`; box.style.maxWidth = `${tgt.width}px`;
+              if (isSticky) {
+                box.style.minHeight = `${Math.max(84, Math.round(tgt.width * 0.88))}px`;
+                box.style.maxHeight = `${Math.max(180, Math.round(tgt.width * 1.18))}px`;
+              }
+            }
                 const w = box.createDiv('mr-msg-wrap ' + (isAi ? 'ai' : 'me'));
                 if (isAi && !isSticky) w.createDiv({ cls: 'mr-msg-sender', text: '↳' });
                 w.createDiv('mr-msg-bubble').innerHTML = formatCommentHtml(m.text);
