@@ -491,6 +491,21 @@
       localStorage.setItem('mr_kr_theme', next);
       applyKrTheme();
     };
+    const krAcRow = document.getElementById('kr-accent-row');
+    if (krAcRow) {
+      const renderKrAc = () => {
+        krAcRow.innerHTML = '';
+        const cur = localStorage.getItem('mr_global_accent') || 'ios-blue';
+        [['ios-blue', '#007AFF', 'iOS 蓝'], ['pink', '#F472B6', '浅粉'], ['lavender', '#8B5CF6', '薰衣草紫'], ['mint', '#10B981', '薄荷绿'], ['peach', '#F59E0B', '暖杏'], ['brown', '#8B6F47', '暖茶棕']].forEach(([id, hex, lbl]) => {
+          const b = document.createElement('button');
+          b.title = lbl;
+          b.style.cssText = `width:15px;height:15px;border-radius:50%;border:2px solid ${cur === id ? 'var(--text-normal)' : 'transparent'};background:${hex};cursor:pointer;padding:0;`;
+          b.onclick = () => { localStorage.setItem('mr_global_accent', id); renderKrAc(); applyKrTheme(); };
+          krAcRow.appendChild(b);
+        });
+      };
+      renderKrAc();
+    }
     document.getElementById('btn-kr-key').onclick = openKeyModal;
     document.getElementById('btn-kr-ai').onclick = openAiModal;
     document.getElementById('btn-kr-sync').onclick = async () => {

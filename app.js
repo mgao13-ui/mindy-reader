@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v351';
+  const APP_VERSION = 'v352';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -3977,34 +3977,6 @@ ${hist}
       lightBtn.onclick = () => { cfg.themeMode = 'light'; cfg.bgDark = false; lightBtn.classList.add('on'); darkBtn.classList.remove('on'); autoBtn.classList.remove('on'); secBg.valEl.textContent = `${themeTxt()} · ${paperTxt()}`; this.applyLivePrefs(); this.saveAll(false); };
       darkBtn.onclick = () => { cfg.themeMode = 'dark'; cfg.bgDark = true; darkBtn.classList.add('on'); lightBtn.classList.remove('on'); autoBtn.classList.remove('on'); secBg.valEl.textContent = `${themeTxt()} · ${paperTxt()}`; this.applyLivePrefs(); this.saveAll(false); };
 
-      secBg.body.createDiv({ cls: 'mr-pref-lbl', text: '主题高亮颜色（全站同步）' });
-      const acRow = secBg.body.createDiv('mr-chip-row');
-      acRow.style.marginBottom = '6px';
-      let curAc = localStorage.getItem('mr_global_accent') || 'ios-blue';
-      [
-        ['ios-blue', 'iOS 蓝', '#007AFF'],
-        ['pink', '浅粉色', '#F472B6'],
-        ['lavender', '薰衣草紫', '#8B5CF6'],
-        ['mint', '薄荷绿', '#10B981'],
-        ['peach', '暖杏色', '#F59E0B'],
-        ['brown', '暖茶棕', '#8B6F47'],
-      ].forEach(([aId, aLbl, aHex]) => {
-        const b = acRow.createEl('button', { cls: 'mr-chip' + (curAc === aId ? ' on' : ''), text: aLbl });
-        b.style.cssText = 'display:inline-flex;align-items:center;gap:5px;';
-        const dot = document.createElement('span');
-        dot.style.cssText = `width:10px;height:10px;border-radius:50%;background:${aHex};display:inline-block;`;
-        b.prepend(dot);
-        b.onclick = () => {
-          curAc = aId;
-          localStorage.setItem('mr_global_accent', aId);
-          delete cfg.accentColor;
-          acRow.querySelectorAll('.mr-chip').forEach(x => x.classList.remove('on'));
-          b.classList.add('on');
-          this.applyLivePrefs();
-          this.saveAll(false);
-        };
-      });
-
       secBg.body.createDiv({ cls: 'mr-pref-lbl', text: '纸张纹理' });
       const pRow = secBg.body.createDiv('mr-paper-row');
       PAPER_WALLPAPERS.forEach(p => {
@@ -5116,6 +5088,32 @@ ${hist}
           if (next !== 'auto') cfg.bgDark = next === 'dark';
           await this.saveAll(true);
           this.render();
+        });
+        const acBox = pop.createDiv();
+        acBox.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 12px;';
+        acBox.createSpan({ cls: 'mr-dim', text: '高亮色' }).style.fontSize = '12px';
+        const acDots = acBox.createDiv();
+        acDots.style.cssText = 'display:flex;align-items:center;gap:6px;';
+        const curAc = localStorage.getItem('mr_global_accent') || 'ios-blue';
+        [
+          ['ios-blue', 'iOS 蓝', '#007AFF'],
+          ['pink', '浅粉', '#F472B6'],
+          ['lavender', '薰衣草紫', '#8B5CF6'],
+          ['mint', '薄荷绿', '#10B981'],
+          ['peach', '暖杏', '#F59E0B'],
+          ['brown', '暖茶棕', '#8B6F47'],
+        ].forEach(([aId, aLbl, aHex]) => {
+          const d = acDots.createEl('button', { attr: { title: aLbl } });
+          const isOn = curAc === aId;
+          d.style.cssText = `width:16px;height:16px;border-radius:50%;border:2px solid ${isOn ? 'var(--text-normal)' : 'transparent'};background:${aHex};cursor:pointer;padding:0;box-sizing:border-box;`;
+          d.onclick = async (e2) => {
+            e2.stopPropagation();
+            localStorage.setItem('mr_global_accent', aId);
+            if (this.data?.settings) delete this.data.settings.accentColor;
+            pop.remove();
+            await this.saveAll(false);
+            this.render();
+          };
         });
         addItem('刷新最新版本', async () => {
           Notice('正在刷新最新版本…');
