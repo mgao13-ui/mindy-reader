@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v358';
+  const APP_VERSION = 'v359';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1411,16 +1411,14 @@
         };
         if (this.activeBook.isVernacular) {
           addItem(this.storyMode ? '切换原版' : '切换白话', async () => { this.translationMode = false; this.storyMode = !this.storyMode; await this.persistTime(); this.render(); }, true);
-        } else if (Object.keys(this.activeBook.storyByTitle || {}).length) {
-          addItem(this.storyMode ? '切换原版' : '切换剧情', async () => { this.translationMode = false; this.storyMode = !this.storyMode; await this.persistTime(); this.render(); }, true);
+        } else {
+          addItem(this.storyMode ? '切换原版' : '🎭 切换剧场版', async () => { this.translationMode = false; this.storyMode = !this.storyMode; await this.persistTime(); this.render(); });
         }
-        if ((this.activeBook.translationChapters || []).length) {
-          addItem(this.translationMode ? '📖 切回英文原版' : '🌐 切换中译版', async () => {
-            this.translationMode = !this.translationMode;
-            if (this.translationMode) this.storyMode = false;
-            await this.persistTime(); this.render();
-          });
-        }
+        addItem(this.translationMode ? '📖 切回原版' : '🌐 切换中译版', async () => {
+          this.translationMode = !this.translationMode;
+          if (this.translationMode) this.storyMode = false;
+          await this.persistTime(); this.render();
+        });
         if (!this.translationMode && !this.storyMode) {
           addItem(this.tapTranslateMode ? '🔤 关闭点段即译' : '🔤 开启点段即译（点段落旁「译」）', () => {
             this.tapTranslateMode = !this.tapTranslateMode;
@@ -1428,9 +1426,7 @@
             Notice(this.tapTranslateMode ? '已开启点段即译：点击段落末尾「译」即可展开中文' : '已关闭点段即译');
           });
         }
-        if (this.activeBook.isVernacular || this.activeBook.charMdPath || this.activeBook.charImgPath) {
-          addItem('👥 人物关系', () => { this.render(); this.openRelationsModal(document.querySelector('.mr-root')); });
-        }
+        addItem('👥 人物关系', () => { this.render(); this.openRelationsModal(document.querySelector('.mr-root')); });
         addItem('目录', () => { this.drawer = 'toc'; this.render(); }, true);
         addItem(`批注列表 (${(st.annotations || []).length})`, () => { this.drawer = 'anns'; this.render(); });
         addItem('贴纸画板', () => { this.drawer = 'stickers'; this.render(); });
@@ -1790,7 +1786,14 @@
         });
       };
       const transChs = this.activeBook.translationChapters || [];
-      if (this.translationMode && transChs.length) {
+      if (this.translationMode && !transChs.length) {
+        const vBar = body.createDiv('mr-vern-bar');
+        vBar.createSpan({ cls: 'mr-dim', text: '🌐 本书暂无中译版（在 books/ 放入同名 .translation.json 即可自动显示）' });
+        const vActs = vBar.createDiv('mr-vern-acts');
+        const backOrig = vActs.createEl('button', { cls: 'mr-fmt-btn', text: '切回原版' });
+        backOrig.onclick = () => { this.translationMode = false; this.render(); };
+        renderPlainParas(curChap.paras || [], true);
+      } else if (this.translationMode && transChs.length) {
         this.transIdx = Math.max(0, Math.min(this.transIdx || 0, transChs.length - 1));
         const tChap = transChs[this.transIdx];
         const vBar = body.createDiv('mr-vern-bar');
@@ -1885,6 +1888,13 @@
           }
           renderParaAnns(slot, b.text, bi, beats.length);
         });
+      } else if (this.storyMode && !this.activeBook.isVernacular && !storyChap) {
+        const vBar = body.createDiv('mr-vern-bar');
+        vBar.createSpan({ cls: 'mr-dim', text: '🎭 本章暂无剧场版（在 books/ 放入同名 .story.json 即可自动显示）' });
+        const vActs = vBar.createDiv('mr-vern-acts');
+        const backOrig = vActs.createEl('button', { cls: 'mr-fmt-btn', text: '切回原版' });
+        backOrig.onclick = () => { this.storyMode = false; this.render(); };
+        renderPlainParas(curChap.paras || [], true);
       } else {
         renderPlainParas(curChap.paras || [], true);
       }
@@ -4569,6 +4579,15 @@ ${hist}
         return;
       }
 
+      if (!isHlm && !(target && target.relations)) {
+        if (!imgSrc) {
+          const emptyBox = sheet.createDiv({ cls: 'mr-dim', text: `暂无《${target.title || ''}》人物关系说明（在仓库 books/ 放入同名 .characters.md 或 .characters.png 即可自动显示）。` });
+          emptyBox.style.cssText = 'padding:18px 4px;text-align:center;line-height:1.7;';
+        }
+        ov.onclick = e => { if (e.target === ov) ov.remove(); };
+        return;
+      }
+
       const groups = (target && target.relations) || [
         {
           group: '荣国府（二房 · 核心主线）',
@@ -4911,19 +4930,13 @@ ${hist}
       const bar = card.createDiv('mr-book-pop-bar');
       const goBtn = bar.createEl('button', { cls: 'mr-btn on', text: totC ? '继续阅读 ↗' : '开始阅读 ↗' });
       goBtn.onclick = () => { ov.remove(); this.storyMode = false; this.translationMode = false; this.openBook(entry); };
-      if (entry.storyPath || /红楼梦/.test(entry.title || '')) {
-        const isV = /红楼梦/.test(entry.title || '');
-        const stBtn = bar.createEl('button', { cls: 'mr-btn', text: isV ? '💬 白话版' : '🎭 剧场版' });
-        stBtn.onclick = () => { ov.remove(); this.translationMode = false; this.storyMode = true; this.openBook(entry); };
-      }
-      if (entry.translationPath) {
-        const trBtn = bar.createEl('button', { cls: 'mr-btn', text: '🌐 中译版' });
-        trBtn.onclick = () => { ov.remove(); this.storyMode = false; this.translationMode = true; this.openBook(entry); };
-      }
-      if (entry.charMdPath || entry.charImgPath || /红楼/.test(entry.title || '')) {
-        const relBtn = bar.createEl('button', { cls: 'mr-btn', text: '👥 人物关系' });
-        relBtn.onclick = () => this.openRelationsModal(root, entry);
-      }
+      const isV = /红楼梦/.test(entry.title || '');
+      const stBtn = bar.createEl('button', { cls: 'mr-btn', text: isV ? '💬 白话版' : '🎭 剧场版' });
+      stBtn.onclick = () => { ov.remove(); this.translationMode = false; this.storyMode = true; this.openBook(entry); };
+      const trBtn = bar.createEl('button', { cls: 'mr-btn', text: '🌐 中译版' });
+      trBtn.onclick = () => { ov.remove(); this.storyMode = false; this.translationMode = true; this.openBook(entry); };
+      const relBtn = bar.createEl('button', { cls: 'mr-btn', text: '👥 人物关系' });
+      relBtn.onclick = () => this.openRelationsModal(root, entry);
       const delBtn = bar.createEl('button', { cls: 'mr-btn', text: '🗑' });
       delBtn.title = '从书库删除';
       delBtn.style.color = '#C0392B';
