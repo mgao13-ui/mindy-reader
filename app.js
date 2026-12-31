@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v282';
+  const APP_VERSION = 'v283';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -2045,6 +2045,7 @@
       this._ttsActive = true;
       this._ttsPaused = false;
       this._ttsRate = parseFloat(localStorage.getItem('mr_tts_rate') || '1') || 1;
+      this._ttsAutoTurn = localStorage.getItem('mr_tts_auto_turn') !== '0';
       this._ttsSents = sents;
       if (typeof this._ttsCur !== 'number' || this._ttsCur >= sents.length) this._ttsCur = 0;
 
@@ -2070,6 +2071,13 @@
           if (!this._ttsPaused) playIdx(this._ttsCur);
           renderBar();
         };
+        const turnB = bar.createEl('button', { cls: 'mr-btn' + (this._ttsAutoTurn ? ' on' : ''), text: this._ttsAutoTurn ? '🔁 自动翻' : '📍 不翻页' });
+        turnB.title = '开启/关闭朗读自动翻页与跟随滚动';
+        turnB.onclick = () => {
+          this._ttsAutoTurn = !this._ttsAutoTurn;
+          localStorage.setItem('mr_tts_auto_turn', this._ttsAutoTurn ? '1' : '0');
+          renderBar();
+        };
         const closeB = bar.createEl('button', { cls: 'mr-btn', text: '✕' });
         closeB.onclick = () => { this.stopTts(false); };
       };
@@ -2077,7 +2085,7 @@
       const playIdx = (idx) => {
         if (!this._ttsActive || this._ttsPaused) return;
         if (idx >= sents.length) {
-          if (this.idx < this.activeBook.chapters.length - 1) {
+          if (this._ttsAutoTurn && this.idx < this.activeBook.chapters.length - 1) {
             this.idx++;
             this._ttsCur = 0;
             this._autoStartTts = true;
@@ -2096,7 +2104,7 @@
         document.querySelectorAll('.mr-tts-sent.mr-tts-active').forEach(el => el.classList.remove('mr-tts-active'));
         cur.els.forEach(el => el.classList.add('mr-tts-active'));
         const firstEl = cur.els[0];
-        if (firstEl) {
+        if (firstEl && this._ttsAutoTurn) {
           if (this._jumpPageToPara) this._jumpPageToPara(firstEl);
           else firstEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
