@@ -607,9 +607,9 @@
     const navGroup = document.createElement('div');
     navGroup.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;';
     [
-      [t('📚 读书', '📚 Read'), '../', false],
-      [t('🇰🇷 韩语', '🇰🇷 Korean'), '../korean/', false],
-      [t('📄 文档', '📄 Docs'), '', true],
+      [t('读书', 'Read'), '../', false],
+      [t('韩语', 'Korean'), '../korean/', false],
+      [t('文档', 'Docs'), '', true],
     ].forEach(([lbl, href, active]) => {
       const b = document.createElement('button');
       b.className = 'md-btn' + (active ? ' on' : '');

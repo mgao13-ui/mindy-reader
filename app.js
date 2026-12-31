@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v297';
+  const APP_VERSION = 'v298';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -4596,14 +4596,15 @@ ${hist}
       const tabTitles = { reading: '阅读', shelf: '书库', stats: '统计' };
       if (this.homeTab === 'theme') this.homeTab = 'shelf';
       const head = wrap.createDiv('mr-shelf-head');
-      head.createEl('h1', { cls: 'mr-shelf-h1', text: tabTitles[this.homeTab] || '书库' });
-      const headActs = head.createDiv('mr-shelf-head-acts');
-      const krBtn = headActs.createEl('button', { cls: 'mr-btn', text: '韩语' });
+      const navLeft = head.createDiv('mr-shelf-head-acts');
+      navLeft.createEl('button', { cls: 'mr-btn on', text: '读书' });
+      const krBtn = navLeft.createEl('button', { cls: 'mr-btn', text: '韩语' });
       krBtn.title = '韩语学习中心';
       krBtn.onclick = () => { location.href = './korean/'; };
-      const docBtn = headActs.createEl('button', { cls: 'mr-btn', text: '文档' });
+      const docBtn = navLeft.createEl('button', { cls: 'mr-btn', text: '文档' });
       docBtn.title = '文档与 Session Notes';
       docBtn.onclick = () => { location.href = './docs/'; };
+      const headActs = head.createDiv('mr-shelf-head-acts');
       const homeMoreBtn = headActs.createEl('button', { cls: 'mr-icon-btn', text: '⋯' });
       homeMoreBtn.title = '更多选项';
       homeMoreBtn.onclick = (ev) => {
