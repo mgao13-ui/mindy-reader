@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v337';
+  const APP_VERSION = 'v338';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1565,7 +1565,7 @@
             }
             if (!isFirst && !isLast && (ai > 0 || mi > 0)) box.style.marginTop = `${(ai + mi) * 48}px`;
             box.style.setProperty('--mr-ann', annCommentColor(a));
-            const rot = ((annHash(a) + mi * 5) % 13 - 6) / 10;
+            const rot = (typeof tgt.stickyRot === 'number') ? tgt.stickyRot : (((annHash(a) + mi * 5) % 13 - 6) / 10);
             const offObj = tgt.offset || tgt.offsetCompact || tgt.offsetPage;
             const off = (offObj && typeof offObj.x === 'number') ? offObj : { x: 0, y: (mi > 0 && !isAi) ? mi * 46 : 0 };
             if (!isFirst && !isLast) {
@@ -1576,7 +1576,7 @@
             if (tgt.scale) box.style.fontSize = `${(1.08 * tgt.scale).toFixed(2)}em`;
             if (tgt.width) { box.style.width = `${tgt.width}px`; box.style.maxWidth = `${tgt.width}px`; }
             const w = box.createDiv('mr-msg-wrap ' + (isAi ? 'ai' : 'me'));
-            if (isAi) w.createDiv({ cls: 'mr-msg-sender', text: '↳' });
+            if (isAi && !isSticky) w.createDiv({ cls: 'mr-msg-sender', text: '↳' });
             w.createDiv('mr-msg-bubble').innerHTML = formatCommentHtml(m.text);
             this.bindDragAndResize(box, tgt, rot, () => this.openBubbleModal(root, a, false));
           });
@@ -2591,6 +2591,36 @@
       };
       rh.addEventListener('pointerup', endRsz);
       rh.addEventListener('pointercancel', endRsz);
+
+      if (box.classList.contains('is-sticky-note')) {
+        const rotH = box.createDiv({ cls: 'mr-sticky-rot', text: '↻' });
+        rotH.title = '左右拖动旋转便利贴';
+        let rtg = false, rtsx = 0, baseRot = rot;
+        rotH.addEventListener('pointerdown', ev => {
+          ev.stopPropagation();
+          if (ev.button && ev.button !== 0) return;
+          rtg = true; rtsx = ev.clientX;
+          baseRot = (typeof a.stickyRot === 'number') ? a.stickyRot : rot;
+          box.classList.add('mr-dragging');
+          try { rotH.setPointerCapture(ev.pointerId); } catch (e) {}
+        });
+        rotH.addEventListener('pointermove', ev => {
+          if (!rtg) return;
+          ev.stopPropagation();
+          const curRot = Math.max(-45, Math.min(45, Math.round(baseRot + (ev.clientX - rtsx) * 0.45)));
+          const curOff = a.offset || a.offsetCompact || a.offsetPage || { x: 0, y: 0 };
+          box.style.transform = `translate(${curOff.x || 0}px, ${curOff.y || 0}px) rotate(${curRot}deg)`;
+          rot = curRot;
+          a.stickyRot = curRot;
+        });
+        const endRot = async ev => {
+          if (!rtg) return;
+          ev.stopPropagation(); rtg = false; box._dragAt = Date.now(); box.classList.remove('mr-dragging');
+          await this.saveAll();
+        };
+        rotH.addEventListener('pointerup', endRot);
+        rotH.addEventListener('pointercancel', endRot);
+      }
       rh.onclick = ev => ev.stopPropagation();
     }
 
@@ -2941,14 +2971,14 @@ ${hist}
                 if (!isFirst && !isLast && (ai > 0 || mi > 0)) box.style.marginTop = `${(ai + mi) * 44}px`;
                 box.style.setProperty('--mr-ann', annCommentColor(a));
                 if (!isFirst && !isLast) box.dataset.annId = a.id;
-                const rot = ((annHash(a) + mi * 5) % 13 - 6) / 10;
+                const rot = (typeof tgt.stickyRot === 'number') ? tgt.stickyRot : (((annHash(a) + mi * 5) % 13 - 6) / 10);
                 const offObj = tgt.offset || tgt.offsetCompact || tgt.offsetPage;
                 const off = (offObj && typeof offObj.x === 'number') ? offObj : { x: 0, y: (mi > 0 && !isAi) ? mi * 46 : 0 };
                 box.style.transform = `translate(${off.x || 0}px, ${off.y || 0}px) rotate(${rot}deg)`;
                 if (tgt.scale) box.style.fontSize = `${(1.08 * tgt.scale).toFixed(2)}em`;
                 if (tgt.width) { box.style.width = `${tgt.width}px`; box.style.maxWidth = `${tgt.width}px`; }
                 const w = box.createDiv('mr-msg-wrap ' + (isAi ? 'ai' : 'me'));
-                if (isAi) w.createDiv({ cls: 'mr-msg-sender', text: '↳' });
+                if (isAi && !isSticky) w.createDiv({ cls: 'mr-msg-sender', text: '↳' });
                 w.createDiv('mr-msg-bubble').innerHTML = formatCommentHtml(m.text);
               });
             });

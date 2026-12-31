@@ -1857,7 +1857,7 @@ html, body, #app {
   width: 152px;
   min-width: 116px;
   min-height: 140px;
-  padding: 18px 12px 12px !important;
+  padding: 14px 10px 10px !important;
   box-sizing: border-box !important;
   background: var(--mr-sticky-bg, #FFF6C7) !important;
   color: #2B241D !important;
@@ -1865,6 +1865,21 @@ html, body, #app {
   border-radius: 3px 3px 10px 3px !important;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28), inset 0 -12px 22px rgba(160, 130, 80, 0.10) !important;
 }
+.mr-inline-thread.is-sticky-note .mr-msg-wrap {
+  margin: 0 !important;
+  padding: 0 !important;
+  text-indent: 0 !important;
+}
+.mr-sticky-rot {
+  position: absolute; top: -9px; right: -9px; width: 22px; height: 22px;
+  border-radius: 50%; background: var(--background-primary, #fff); color: var(--text-normal, #222);
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.22); font-size: 12px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  cursor: grab; opacity: 0.72; touch-action: none; z-index: 35;
+}
+.mr-inline-thread.is-sticky-note:hover .mr-sticky-rot,
+.mr-inline-thread.is-sticky-note.mr-dragging .mr-sticky-rot { opacity: 1; }
 .mr-inline-thread.is-sticky-note::before {
   content: '';
   position: absolute;
