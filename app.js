@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v314';
+  const APP_VERSION = 'v315';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -3769,7 +3769,7 @@ ${hist}
       const isA4Book = !!(this.activeBook && !/活着/.test(this.activeBook.title || '') && (cfg.pageMode === 'page' || !this.isMobileFitActive()));
       const sliders = [];
       const syncSliders = () => {
-        const tpCur = typoScope === 'chap' ? this.curTypoPrefs(this.idx) : {
+        const tpCur = (typoScope === 'chap' || typoScope === 'fromHere') ? this.curTypoPrefs(this.idx) : {
           fontSize: cfg.fontSize || 17, lineHeight: cfg.lineHeight || 1.85,
           paraGap: cfg.paraGap ?? 16, padY: cfg.padY ?? 20, padX: cfg.padX ?? 28,
           sheetPadX: cfg.sheetPadX ?? 200
@@ -3783,17 +3783,34 @@ ${hist}
         sheet.createDiv({ cls: 'mr-pref-lbl', text: '字号与间距生效范围' });
         const scRow = sheet.createDiv('mr-chip-row');
         const chapChip = scRow.createEl('button', { cls: 'mr-chip on', text: `📍 仅本回（第 ${this.idx + 1} 章）` });
+        const fromHereChip = scRow.createEl('button', { cls: 'mr-chip', text: '⏩ 本章到结尾' });
         const globChip = scRow.createEl('button', { cls: 'mr-chip', text: '🌐 应用到全局' });
         const applyAllBtn = scRow.createEl('button', { cls: 'mr-chip', text: '✨ 同步本回到全局' });
         const resetBtn = scRow.createEl('button', { cls: 'mr-chip', text: '↺ 恢复默认' });
+        const setScopeActive = (sc) => {
+          typoScope = sc;
+          chapChip.classList.toggle('on', sc === 'chap');
+          fromHereChip.classList.toggle('on', sc === 'fromHere');
+          globChip.classList.toggle('on', sc === 'global');
+        };
         chapChip.onclick = () => {
-          typoScope = 'chap';
-          chapChip.classList.add('on'); globChip.classList.remove('on');
+          setScopeActive('chap');
           syncSliders();
         };
+        fromHereChip.onclick = () => {
+          const cur = this.curTypoPrefs(this.idx);
+          const tot = this.activeBook.chapters.length;
+          for (let ci = this.idx; ci < tot; ci++) {
+            stTypo.chapterTypo[ci] = Object.assign({}, stTypo.chapterTypo[ci] || {}, cur);
+          }
+          setScopeActive('fromHere');
+          syncSliders();
+          this.applyLivePrefs();
+          this.saveAll();
+          Notice(`已将本回排版应用到第 ${this.idx + 1} 章至结尾 ✓`);
+        };
         globChip.onclick = () => {
-          typoScope = 'global';
-          globChip.classList.add('on'); chapChip.classList.remove('on');
+          setScopeActive('global');
           syncSliders();
         };
         applyAllBtn.onclick = () => {
@@ -3805,14 +3822,15 @@ ${hist}
           cfg.padX = cur.padX;
           cfg.sheetPadX = cur.sheetPadX;
           if (stTypo && stTypo.chapterTypo) delete stTypo.chapterTypo[this.idx];
-          typoScope = 'global';
-          globChip.classList.add('on'); chapChip.classList.remove('on');
+          setScopeActive('global');
           this.applyLivePrefs();
           Notice('已将本回字号与间距应用到全局 ✓');
         };
         resetBtn.onclick = () => {
           if (typoScope === 'chap' && stTypo && stTypo.chapterTypo) {
             delete stTypo.chapterTypo[this.idx];
+          } else if (typoScope === 'fromHere' && stTypo && stTypo.chapterTypo) {
+            for (let ci = this.idx; ci < this.activeBook.chapters.length; ci++) delete stTypo.chapterTypo[ci];
           } else {
             cfg.fontSize = 17; cfg.lineHeight = 1.85; cfg.paraGap = 16;
             cfg.padY = 20; cfg.padX = 28; cfg.sheetPadX = 200;
@@ -3832,6 +3850,11 @@ ${hist}
         if (typoScope === 'chap' && stTypo) {
           stTypo.chapterTypo[this.idx] = stTypo.chapterTypo[this.idx] || {};
           stTypo.chapterTypo[this.idx][key] = v;
+        } else if (typoScope === 'fromHere' && stTypo && this.activeBook) {
+          for (let ci = this.idx; ci < this.activeBook.chapters.length; ci++) {
+            stTypo.chapterTypo[ci] = stTypo.chapterTypo[ci] || {};
+            stTypo.chapterTypo[ci][key] = v;
+          }
         } else {
           cfg[key] = v;
           if (stTypo && stTypo.chapterTypo && stTypo.chapterTypo[this.idx]) {
