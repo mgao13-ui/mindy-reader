@@ -1564,7 +1564,9 @@
 .mks-grade-pair.is-short {
   flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 2px 14px;
 }
-.mks-grade-pair.is-short > .mks-inline-pen,
+.mks-grade-pair.is-short > .mks-inline-pen {
+  flex: 1 1 100%; width: 100%; min-width: 160px;
+}
 .mks-grade-pair.is-short > .mks-rp-inline {
   flex: 0 1 auto; width: auto; min-width: 120px;
 }
