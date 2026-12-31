@@ -3028,7 +3028,7 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       while ((tn = walker.nextNode())) {
         if (!tn.nodeValue || !tn.nodeValue.trim()) continue;
         const p = tn.parentElement;
-        if (!p || p.closest('textarea, input, button, summary, .mks-hl-mark, .mks-grade-err')) continue;
+        if (!p || p.closest('textarea, input, button, .mks-hl-mark, .mks-grade-err')) continue;
         tNodes.push(tn);
       }
       cur.highlights.forEach(h => {
@@ -3042,7 +3042,7 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
             after.splitText(q.length);
             const mk = document.createElement('mark');
             mk.className = 'mks-hl-mark';
-            mk.style.background = `color-mix(in srgb, ${h.color || '#FFE57F'} 34%, transparent)`;
+            mk.style.background = `color-mix(in srgb, ${h.color || '#FFE066'} 48%, transparent)`;
             mk.title = '点击取消高光';
             mk.textContent = q;
             mk.onclick = async ev => {
@@ -4194,7 +4194,7 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
 
     // 绑定选中文字浮窗（兼容 iPad Safari 手指拖选）：支持 批注 / 问AI / 朗读 / 收藏
     const curLesson = this.tab === 'study' && this.studyPage === 'day'
-      ? (this.plugin.data.lessons || []).find(l => l.id === this.studyId)
+      ? ((this.plugin.data.lessons || []).find(l => l.id === (this.plugin.data.activeDayId || this.studyId)) || (this.plugin.data.lessons || [])[0])
       : null;
     if (this._krSelHandler) document.removeEventListener('selectionchange', this._krSelHandler);
     let selTimer = null;
