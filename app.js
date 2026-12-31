@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v325';
+  const APP_VERSION = 'v326';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -5505,6 +5505,32 @@ ${hist}
               const curC = (st.chapterIdx || 0) + 1, totC = st.totalChapters || 0;
               const pct = totC ? Math.round((curC / totC) * 100) : 0;
               sp.createDiv({ cls: 'mr-spine-sub', text: `${pct}%` });
+              const hasWrittenNote = !!((st.review && st.review.trim())
+                || (st.annotations || []).some(a => (a.messages && a.messages.length) || a.note)
+                || Object.values(st.chapterNotes || {}).some(v => v && String(v).trim()));
+              if (hasWrittenNote) {
+                let h = 0;
+                const key = entry.vaultPath || entry.title || '';
+                for (let ci = 0; ci < key.length; ci++) h = ((h << 5) - h + key.charCodeAt(ci)) | 0;
+                const u = Math.abs(h);
+                const palettes = [
+                  'linear-gradient(165deg, #FFF4A3 0%, #F8E16C 100%)',
+                  'linear-gradient(165deg, #DDF5DB 0%, #BFE7BC 100%)',
+                  'linear-gradient(165deg, #FFDCE5 0%, #F7C0CE 100%)',
+                  'linear-gradient(165deg, #D8EEFF 0%, #B7DBFA 100%)',
+                  'linear-gradient(165deg, #FFE7C7 0%, #F7CF9E 100%)',
+                ];
+                const sz = 29 + (u % 6);
+                const topPct = 14 + ((u >> 3) % 44);
+                const leftPct = 12 + ((u >> 7) % 48);
+                const ang = ((u >> 11) % 21) - 10;
+                const pi = sp.createDiv('mr-cover-postit');
+                pi.style.cssText = `width:${sz}px;height:${sz - 1}px;top:${topPct}%;left:${leftPct}%;transform:rotate(${ang}deg);background:${palettes[u % palettes.length]};`;
+                ['82%', '62%', '74%', '48%'].slice(0, 3 + (u % 2)).forEach(w => {
+                  const ln = pi.createDiv('mr-postit-line');
+                  ln.style.width = w;
+                });
+              }
               this.extractCover(entry).then(url => {
                 if (!url || !sp.isConnected) return;
                 sp.classList.add('has-cover');
