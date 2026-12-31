@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v341';
+  const APP_VERSION = 'v342';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -2496,10 +2496,15 @@
         if (Date.now() - lastSwipeAt < 250) return;
         const sel = window.getSelection()?.toString()?.trim();
         if (sel) return;
+        const turnMode = cfg.pageTurnMode || 'both';
         const dx = x - sx, dy = y - sy;
-        if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        if ((turnMode === 'swipe' || turnMode === 'both') && Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
           lastSwipeAt = Date.now();
           if (dx < 0) goNext(); else goPrev();
+        } else if ((turnMode === 'tap' || turnMode === 'both') && Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+          const rc = wrap.getBoundingClientRect();
+          if (x < rc.left + rc.width * 0.28) { lastSwipeAt = Date.now(); goPrev(); }
+          else if (x > rc.right - rc.width * 0.28) { lastSwipeAt = Date.now(); goNext(); }
         }
       };
       wrap.addEventListener('pointerdown', ev => onStart(ev.clientX, ev.clientY, ev.target));
@@ -3800,6 +3805,17 @@ ${hist}
           pmRow.querySelectorAll('.mr-chip').forEach(x => x.classList.remove('on'));
           b.classList.add('on');
           secMode.valEl.textContent = lbl;
+        };
+      });
+      secMode.body.createDiv({ cls: 'mr-pref-lbl', text: '翻页方式（仿真翻页）' });
+      const ptRow = secMode.body.createDiv('mr-chip-row');
+      const curPt = cfg.pageTurnMode || 'both';
+      [['tap', '👆 点击左右翻页'], ['swipe', '👉 滑动翻页'], ['both', '👆👉 点击 + 滑动']].forEach(([val, lbl]) => {
+        const b = ptRow.createEl('button', { cls: 'mr-chip' + (curPt === val ? ' on' : ''), text: lbl });
+        b.onclick = () => {
+          cfg.pageTurnMode = val;
+          ptRow.querySelectorAll('.mr-chip').forEach(x => x.classList.remove('on'));
+          b.classList.add('on');
         };
       });
 
