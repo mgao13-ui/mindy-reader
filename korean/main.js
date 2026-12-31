@@ -1452,6 +1452,63 @@ class KoreanCenterView extends ItemView {
     ];
     sumCard.appendChild($('div', 'mks-dq-zh', cheers[(activeDays + masteredCnt) % cheers.length]));
     dashLeft.appendChild(sumCard);
+
+    // 易错星标词快速复习卡（充实左下角）
+    const starredWords = Object.values(d.wordbank || {})
+      .filter(w => w && (w.starred || (w.wrongCount || 0) > 0))
+      .sort((a, b) => (b.wrongCount || 0) - (a.wrongCount || 0))
+      .slice(0, 14);
+    if (starredWords.length) {
+      const errCard = $('div', 'mks-daily-quote');
+      const errTop = $('div', 'mks-dq-top');
+      errTop.append($('span', 'mks-dq-lbl', `易错词复习 (${starredWords.length})`));
+      const goWb = $('button', 'mks-dq-spk', '全部词库 ›');
+      goWb.onclick = () => { this.tab = 'vocab'; this.render(); };
+      errTop.appendChild(goWb);
+      errCard.appendChild(errTop);
+      const chipWrap = $('div');
+      chipWrap.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;';
+      starredWords.forEach(w => {
+        const b = $('button', 'mdl-btn');
+        b.style.cssText = 'background:color-mix(in srgb,var(--background-secondary) 85%,transparent)!important;padding:4px 10px;border-radius:8px;font-size:13px;';
+        b.textContent = `${w.kr}${w.zh ? ' · ' + w.zh : ''}`;
+        b.onclick = () => { this.speak(w.kr); this.lookupWord(w.kr, w.zh || ''); };
+        chipWrap.appendChild(b);
+      });
+      errCard.appendChild(chipWrap);
+      dashLeft.appendChild(errCard);
+    }
+
+    // 近期精听课程列表（充实右下角）
+    if (lessons.length) {
+      const lesCard = $('div', 'mks-daily-quote');
+      const lesTop = $('div', 'mks-dq-top');
+      lesTop.append($('span', 'mks-dq-lbl', '近期精听课程'));
+      const goAll = $('button', 'mks-dq-spk', '全部课程 ›');
+      goAll.onclick = () => { this.tab = 'study'; this.studyPage = 'home'; this.render(); };
+      lesTop.appendChild(goAll);
+      lesCard.appendChild(lesTop);
+      const listEl = $('div');
+      listEl.style.cssText = 'display:flex;flex-direction:column;gap:4px;margin-top:6px;';
+      lessons.slice(0, 6).forEach(ls => {
+        const row = $('button', 'mdl-btn');
+        row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;padding:7px 8px;border-radius:8px;font-size:13px;color:var(--text-normal);';
+        const sDone = (ls.sentences || []).filter(s => s.status === 'done').length;
+        const sTot = (ls.sentences || []).length;
+        row.innerHTML = `<span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;">${ls.dayLabel} · ${ls.title}</span><span style="color:var(--text-muted);font-size:12px;flex-shrink:0;margin-left:8px;">${sTot ? `${sDone}/${sTot}` : ''} ›</span>`;
+        row.onclick = async () => {
+          d.activeDayId = ls.id;
+          this.tab = 'study';
+          this.studyPage = 'day';
+          await this.ensureDailyVocab(ls.id);
+          await this.plugin.saveData(d);
+          this.render();
+        };
+        listEl.appendChild(row);
+      });
+      lesCard.appendChild(listEl);
+      dashRight.appendChild(lesCard);
+    }
   }
 
   renderStudyHome(wrap) {
