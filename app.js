@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v327';
+  const APP_VERSION = 'v328';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -4138,6 +4138,22 @@ ${hist}
       const hd = sheet.createDiv('mr-sheet-hd');
       hd.createDiv({ cls: 'mr-sheet-title', text: `👥 《${this.activeBook?.title || '红楼梦'}》人物关系图` });
       hd.createEl('button', { cls: 'mr-sheet-x', text: '✕' }).onclick = () => ov.remove();
+
+      if (/红楼/.test(this.activeBook?.title || '')) {
+        const chartWrap = sheet.createDiv();
+        chartWrap.style.cssText = 'margin:4px 0 14px;border-radius:12px;overflow:hidden;border:1px solid var(--background-modifier-border);background:#FAF5E8;cursor:zoom-in;position:relative;';
+        const chartImg = chartWrap.createEl('img', { attr: { src: './hlm-relations.jpg', alt: '《红楼梦》人物关系全景图' } });
+        chartImg.style.cssText = 'width:100%;height:auto;display:block;';
+        const tip = chartWrap.createDiv({ text: '🔍 点击大图放大查看连线' });
+        tip.style.cssText = 'position:absolute;right:8px;bottom:8px;background:rgba(28,28,30,0.72);color:#fff;font-size:11px;padding:3px 8px;border-radius:999px;backdrop-filter:blur(6px);pointer-events:none;';
+        chartWrap.onclick = () => {
+          const zOv = document.body.createDiv();
+          zOv.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.92);overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:calc(16px + env(safe-area-inset-top,0px)) 12px 24px;-webkit-overflow-scrolling:touch;touch-action:pinch-zoom pan-x pan-y;';
+          const zImg = zOv.createEl('img', { attr: { src: './hlm-relations.jpg', alt: '《红楼梦》人物关系全景图' } });
+          zImg.style.cssText = 'max-width:100%;height:auto;border-radius:10px;box-shadow:0 8px 32px rgba(0,0,0,0.5);';
+          zOv.onclick = () => zOv.remove();
+        };
+      }
 
       const groups = (this.activeBook && this.activeBook.relations) || [
         {
