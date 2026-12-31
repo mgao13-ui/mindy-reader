@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v321';
+  const APP_VERSION = 'v322';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -4571,9 +4571,11 @@ ${hist}
         this.openKeyModal(document.querySelector('.mr-root'));
         throw new Error('请先在设置里填入 Gemini API Key');
       }
-      const models = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-2.5-flash'];
+      const picked = localStorage.getItem('mr_reader_gemini_model') || localStorage.getItem('mr_kr_ai_model') || 'gemini-3.5-flash-lite';
+      const baseList = [picked, 'gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-flash-lite-latest', 'gemini-flash-latest'];
+      const models = [...new Set(baseList.filter(Boolean))];
       let lastErr = '请求失败';
-      for (const m of models) {
+      const tryModel = async (m) => {
         const ctrl = new AbortController();
         const tm = setTimeout(() => ctrl.abort(), 30000);
         try {
@@ -4586,25 +4588,44 @@ ${hist}
           if (res.ok) {
             const j = await res.json();
             const txt = j?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
-            if (txt) return txt;
+            if (txt) return { ok: true, txt };
+            return { ok: false, err: '空回复', retry: true };
           } else {
             const err = await res.json().catch(() => ({}));
             const rawMsg = err?.error?.message || `HTTP ${res.status}`;
             if (res.status === 429 || /quota|exhausted/i.test(rawMsg)) {
-              lastErr = '⚠️ Gemini API 额度已用完或触发限流，请稍后再试或更换 Key';
-              continue;
+              return { ok: false, err: '⚠️ Gemini API 额度已用完或触发限流，请稍后再试或更换 Key', retry: true };
             }
-            lastErr = rawMsg;
-            if (res.status !== 503 && res.status !== 404) break;
+            return { ok: false, err: rawMsg, retry: true };
           }
         } catch (e) {
-          lastErr = e && e.name === 'AbortError' ? '请求超时（30秒），请检查网络后重试' : (e?.message || '网络请求失败');
-          if (e && e.name === 'AbortError') continue;
-          break;
+          const msg = e && e.name === 'AbortError' ? '请求超时（30秒），请检查网络后重试' : (e?.message || '网络请求失败');
+          return { ok: false, err: msg, retry: true };
         } finally {
           clearTimeout(tm);
         }
+      };
+      for (const m of models) {
+        const r = await tryModel(m);
+        if (r.ok) return r.txt;
+        lastErr = r.err;
       }
+      // Live discovery fallback from /v1beta/models
+      try {
+        const lr = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+        if (lr.ok) {
+          const lj = await lr.json();
+          const cands = (lj.models || [])
+            .filter(x => (x.supportedGenerationMethods || []).includes('generateContent'))
+            .map(x => (x.name || '').replace(/^models\//, ''))
+            .filter(n => /gemini/i.test(n) && !/embedding|tts|image|2\.0|2\.5-flash-lite/i.test(n) && !models.includes(n));
+          for (const m of cands.slice(0, 3)) {
+            const r = await tryModel(m);
+            if (r.ok) return r.txt;
+            lastErr = r.err;
+          }
+        }
+      } catch (_) {}
       throw new Error(lastErr);
     }
 
@@ -4617,6 +4638,25 @@ ${hist}
 
       sheet.createDiv({ cls: 'mr-pref-lbl', text: 'Gemini API Key（仅存本机浏览器，用于“🤖 回复”当场批复）' });
       const gInp = sheet.createEl('input', { cls: 'mr-login-inp', attr: { type: 'password', placeholder: '粘贴 Gemini API Key…', value: gh.geminiKey() } });
+
+      sheet.createDiv({ cls: 'mr-pref-lbl', text: 'Gemini 模型版本（默认 3.5-flash-lite）' });
+      const mRow = sheet.createDiv('mr-chip-row');
+      mRow.style.marginBottom = '8px';
+      let chosenModel = localStorage.getItem('mr_reader_gemini_model') || 'gemini-3.5-flash-lite';
+      [
+        ['gemini-3.5-flash-lite', '3.5-flash-lite（推荐）'],
+        ['gemini-3.5-flash', '3.5-flash'],
+        ['gemini-flash-lite-latest', 'flash-lite-latest'],
+        ['gemini-flash-latest', 'flash-latest'],
+      ].forEach(([mId, mLbl]) => {
+        const b = mRow.createEl('button', { cls: 'mr-chip' + (chosenModel === mId ? ' on' : ''), text: mLbl });
+        b.onclick = () => {
+          chosenModel = mId;
+          localStorage.setItem('mr_reader_gemini_model', mId);
+          mRow.querySelectorAll('.mr-chip').forEach(x => x.classList.remove('on'));
+          b.classList.add('on');
+        };
+      });
 
       sheet.createDiv({ cls: 'mr-pref-lbl', text: '🤖 回复人设 Prompt（可一键选，也可自定义）' });
       const pChips = sheet.createDiv('mr-chip-row');
