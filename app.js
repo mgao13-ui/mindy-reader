@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v307';
+  const APP_VERSION = 'v308';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -4703,6 +4703,8 @@ ${hist}
           location.replace(u.toString());
         });
         addItem('API 与同步设置', () => this.openKeyModal(root));
+        const verRow = pop.createDiv({ cls: 'mr-dim', text: `当前版本 ${APP_VERSION}` });
+        verRow.style.cssText = 'padding:6px 12px 4px;font-size:11.5px;border-top:1px solid var(--background-modifier-border);margin-top:4px;opacity:0.75;';
         const closePop = (e2) => {
           if (!pop.contains(e2.target) && e2.target !== homeMoreBtn) {
             pop.remove();
