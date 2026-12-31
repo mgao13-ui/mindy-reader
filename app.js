@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v331';
+  const APP_VERSION = 'v332';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -3965,7 +3965,7 @@ ${hist}
       addSlider('fontSize', '字号', tpInit.fontSize, 13, 28, 1, 'px');
       addSlider('lineHeight', '行间距', tpInit.lineHeight, 1.3, 2.4, 0.05, '');
       addSlider('paraGap', '段间距', tpInit.paraGap, 0, 28, 2, 'px');
-      addSlider('padY', '上下边距', tpInit.padY, 8, 48, 2, 'px');
+      addSlider('padY', '上下边距', tpInit.padY, 8, 96, 2, 'px');
       if (isA4Book) addSlider('sheetPadX', '左右边距', tpInit.sheetPadX, 40, 240, 10, 'px');
       else addSlider('padX', '左右边距', tpInit.padX, 12, 56, 2, 'px');
 
