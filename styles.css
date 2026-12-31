@@ -1419,6 +1419,25 @@ html, body, #app {
   font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
 }
 .mr-pref-lbl { font-size: 12.5px; color: var(--text-muted); margin: 12px 0 8px; }
+.mr-pref-sec {
+  margin-bottom: 10px; border-radius: 14px;
+  background: color-mix(in srgb, var(--background-secondary) 68%, transparent);
+  border: 1px solid var(--background-modifier-border);
+  overflow: hidden;
+}
+.mr-pref-sum {
+  list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 14px; font-size: 14px; font-weight: 600; color: var(--text-normal);
+  user-select: none; -webkit-user-select: none;
+}
+.mr-pref-sum::-webkit-details-marker { display: none; }
+.mr-pref-val {
+  font-size: 12px; font-weight: 400; color: var(--text-muted); margin-left: auto; padding-left: 10px;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.mr-pref-val::after { content: '▾'; font-size: 11px; transition: transform 0.16s; }
+.mr-pref-sec[open] .mr-pref-val::after { transform: rotate(180deg); }
+.mr-pref-body { padding: 2px 14px 14px; border-top: 1px solid color-mix(in srgb, var(--background-modifier-border) 55%, transparent); }
 .mr-chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .mr-chip {
   padding: 8px 14px; border-radius: 12px; border: 1px solid transparent !important;

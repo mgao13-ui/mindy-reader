@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v316';
+  const APP_VERSION = 'v317';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -3657,13 +3657,24 @@ ${hist}
       hd.createDiv({ cls: 'mr-sheet-title', text: '排版与阅读' });
       const clsBtn = hd.createEl('button', { cls: 'mr-sheet-x', text: '✕' });
 
+      const mkSec = (title, initVal, openDef = false) => {
+        const det = sheet.createEl('details', { cls: 'mr-pref-sec' });
+        if (openDef) det.open = true;
+        const sum = det.createEl('summary', { cls: 'mr-pref-sum' });
+        sum.createSpan({ text: title });
+        const valEl = sum.createSpan({ cls: 'mr-pref-val', text: initVal });
+        const body = det.createDiv('mr-pref-body');
+        return { det, valEl, body };
+      };
+
       // 0. 阅读模式（A4 笔记版默认 / 手机纯读不分页 / 仿真翻页）
-      sheet.createDiv({ cls: 'mr-pref-lbl', text: '阅读模式' });
-      const pmRow = sheet.createDiv('mr-chip-row');
       const modes = [['a4', '📄 A4 笔记版'], ['flow', '📱 纯净流式（App 版）'], ['page', '📖 仿真翻页']];
+      const curMode = cfg.pageMode === 'page' ? 'page' : (this.isMobileFitActive() ? 'flow' : 'a4');
+      const secMode = mkSec('阅读模式', (modes.find(m => m[0] === curMode) || modes[0])[1], false);
+      const pmRow = secMode.body.createDiv('mr-chip-row');
+      pmRow.style.marginTop = '10px';
       modes.forEach(([val, lbl]) => {
-        const cur = cfg.pageMode === 'page' ? 'page' : (this.isMobileFitActive() ? 'flow' : 'a4');
-        const b = pmRow.createEl('button', { cls: 'mr-chip' + (cur === val ? ' on' : ''), text: lbl });
+        const b = pmRow.createEl('button', { cls: 'mr-chip' + (curMode === val ? ' on' : ''), text: lbl });
         b.onclick = () => {
           cfg.pageMode = val === 'page' ? 'page' : (val === 'flow' ? 'flow' : 'scroll');
           if (window.innerWidth <= 560) {
@@ -3671,54 +3682,33 @@ ${hist}
           }
           pmRow.querySelectorAll('.mr-chip').forEach(x => x.classList.remove('on'));
           b.classList.add('on');
+          secMode.valEl.textContent = lbl;
         };
       });
 
-      // 1. 字体
-      sheet.createDiv({ cls: 'mr-pref-lbl', text: '字体' });
-      const fRow = sheet.createDiv('mr-chip-row');
-      [
+      // 1. 字体与手写体
+      const mainFonts = [
         { id: 'jinghua', label: '京華老宋体' },
         { id: 'songti', label: '宋体衬线' },
         { id: 'default', label: '跟随系统' },
-      ].forEach(f => {
+      ];
+      const curMainFont = (mainFonts.find(f => f.id === cfg.fontFamily) || mainFonts[0]).label;
+      const secFont = mkSec('字体与手写体', curMainFont, false);
+      secFont.body.createDiv({ cls: 'mr-pref-lbl', text: '正文字体' });
+      const fRow = secFont.body.createDiv('mr-chip-row');
+      mainFonts.forEach(f => {
         const b = fRow.createEl('button', { cls: 'mr-chip' + (cfg.fontFamily === f.id ? ' on' : ''), text: f.label });
         b.onclick = () => {
           cfg.fontFamily = f.id;
           fRow.querySelectorAll('.mr-chip').forEach(x => x.classList.remove('on'));
           b.classList.add('on');
+          secFont.valEl.textContent = f.label;
           this.applyLivePrefs();
         };
       });
 
-      // 2. 明暗与纸纹背景（黑/白模式都可选）
-      sheet.createDiv({ cls: 'mr-pref-lbl', text: '背景与纸纹（日读 / 夜读皆可选）' });
-      const bgRow = sheet.createDiv('mr-chip-row');
-      const autoBtn = bgRow.createEl('button', { cls: 'mr-chip' + (cfg.themeMode === 'auto' ? ' on' : ''), text: '🖥️ 跟随系统' });
-      const lightBtn = bgRow.createEl('button', { cls: 'mr-chip' + (cfg.themeMode !== 'auto' && !cfg.bgDark ? ' on' : ''), text: '☀️ 日读' });
-      const darkBtn = bgRow.createEl('button', { cls: 'mr-chip' + (cfg.themeMode !== 'auto' && cfg.bgDark ? ' on' : ''), text: '🌙 夜读' });
-      autoBtn.onclick = () => { cfg.themeMode = 'auto'; autoBtn.classList.add('on'); lightBtn.classList.remove('on'); darkBtn.classList.remove('on'); this.applyLivePrefs(); this.saveAll(false); };
-      lightBtn.onclick = () => { cfg.themeMode = 'light'; cfg.bgDark = false; lightBtn.classList.add('on'); darkBtn.classList.remove('on'); autoBtn.classList.remove('on'); this.applyLivePrefs(); this.saveAll(false); };
-      darkBtn.onclick = () => { cfg.themeMode = 'dark'; cfg.bgDark = true; darkBtn.classList.add('on'); lightBtn.classList.remove('on'); autoBtn.classList.remove('on'); this.applyLivePrefs(); this.saveAll(false); };
-
-      const pRow = sheet.createDiv('mr-paper-row');
-      PAPER_WALLPAPERS.forEach(p => {
-        const sw = pRow.createEl('button', { cls: 'mr-paper-sw' + (cfg.bgPaper === p.id ? ' on' : '') });
-        const dot = sw.createSpan('mr-paper-dot');
-        dot.style.background = p.id === 'system' ? 'linear-gradient(135deg, #FFFFFF 50%, #1C1C1E 50%)' : p.bg;
-        if (p.file && this.paperUrls[p.file]) dot.style.backgroundImage = `url("${this.paperUrls[p.file]}")`;
-        sw.createSpan({ text: p.label });
-        sw.onclick = () => {
-          cfg.bgMode = 'paper'; cfg.bgPaper = p.id;
-          pRow.querySelectorAll('.mr-paper-sw').forEach(x => x.classList.remove('on'));
-          sw.classList.add('on');
-          this.applyLivePrefs();
-        };
-      });
-
-      // 3. 对话气泡样式与仿生阅读
-      sheet.createDiv({ cls: 'mr-pref-lbl', text: this.activeBook ? '评论 / 批注手写字体（仅针对本书）' : '评论 / 批注手写字体' });
-      const cfRow = sheet.createDiv('mr-chip-row');
+      secFont.body.createDiv({ cls: 'mr-pref-lbl', text: this.activeBook ? '评论 / 批注手写字体（仅针对本书）' : '评论 / 批注手写字体' });
+      const cfRow = secFont.body.createDiv('mr-chip-row');
       const curCf = this.curCommentFont();
       [['my', '✍️ 默认手写'], ['weiwandai', '🖋️ 我们未完待续'], ['danren', '✏️ 淡人的低饱和'], ['ziyoushi', '🌸 爱的自由诗']].forEach(([val, lbl]) => {
         const b = cfRow.createEl('button', { cls: 'mr-chip' + (curCf === val ? ' on' : ''), text: lbl });
@@ -3732,27 +3722,61 @@ ${hist}
         };
       });
 
-      sheet.createDiv({ cls: 'mr-pref-lbl', text: '对话气泡与阅读辅助' });
-      const bubRow = sheet.createDiv('mr-chip-row');
-      [['color', '🖋️ 彩字对话'], ['ios', '💬 iOS 短信'], ['paper', '🖋️ 纸面批注'], ['card', '💬 极简卡片'], ['note', '💬 便利贴'], ['off', '关闭气泡']].forEach(([val, lbl]) => {
-        const curVal = cfg.bubbleEnabled ? (cfg.bubbleStyle || 'ios') : 'off';
-        const b = bubRow.createEl('button', { cls: 'mr-chip' + (curVal === val ? ' on' : ''), text: lbl });
+      // 2. 明暗与纸纹背景（黑/白模式都可选）
+      const themeTxt = () => cfg.themeMode === 'auto' ? '跟随系统' : (cfg.bgDark ? '夜读' : '日读');
+      const paperTxt = () => (PAPER_WALLPAPERS.find(p => p.id === cfg.bgPaper) || PAPER_WALLPAPERS[0]).label;
+      const secBg = mkSec('背景与纸纹', `${themeTxt()} · ${paperTxt()}`, false);
+      secBg.body.createDiv({ cls: 'mr-pref-lbl', text: '日读 / 夜读' });
+      const bgRow = secBg.body.createDiv('mr-chip-row');
+      const autoBtn = bgRow.createEl('button', { cls: 'mr-chip' + (cfg.themeMode === 'auto' ? ' on' : ''), text: '🖥️ 跟随系统' });
+      const lightBtn = bgRow.createEl('button', { cls: 'mr-chip' + (cfg.themeMode !== 'auto' && !cfg.bgDark ? ' on' : ''), text: '☀️ 日读' });
+      const darkBtn = bgRow.createEl('button', { cls: 'mr-chip' + (cfg.themeMode !== 'auto' && cfg.bgDark ? ' on' : ''), text: '🌙 夜读' });
+      autoBtn.onclick = () => { cfg.themeMode = 'auto'; autoBtn.classList.add('on'); lightBtn.classList.remove('on'); darkBtn.classList.remove('on'); secBg.valEl.textContent = `${themeTxt()} · ${paperTxt()}`; this.applyLivePrefs(); this.saveAll(false); };
+      lightBtn.onclick = () => { cfg.themeMode = 'light'; cfg.bgDark = false; lightBtn.classList.add('on'); darkBtn.classList.remove('on'); autoBtn.classList.remove('on'); secBg.valEl.textContent = `${themeTxt()} · ${paperTxt()}`; this.applyLivePrefs(); this.saveAll(false); };
+      darkBtn.onclick = () => { cfg.themeMode = 'dark'; cfg.bgDark = true; darkBtn.classList.add('on'); lightBtn.classList.remove('on'); autoBtn.classList.remove('on'); secBg.valEl.textContent = `${themeTxt()} · ${paperTxt()}`; this.applyLivePrefs(); this.saveAll(false); };
+
+      secBg.body.createDiv({ cls: 'mr-pref-lbl', text: '纸张纹理' });
+      const pRow = secBg.body.createDiv('mr-paper-row');
+      PAPER_WALLPAPERS.forEach(p => {
+        const sw = pRow.createEl('button', { cls: 'mr-paper-sw' + (cfg.bgPaper === p.id ? ' on' : '') });
+        const dot = sw.createSpan('mr-paper-dot');
+        dot.style.background = p.id === 'system' ? 'linear-gradient(135deg, #FFFFFF 50%, #1C1C1E 50%)' : p.bg;
+        if (p.file && this.paperUrls[p.file]) dot.style.backgroundImage = `url("${this.paperUrls[p.file]}")`;
+        sw.createSpan({ text: p.label });
+        sw.onclick = () => {
+          cfg.bgMode = 'paper'; cfg.bgPaper = p.id;
+          pRow.querySelectorAll('.mr-paper-sw').forEach(x => x.classList.remove('on'));
+          sw.classList.add('on');
+          secBg.valEl.textContent = `${themeTxt()} · ${p.label}`;
+          this.applyLivePrefs();
+        };
+      });
+
+      // 3. 对话气泡与阅读辅助
+      const bubOpts = [['color', '🖋️ 彩字对话'], ['ios', '💬 iOS 短信'], ['paper', '🖋️ 纸面批注'], ['card', '💬 极简卡片'], ['note', '💬 便利贴'], ['off', '关闭气泡']];
+      const curBubVal = cfg.bubbleEnabled ? (cfg.bubbleStyle || 'ios') : 'off';
+      const secAssist = mkSec('对话气泡与阅读辅助', (bubOpts.find(x => x[0] === curBubVal) || bubOpts[1])[1], false);
+      secAssist.body.createDiv({ cls: 'mr-pref-lbl', text: '批注气泡样式' });
+      const bubRow = secAssist.body.createDiv('mr-chip-row');
+      bubOpts.forEach(([val, lbl]) => {
+        const b = bubRow.createEl('button', { cls: 'mr-chip' + (curBubVal === val ? ' on' : ''), text: lbl });
         b.onclick = () => {
           if (val === 'off') cfg.bubbleEnabled = false;
           else { cfg.bubbleEnabled = true; cfg.bubbleStyle = val; }
           bubRow.querySelectorAll('.mr-chip').forEach(x => x.classList.remove('on'));
           b.classList.add('on');
+          secAssist.valEl.textContent = lbl;
         };
       });
       if (this.activeBook) {
         const st = this.bookState(this.activeBook.vaultPath);
         st.chapterBubbleEnabled = st.chapterBubbleEnabled || {};
         const chOv = st.chapterBubbleEnabled[this.idx];
-        const ovRow = sheet.createDiv('mr-chip-row');
+        const ovRow = secAssist.body.createDiv('mr-chip-row');
         ovRow.style.marginTop = '8px';
-        const curMode = typeof chOv === 'boolean' ? (chOv ? 'on' : 'off') : 'auto';
+        const curModeB = typeof chOv === 'boolean' ? (chOv ? 'on' : 'off') : 'auto';
         [['auto', `第${this.idx + 1}章：跟随全书`], ['on', '仅本章开气泡'], ['off', '仅本章关气泡']].forEach(([val, lbl]) => {
-          const b = ovRow.createEl('button', { cls: 'mr-chip' + (curMode === val ? ' on' : ''), text: lbl });
+          const b = ovRow.createEl('button', { cls: 'mr-chip' + (curModeB === val ? ' on' : ''), text: lbl });
           b.onclick = () => {
             if (val === 'auto') delete st.chapterBubbleEnabled[this.idx];
             else st.chapterBubbleEnabled[this.idx] = (val === 'on');
@@ -3761,7 +3785,7 @@ ${hist}
           };
         });
       }
-      const featRow = sheet.createDiv('mr-chip-row');
+      const featRow = secAssist.body.createDiv('mr-chip-row');
       featRow.style.marginTop = '10px';
       const bioBtn = featRow.createEl('button', { cls: 'mr-chip' + (cfg.bionic ? ' on' : ''), text: `仿生阅读 ${cfg.bionic ? '开' : '关'}` });
       bioBtn.onclick = () => { cfg.bionic = !cfg.bionic; bioBtn.classList.toggle('on', !!cfg.bionic); bioBtn.textContent = `仿生阅读 ${cfg.bionic ? '开' : '关'}`; };
@@ -3782,6 +3806,8 @@ ${hist}
       let typoScope = this.activeBook ? 'chap' : 'global';
       const isA4Book = !!(this.activeBook && !/活着/.test(this.activeBook.title || '') && (cfg.pageMode === 'page' || !this.isMobileFitActive()));
       const sliders = [];
+      const tpSummary = this.activeBook ? this.curTypoPrefs(this.idx) : { fontSize: cfg.fontSize || 17, lineHeight: cfg.lineHeight || 1.85 };
+      const secTypo = mkSec('字号与间距', `${tpSummary.fontSize}px · ${tpSummary.lineHeight}`, true);
       const syncSliders = () => {
         const tpCur = (typoScope === 'chap' || typoScope === 'fromHere') ? this.curTypoPrefs(this.idx) : {
           fontSize: cfg.fontSize || 17, lineHeight: cfg.lineHeight || 1.85,
@@ -3792,10 +3818,11 @@ ${hist}
           inp.value = String(tpCur[k]);
           vEl.textContent = `${tpCur[k]}${unit}`;
         });
+        secTypo.valEl.textContent = `${tpCur.fontSize}px · ${tpCur.lineHeight}`;
       };
       if (this.activeBook) {
-        sheet.createDiv({ cls: 'mr-pref-lbl', text: '字号与间距生效范围' });
-        const scRow = sheet.createDiv('mr-chip-row');
+        secTypo.body.createDiv({ cls: 'mr-pref-lbl', text: '生效范围' });
+        const scRow = secTypo.body.createDiv('mr-chip-row');
         const chapChip = scRow.createEl('button', { cls: 'mr-chip on', text: `📍 仅本回（第 ${this.idx + 1} 章）` });
         const fromHereChip = scRow.createEl('button', { cls: 'mr-chip', text: '⏩ 本章到结尾' });
         const globChip = scRow.createEl('button', { cls: 'mr-chip', text: '🌐 应用到全局' });
@@ -3877,7 +3904,7 @@ ${hist}
         }
       };
       const addSlider = (key, label, val, min, max, step, unit) => {
-        const box = sheet.createDiv('mr-slider-box');
+        const box = secTypo.body.createDiv('mr-slider-box');
         const top = box.createDiv('mr-slider-top');
         top.createSpan({ text: label });
         const vEl = top.createSpan({ cls: 'mr-slider-val', text: `${val}${unit}` });
