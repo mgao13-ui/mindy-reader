@@ -3323,10 +3323,15 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       .filter(e => !q || (e.kr + ' ' + e.zh).toLowerCase().includes(q))
       .sort((a, b) => this.getErrorWeight(b.kr) - this.getErrorWeight(a.kr));
     if (pinned.length) {
-      const pSec = $('div', 'mdl-sec');
-      pSec.append(`⭐ 标星易错词（置顶 ${pinned.length} · 按权重排序）`);
-      wrap.appendChild(pSec);
-      const chips = $('div', 'mks-chips');
+      if (typeof this._starExpanded !== 'boolean') this._starExpanded = window.innerWidth > 720;
+      const pCard = $('div', 'mks-star-card');
+      const pHd = $('button', 'mks-star-hd');
+      const pLeft = $('span', 'mks-star-title', `⭐ 标星易错词`);
+      const pRight = $('span', 'mks-star-meta', `${pinned.length} 词 ${this._starExpanded ? '▾' : '▸'}`);
+      pHd.append(pLeft, pRight);
+      pCard.appendChild(pHd);
+      const chips = $('div', 'mks-chips mks-star-body');
+      if (!this._starExpanded) chips.style.display = 'none';
       pinned.forEach(e => {
         const w = this.getErrorWeight(e.kr);
         const b = $('button', 'mks-chip star', `${e.kr}${e.zh ? ' ' + e.zh : ''} ×${w}`);
@@ -3334,7 +3339,13 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
         b.onclick = () => { this.speak(e.kr); this.lookupWord(e.kr, e.zh || ''); };
         chips.appendChild(b);
       });
-      wrap.appendChild(chips);
+      pHd.onclick = () => {
+        this._starExpanded = !this._starExpanded;
+        chips.style.display = this._starExpanded ? 'flex' : 'none';
+        pRight.textContent = `${pinned.length} 词 ${this._starExpanded ? '▾' : '▸'}`;
+      };
+      pCard.appendChild(chips);
+      wrap.appendChild(pCard);
     }
 
     const entries = allEntries.filter(e =>
