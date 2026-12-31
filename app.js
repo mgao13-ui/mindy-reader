@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v320';
+  const APP_VERSION = 'v321';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -2741,7 +2741,9 @@
         if (isNew && !st.annotations.some(x => x.id === ann.id)) st.annotations.push(ann);
         if (v) { ann.messages.push({ author: 'me', text: v, ts: Date.now(), ...(hideQuestionOnPage ? { hideOnPage: true } : {}) }); ta.value = ''; renderMsgs(); }
         if (!ann.messages.length) { Notice('先写一句你的想法吧～'); return; }
-        aiBtn.disabled = true; aiOnlyBtn.disabled = true; aiBtn.textContent = '思考中…';
+        aiBtn.disabled = true; aiOnlyBtn.disabled = true; aiBtn.textContent = '后台思考中…';
+        this.saveAll();
+        Notice('已转入后台思考，可关闭继续看书 ✨', 1800);
         try {
           const ch = this.activeBook.chapters[this.idx] || {};
           const chapKey = (ch.title || '').trim();
@@ -2765,11 +2767,22 @@ ${hist}
 请直接给出下一句回复（不要加前缀）：`;
           const reply = await this.askGemini(prompt);
           ann.messages.push({ author: '🤖', text: reply, ts: Date.now(), hideOnPage: true });
-          await this.saveAll(); renderMsgs();
+          await this.saveAll();
+          if (ov.isConnected) renderMsgs();
+          else this.render();
+          this.showAiToast('🤖 AI 已回复，点击查看 ›', () => {
+            const r = document.querySelector('.mr-root');
+            if (r) this.openAnnotPanel(r, ann, false);
+          });
         } catch (e) {
-          Notice(e.message || 'AI 回复失败');
+          this.showAiToast(`⚠️ 回复失败：${e.message || '请稍后重试'}（点击查看）`, () => {
+            const r = document.querySelector('.mr-root');
+            if (r) this.openAnnotPanel(r, ann, false);
+          }, true);
         } finally {
-          aiBtn.disabled = false; aiOnlyBtn.disabled = false; aiBtn.textContent = '🤖 回复';
+          if (ov.isConnected) {
+            aiBtn.disabled = false; aiOnlyBtn.disabled = false; aiBtn.textContent = '🤖 回复';
+          }
         }
       };
       const aiBtn = acts.createEl('button', { cls: 'mr-btn', text: '🤖 回复' });
@@ -3623,7 +3636,8 @@ ${hist}
       chAiBtn.onclick = async () => {
         const val = ta.value.trim();
         if (!val) { Notice('先写一点这一章的感想吧～'); return; }
-        chAiBtn.disabled = true; chAiBtn.textContent = '思考中…';
+        chAiBtn.disabled = true; chAiBtn.textContent = '后台思考中…';
+        Notice('已转入后台思考，可关闭继续看书 ✨', 1800);
         try {
           const ch = this.activeBook.chapters[this.idx] || {};
           const excerpt = (ch.paras || []).slice(0, 6).join('\n').slice(0, 500);
@@ -3632,9 +3646,15 @@ ${hist}
           const reply = await this.askGemini(prompt);
           st.chapterNotes[this.idx] = `${val}\n\n🤖：${reply}`;
           st.chapterNoteColors[this.idx] = chosenCol;
-          await this.saveAll(); ov.remove(); this.render();
+          await this.saveAll();
+          if (ov.isConnected) ov.remove();
+          this.render();
+          this.showAiToast('🤖 章末 AI 已回复，点击查看 ›', () => {
+            const r = document.querySelector('.mr-root');
+            if (r) this.openChapterNoteModal(r);
+          });
         } catch (e) {
-          Notice(e.message || 'AI 回复失败');
+          this.showAiToast(`⚠️ 回复失败：${e.message || '请稍后重试'}`, null, true);
         } finally {
           chAiBtn.disabled = false; chAiBtn.textContent = '🤖 回复';
         }
@@ -4522,6 +4542,27 @@ ${hist}
       };
       inp.oncancel = cleanup;
       inp.click();
+    }
+
+    showAiToast(msg, onClick, isErr = false) {
+      document.querySelectorAll('.mr-ai-toast').forEach(x => x.remove());
+      const t = document.createElement('div');
+      t.className = 'mr-ai-toast';
+      t.style.cssText = `position:fixed;top:calc(16px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:999px;font-size:13px;font-weight:500;max-width:88vw;box-shadow:0 8px 28px rgba(0,0,0,0.22);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);cursor:${onClick ? 'pointer' : 'default'};background:${isErr ? 'rgba(195,45,45,0.94)' : 'rgba(28,28,30,0.92)'};color:#fff;`;
+      const lbl = document.createElement('span');
+      lbl.textContent = msg;
+      lbl.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+      t.appendChild(lbl);
+      const x = document.createElement('span');
+      x.textContent = '✕';
+      x.style.cssText = 'opacity:0.7;font-size:12px;padding:0 2px;cursor:pointer;flex-shrink:0;';
+      x.onclick = (e) => { e.stopPropagation(); t.remove(); };
+      t.appendChild(x);
+      if (onClick) {
+        t.onclick = () => { t.remove(); onClick(); };
+      }
+      document.body.appendChild(t);
+      setTimeout(() => { if (t.isConnected) t.remove(); }, 8000);
     }
 
     async askGemini(prompt) {
