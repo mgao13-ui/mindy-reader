@@ -1357,7 +1357,7 @@ html, body, #app {
 .mr-spine-row { display: flex; align-items: flex-end; gap: 20px; padding: 12px 14px 12px; min-height: 162px; }
 .mr-spine-row.mr-covers-grid {
   display: grid; grid-template-columns: repeat(var(--mr-cols, 4), minmax(0, 1fr));
-  align-items: end; gap: 12px; padding: 12px 10px; min-height: 0;
+  align-items: end; gap: 12px; padding: 10px 4px; min-height: 0;
 }
 .mr-spine-row.mr-covers-grid .mr-spine {
   width: 100%; height: auto; aspect-ratio: 106 / 150;
@@ -2128,9 +2128,10 @@ html, body, #app {
   .mr-more-mobile-only { display: none !important; }
 }
 @media (max-width: 720px) {
-  .mr-shelf { padding: 14px 12px 96px !important; overflow-x: hidden !important; }
-  .mr-spine-row:not(.mr-spines-mode) { gap: 12px; padding: 10px 4px; justify-content: flex-start; }
-  .mr-spine-row:not(.mr-spines-mode) .mr-spine {
+  .mr-shelf { padding: 14px 10px 96px !important; overflow-x: hidden !important; }
+  .mr-spine-row.mr-covers-grid { gap: 10px; padding: 10px 2px; }
+  .mr-spine-row:not(.mr-spines-mode):not(.mr-covers-grid) { gap: 12px; padding: 10px 4px; justify-content: flex-start; }
+  .mr-spine-row:not(.mr-spines-mode):not(.mr-covers-grid) .mr-spine {
     width: calc((100% - 24px) / 3);
     max-width: 106px;
     height: auto;
@@ -2603,13 +2604,51 @@ html, body {
 }
 
 /* 番茄读书式听书逐句高亮 & 悬浮控制条 */
+/* Character relations markdown & inline paragraph translation */
+.mr-char-md { font-size: 13.5px; line-height: 1.65; color: var(--text-normal); }
+.mr-char-md h1, .mr-char-md h2 { font-size: 14px; font-weight: 700; margin: 14px 0 6px; color: var(--interactive-accent, #007AFF); }
+.mr-char-md h3 { font-size: 13.5px; font-weight: 600; margin: 10px 0 4px; }
+.mr-char-md ul { margin: 4px 0 8px; padding-left: 18px; }
+.mr-char-md li { margin: 3px 0; }
+.mr-char-md blockquote { margin: 10px 0; padding: 8px 12px; border-left: 3px solid var(--interactive-accent, #007AFF); background: var(--background-secondary); border-radius: 6px; color: var(--text-muted); font-size: 13px; }
+.mr-para-trans-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  margin-left: 6px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary); color: var(--text-muted); font-size: 11px; line-height: 1.4;
+  cursor: pointer; vertical-align: middle; user-select: none;
+}
+.mr-para-trans-btn.on { background: var(--interactive-accent, #007AFF); color: #fff; border-color: transparent; }
+.mr-para-trans {
+  margin: 4px 0 10px; padding: 8px 12px; border-radius: 10px;
+  background: var(--background-secondary); border-left: 3px solid var(--interactive-accent, #007AFF);
+  font-size: 0.92em; line-height: 1.7; color: var(--text-normal); opacity: 0.92;
+}
 .mr-tts-sent.mr-tts-active {
   background: color-mix(in srgb, #FFD54F 42%, transparent);
   border-radius: 4px;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
-.mr-root.mr-is-dark .mr-tts-sent.mr-tts-active {
+.mr-root.mr-is-dark /* Character relations markdown & inline paragraph translation */
+.mr-char-md { font-size: 13.5px; line-height: 1.65; color: var(--text-normal); }
+.mr-char-md h1, .mr-char-md h2 { font-size: 14px; font-weight: 700; margin: 14px 0 6px; color: var(--interactive-accent, #007AFF); }
+.mr-char-md h3 { font-size: 13.5px; font-weight: 600; margin: 10px 0 4px; }
+.mr-char-md ul { margin: 4px 0 8px; padding-left: 18px; }
+.mr-char-md li { margin: 3px 0; }
+.mr-char-md blockquote { margin: 10px 0; padding: 8px 12px; border-left: 3px solid var(--interactive-accent, #007AFF); background: var(--background-secondary); border-radius: 6px; color: var(--text-muted); font-size: 13px; }
+.mr-para-trans-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  margin-left: 6px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary); color: var(--text-muted); font-size: 11px; line-height: 1.4;
+  cursor: pointer; vertical-align: middle; user-select: none;
+}
+.mr-para-trans-btn.on { background: var(--interactive-accent, #007AFF); color: #fff; border-color: transparent; }
+.mr-para-trans {
+  margin: 4px 0 10px; padding: 8px 12px; border-radius: 10px;
+  background: var(--background-secondary); border-left: 3px solid var(--interactive-accent, #007AFF);
+  font-size: 0.92em; line-height: 1.7; color: var(--text-normal); opacity: 0.92;
+}
+.mr-tts-sent.mr-tts-active {
   background: color-mix(in srgb, #5AC8FA 28%, transparent);
 }
 .mr-tts-bar {

@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v357';
+  const APP_VERSION = 'v358';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -729,6 +729,9 @@
         }
         if (Array.isArray(list)) {
           const storySet = new Set(list.filter(x => x.name.endsWith('.story.json')).map(x => x.name));
+          const charMdSet = new Set(list.filter(x => x.name.endsWith('.characters.md')).map(x => x.name));
+          const charImgSet = new Set(list.filter(x => x.name.endsWith('.characters.png')).map(x => x.name));
+          const transSet = new Set(list.filter(x => x.name.endsWith('.translation.json')).map(x => x.name));
           this.bookEntries = list
             .filter(x => /\.(epub|txt)$/i.test(x.name))
             .map(x => {
@@ -738,7 +741,10 @@
                 title: cleanBookTitle(base),
                 repoPath: `books/${x.name}`,
                 vaultPath: `04-兴趣/图书/${x.name}`,
-                storyPath: storySet.has(`${base}.story.json`) ? `books/${base}.story.json` : null
+                storyPath: storySet.has(`${base}.story.json`) ? `books/${base}.story.json` : null,
+                charMdPath: charMdSet.has(`${base}.characters.md`) ? `books/${base}.characters.md` : null,
+                charImgPath: charImgSet.has(`${base}.characters.png`) ? `books/${base}.characters.png` : null,
+                translationPath: transSet.has(`${base}.translation.json`) ? `books/${base}.translation.json` : null
               };
             });
           localStorage.setItem('mr_book_entries', JSON.stringify(this.bookEntries));
@@ -986,6 +992,7 @@
           parsed = await parseEpub(buf, entry.title);
         }
         let storyByTitle = {}, storyModeType = '', relations = null;
+        let translationChapters = [], charMdText = null, charImgUrl = null;
         if (entry.storyPath) {
           try {
             const sBuf = await gh.fetchRaw(entry.storyPath, false);
@@ -1004,11 +1011,39 @@
             }
           } catch (e) {}
         }
+        if (entry.translationPath) {
+          try {
+            const tBuf = await gh.fetchRaw(entry.translationPath, false);
+            const tj = JSON.parse(new TextDecoder('utf-8').decode(new Uint8Array(tBuf)));
+            const chs = tj && tj.chapters;
+            if (Array.isArray(chs)) {
+              translationChapters = chs.filter(Boolean).map((c, i) => ({ key: c.title || `第${i + 1}章`, title: c.title || `第${i + 1}章`, paras: Array.isArray(c.paras) ? c.paras : [] }));
+            } else if (chs && typeof chs === 'object') {
+              Object.entries(chs).forEach(([k, c]) => {
+                if (!c) return;
+                translationChapters.push({ key: k, title: (c.title || k).trim(), paras: Array.isArray(c.paras) ? c.paras : [] });
+              });
+            }
+          } catch (e) {}
+        }
+        if (entry.charMdPath) {
+          try {
+            const mBuf = await gh.fetchRaw(entry.charMdPath, true);
+            charMdText = new TextDecoder('utf-8').decode(new Uint8Array(mBuf));
+          } catch (e) {}
+        }
+        if (entry.charImgPath) {
+          try {
+            const iBuf = await gh.fetchRaw(entry.charImgPath, true);
+            charImgUrl = URL.createObjectURL(new Blob([iBuf], { type: 'image/png' }));
+          } catch (e) {}
+        }
         const isVernacular = storyModeType === 'vernacular' || /红楼梦/.test(entry.title || '');
-        this.activeBook = Object.assign({}, entry, parsed, { storyByTitle, isVernacular, relations });
+        this.activeBook = Object.assign({}, entry, parsed, { storyByTitle, isVernacular, relations, translationChapters, charMdText, charImgUrl });
         const st = this.bookState(entry.vaultPath);
         st.totalChapters = parsed.chapters.length;
         this.idx = Math.min(st.chapterIdx || 0, Math.max(0, parsed.chapters.length - 1));
+        this.transIdx = Math.min(this.idx, Math.max(0, translationChapters.length - 1));
         this.data.lastActivePath = entry.vaultPath;
         this.startedAt = Date.now();
         this.timerPaused = true;
@@ -1322,10 +1357,15 @@
       if (this.activeBook.isVernacular) {
         const stBtn = top.createEl('button', { cls: 'mr-btn' + (this.storyMode ? ' on' : ''), text: this.storyMode ? '白话' : '原版' });
         stBtn.title = '切换文言原版 / 现代白话文全文';
-        stBtn.onclick = async () => { this.storyMode = !this.storyMode; await this.persistTime(); this.render(); };
+        stBtn.onclick = async () => { this.translationMode = false; this.storyMode = !this.storyMode; await this.persistTime(); this.render(); };
       } else if (Object.keys(this.activeBook.storyByTitle || {}).length) {
         const stBtn = top.createEl('button', { cls: 'mr-btn' + (this.storyMode ? ' on' : ''), text: this.storyMode ? '剧情' : '原版' });
-        stBtn.onclick = async () => { this.storyMode = !this.storyMode; await this.persistTime(); this.render(); };
+        stBtn.onclick = async () => { this.translationMode = false; this.storyMode = !this.storyMode; await this.persistTime(); this.render(); };
+      }
+      if ((this.activeBook.translationChapters || []).length) {
+        const trBtn = top.createEl('button', { cls: 'mr-btn mr-topbar-keep' + (this.translationMode ? ' on' : ''), text: this.translationMode ? '英文' : '中译' });
+        trBtn.title = '切换英文原版 / 中译版';
+        trBtn.onclick = async () => { this.translationMode = !this.translationMode; if (this.translationMode) this.storyMode = false; await this.persistTime(); this.render(); };
       }
       const tocBtn = top.createEl('button', { cls: 'mr-icon-btn' + (this.drawer === 'toc' ? ' on' : ''), text: '☰' });
       tocBtn.title = '目录';
@@ -1370,10 +1410,26 @@
           r.onclick = () => { this.drawer = ''; fn(); };
         };
         if (this.activeBook.isVernacular) {
-          addItem(this.storyMode ? '切换原版' : '切换白话', async () => { this.storyMode = !this.storyMode; await this.persistTime(); this.render(); }, true);
-          addItem('人物关系图', () => { this.render(); this.openRelationsModal(document.querySelector('.mr-root')); });
+          addItem(this.storyMode ? '切换原版' : '切换白话', async () => { this.translationMode = false; this.storyMode = !this.storyMode; await this.persistTime(); this.render(); }, true);
         } else if (Object.keys(this.activeBook.storyByTitle || {}).length) {
-          addItem(this.storyMode ? '切换原版' : '切换剧情', async () => { this.storyMode = !this.storyMode; await this.persistTime(); this.render(); }, true);
+          addItem(this.storyMode ? '切换原版' : '切换剧情', async () => { this.translationMode = false; this.storyMode = !this.storyMode; await this.persistTime(); this.render(); }, true);
+        }
+        if ((this.activeBook.translationChapters || []).length) {
+          addItem(this.translationMode ? '📖 切回英文原版' : '🌐 切换中译版', async () => {
+            this.translationMode = !this.translationMode;
+            if (this.translationMode) this.storyMode = false;
+            await this.persistTime(); this.render();
+          });
+        }
+        if (!this.translationMode && !this.storyMode) {
+          addItem(this.tapTranslateMode ? '🔤 关闭点段即译' : '🔤 开启点段即译（点段落旁「译」）', () => {
+            this.tapTranslateMode = !this.tapTranslateMode;
+            this.render();
+            Notice(this.tapTranslateMode ? '已开启点段即译：点击段落末尾「译」即可展开中文' : '已关闭点段即译');
+          });
+        }
+        if (this.activeBook.isVernacular || this.activeBook.charMdPath || this.activeBook.charImgPath) {
+          addItem('👥 人物关系', () => { this.render(); this.openRelationsModal(document.querySelector('.mr-root')); });
         }
         addItem('目录', () => { this.drawer = 'toc'; this.render(); }, true);
         addItem(`批注列表 (${(st.annotations || []).length})`, () => { this.drawer = 'anns'; this.render(); });
@@ -1659,10 +1715,12 @@
       };
 
       let dlgSide = 'right', prevWasPureDlg = false;
-      const renderPlainParas = (parasList) => {
+      this._openParaTrans = this._openParaTrans || new Set();
+      const renderPlainParas = (parasList, allowTapTrans = false) => {
         parasList.forEach((t, pi) => {
           const pWrap = body.createDiv('mr-para-slot');
           const hasQuote = /[“「][^”」]{1,300}[”」]/.test(t);
+          let targetP = null;
           if (this.isChapterBubbleOn(st, this.idx) && hasQuote) {
             const parts = t.split(/([“「][^”」]{1,300}[”」])/g).filter(Boolean);
             const isPureDlg = parts.length === 1 && /^[“「]/.test(parts[0]);
@@ -1680,16 +1738,84 @@
                 nr.innerHTML = this.paraHtml(part, pi);
               }
             });
+            targetP = p;
           } else {
             prevWasPureDlg = false;
             const p = pWrap.createEl('p');
             p.dataset.para = String(pi);
             p.innerHTML = this.paraHtml(t, pi);
+            targetP = p;
+          }
+          if (allowTapTrans && this.tapTranslateMode && targetP && /[a-zA-Z]{2,}/.test(t)) {
+            const cacheKey = `${this.idx}:${pi}`;
+            st.paraTransCache = st.paraTransCache || {};
+            const isShown = this._openParaTrans.has(cacheKey);
+            const tb = targetP.createEl('button', { cls: 'mr-para-trans-btn' + (isShown ? ' on' : ''), text: '译' });
+            let trBox = null;
+            const showTrans = (txt) => {
+              if (!trBox) trBox = pWrap.createDiv({ cls: 'mr-para-trans', text: txt });
+              else trBox.textContent = txt;
+            };
+            if (isShown && st.paraTransCache[cacheKey]) showTrans(st.paraTransCache[cacheKey]);
+            tb.onclick = async (ev) => {
+              ev.stopPropagation();
+              if (this._openParaTrans.has(cacheKey)) {
+                this._openParaTrans.delete(cacheKey);
+                tb.classList.remove('on');
+                if (trBox) { trBox.remove(); trBox = null; }
+                return;
+              }
+              this._openParaTrans.add(cacheKey);
+              tb.classList.add('on');
+              if (st.paraTransCache[cacheKey]) {
+                showTrans(st.paraTransCache[cacheKey]);
+                return;
+              }
+              if (!gh.geminiKey()) {
+                showTrans('💡 尚未填写 Gemini API Key，无法实时翻译本段；可点击顶栏「中译」阅读现成中文译本。');
+                return;
+              }
+              showTrans('正在翻译本段…');
+              try {
+                const tr = await this.translateSinglePara(t);
+                st.paraTransCache[cacheKey] = tr;
+                this.saveAll();
+                if (this._openParaTrans.has(cacheKey)) showTrans(tr);
+              } catch (err) {
+                if (this._openParaTrans.has(cacheKey)) showTrans('翻译失败：' + err.message);
+              }
+            };
           }
           renderParaAnns(pWrap, t, pi, parasList.length);
         });
       };
-      if (this.activeBook.isVernacular && this.storyMode) {
+      const transChs = this.activeBook.translationChapters || [];
+      if (this.translationMode && transChs.length) {
+        this.transIdx = Math.max(0, Math.min(this.transIdx || 0, transChs.length - 1));
+        const tChap = transChs[this.transIdx];
+        const vBar = body.createDiv('mr-vern-bar');
+        vBar.createSpan({ cls: 'mr-dim', text: `🌐 中译版（共 ${transChs.length} 章）` });
+        const vActs = vBar.createDiv('mr-vern-acts');
+        const sel = vActs.createEl('select', { cls: 'mr-fmt-btn' });
+        sel.style.maxWidth = '130px';
+        transChs.forEach((tc, ti) => {
+          const opt = sel.createEl('option', { text: tc.title || `第 ${ti + 1} 章` });
+          opt.value = String(ti);
+          if (ti === this.transIdx) opt.selected = true;
+        });
+        sel.onchange = () => { this.transIdx = Number(sel.value) || 0; window.scrollTo(0, 0); this.render(); };
+        if (this.activeBook.charMdPath || this.activeBook.charImgPath) {
+          const relQuick = vActs.createEl('button', { cls: 'mr-fmt-btn', text: '👥 人物关系' });
+          relQuick.onclick = () => this.openRelationsModal(root);
+        }
+        const backEn = vActs.createEl('button', { cls: 'mr-fmt-btn', text: '切回英文原版' });
+        backEn.onclick = () => { this.translationMode = false; this.render(); };
+        if (tChap.title) {
+          const h2 = body.createEl('h2', { cls: 'mr-story-title' });
+          h2.textContent = tChap.title;
+        }
+        renderPlainParas(tChap.paras || []);
+      } else if (this.activeBook.isVernacular && this.storyMode) {
         const vBar = body.createDiv('mr-vern-bar');
         vBar.createSpan({ cls: 'mr-dim', text: '💬 现代白话文全文（不删减直译）' });
         const vActs = vBar.createDiv('mr-vern-acts');
@@ -1760,7 +1886,7 @@
           renderParaAnns(slot, b.text, bi, beats.length);
         });
       } else {
-        renderPlainParas(curChap.paras || []);
+        renderPlainParas(curChap.paras || [], true);
       }
 
       // Freehand floating arrows & note stickers on page (paragraph-anchored so they move with text)
@@ -2003,13 +2129,25 @@
       endNav.addEventListener('touchstart', () => { lpTimer = setTimeout(() => this.openChapterNoteModal(root), 480); }, { passive: true });
       endNav.addEventListener('touchend', () => clearTimeout(lpTimer));
       endNav.addEventListener('touchmove', () => clearTimeout(lpTimer));
-      if (this.idx > 0) {
-        const ep = endNav.createEl('button', { cls: 'mr-btn mr-end-btn', text: `‹ 上一章` });
-        ep.onclick = async () => { this.idx--; st.scrollRatio = 0; st.pageRatio = 0; this._goLastPage = false; await this.persistTime(); this.render(); };
-      } else endNav.createSpan();
-      if (this.idx < this.activeBook.chapters.length - 1) {
-        const en = endNav.createEl('button', { cls: 'mr-btn on mr-end-btn', text: `下一章 ›` });
-        en.onclick = async () => { this.idx++; st.scrollRatio = 0; st.pageRatio = 0; this._goLastPage = false; await this.persistTime(); this.render(); };
+      if (this.translationMode && (this.activeBook.translationChapters || []).length) {
+        const tTot = this.activeBook.translationChapters.length;
+        if (this.transIdx > 0) {
+          const ep = endNav.createEl('button', { cls: 'mr-btn mr-end-btn', text: `‹ 上一章` });
+          ep.onclick = () => { this.transIdx--; window.scrollTo(0, 0); this.render(); };
+        } else endNav.createSpan();
+        if (this.transIdx < tTot - 1) {
+          const en = endNav.createEl('button', { cls: 'mr-btn on mr-end-btn', text: `下一章 ›` });
+          en.onclick = () => { this.transIdx++; window.scrollTo(0, 0); this.render(); };
+        }
+      } else {
+        if (this.idx > 0) {
+          const ep = endNav.createEl('button', { cls: 'mr-btn mr-end-btn', text: `‹ 上一章` });
+          ep.onclick = async () => { this.idx--; st.scrollRatio = 0; st.pageRatio = 0; this._goLastPage = false; await this.persistTime(); this.render(); };
+        } else endNav.createSpan();
+        if (this.idx < this.activeBook.chapters.length - 1) {
+          const en = endNav.createEl('button', { cls: 'mr-btn on mr-end-btn', text: `下一章 ›` });
+          en.onclick = async () => { this.idx++; st.scrollRatio = 0; st.pageRatio = 0; this._goLastPage = false; await this.persistTime(); this.render(); };
+        }
       }
 
       // Text selection popup for highlighting & commenting (works reliably with Android/iOS selection handles)
@@ -4363,30 +4501,75 @@ ${hist}
       ov.onclick = e => { if (e.target === ov) ov.remove(); };
     }
 
-    openRelationsModal(root) {
+    async translateSinglePara(text) {
+      const prompt = `请把下面这段英文小说内容翻译成自然流畅的现代中文（保留人物名、情绪和语境，直接输出中文译文，不要加任何解释或引号）：\n\n${text}`;
+      return (await this.askGemini(prompt)).trim();
+    }
+
+    async openRelationsModal(root, entryOverride = null) {
+      const target = entryOverride || this.activeBook || {};
       const ov = (root || document.body).createDiv('mr-sheet-ov');
       const sheet = ov.createDiv('mr-sheet');
       const hd = sheet.createDiv('mr-sheet-hd');
-      hd.createDiv({ cls: 'mr-sheet-title', text: `👥 《${this.activeBook?.title || '红楼梦'}》人物关系图` });
+      hd.createDiv({ cls: 'mr-sheet-title', text: `👥 《${target.title || '红楼梦'}》人物关系` });
       hd.createEl('button', { cls: 'mr-sheet-x', text: '✕' }).onclick = () => ov.remove();
 
-      if (/红楼/.test(this.activeBook?.title || '')) {
+      const isHlm = /红楼/.test(target.title || '');
+      let imgSrc = target.charImgUrl || (isHlm ? './hlm-relations.jpg' : null);
+      if (!imgSrc && target.charImgPath) {
+        try {
+          const iBuf = await gh.fetchRaw(target.charImgPath, true);
+          imgSrc = URL.createObjectURL(new Blob([iBuf], { type: 'image/png' }));
+          if (target === this.activeBook) target.charImgUrl = imgSrc;
+        } catch (e) {}
+      }
+      if (imgSrc) {
         const chartWrap = sheet.createDiv();
         chartWrap.style.cssText = 'margin:4px 0 14px;border-radius:12px;overflow:hidden;border:1px solid var(--background-modifier-border);background:#FAF5E8;cursor:zoom-in;position:relative;';
-        const chartImg = chartWrap.createEl('img', { attr: { src: './hlm-relations.jpg', alt: '《红楼梦》人物关系全景图' } });
+        const chartImg = chartWrap.createEl('img', { attr: { src: imgSrc, alt: `《${target.title || ''}》人物关系图` } });
         chartImg.style.cssText = 'width:100%;height:auto;display:block;';
         const tip = chartWrap.createDiv({ text: '🔍 点击大图放大查看连线' });
         tip.style.cssText = 'position:absolute;right:8px;bottom:8px;background:rgba(28,28,30,0.72);color:#fff;font-size:11px;padding:3px 8px;border-radius:999px;backdrop-filter:blur(6px);pointer-events:none;';
         chartWrap.onclick = () => {
           const zOv = document.body.createDiv();
           zOv.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.92);overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:calc(16px + env(safe-area-inset-top,0px)) 12px 24px;-webkit-overflow-scrolling:touch;touch-action:pinch-zoom pan-x pan-y;';
-          const zImg = zOv.createEl('img', { attr: { src: './hlm-relations.jpg', alt: '《红楼梦》人物关系全景图' } });
+          const zImg = zOv.createEl('img', { attr: { src: imgSrc, alt: `《${target.title || ''}》人物关系图` } });
           zImg.style.cssText = 'max-width:100%;height:auto;border-radius:10px;box-shadow:0 8px 32px rgba(0,0,0,0.5);';
           zOv.onclick = () => zOv.remove();
         };
       }
 
-      const groups = (this.activeBook && this.activeBook.relations) || [
+      let mdText = target.charMdText || null;
+      if (!mdText && target.charMdPath) {
+        try {
+          const mBuf = await gh.fetchRaw(target.charMdPath, true);
+          mdText = new TextDecoder('utf-8').decode(new Uint8Array(mBuf));
+          if (target === this.activeBook) target.charMdText = mdText;
+        } catch (e) {}
+      }
+      if (mdText) {
+        const mdBox = sheet.createDiv('mr-char-md');
+        const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const fmt = s => esc(s).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        const lines = mdText.split(/\r?\n/);
+        let html = '', inUl = false;
+        lines.forEach(raw => {
+          const l = raw.trim();
+          if (!l) { if (inUl) { html += '</ul>'; inUl = false; } return; }
+          if (l.startsWith('### ')) { if (inUl) { html += '</ul>'; inUl = false; } html += `<h3>${fmt(l.slice(4))}</h3>`; }
+          else if (l.startsWith('## ')) { if (inUl) { html += '</ul>'; inUl = false; } html += `<h2>${fmt(l.slice(3))}</h2>`; }
+          else if (l.startsWith('# ')) { if (inUl) { html += '</ul>'; inUl = false; } html += `<h1>${fmt(l.slice(2))}</h1>`; }
+          else if (l.startsWith('> ')) { if (inUl) { html += '</ul>'; inUl = false; } html += `<blockquote>${fmt(l.slice(2))}</blockquote>`; }
+          else if (l.startsWith('- ')) { if (!inUl) { html += '<ul>'; inUl = true; } html += `<li>${fmt(l.slice(2))}</li>`; }
+          else { if (inUl) { html += '</ul>'; inUl = false; } html += `<p>${fmt(l)}</p>`; }
+        });
+        if (inUl) html += '</ul>';
+        mdBox.innerHTML = html;
+        ov.onclick = e => { if (e.target === ov) ov.remove(); };
+        return;
+      }
+
+      const groups = (target && target.relations) || [
         {
           group: '荣国府（二房 · 核心主线）',
           items: [
@@ -4669,7 +4852,7 @@ ${hist}
         const img = cov.createEl('img', { attr: { src: url, alt: entry.title } });
         img.className = 'mr-book-cover-img';
       });
-      cov.onclick = () => { ov.remove(); this.storyMode = false; this.openBook(entry); };
+      cov.onclick = () => { ov.remove(); this.storyMode = false; this.translationMode = false; this.openBook(entry); };
 
       const meta = card.createDiv('mr-book-pop-meta');
       meta.createDiv({ cls: 'mr-bs-title', text: entry.title });
@@ -4727,11 +4910,19 @@ ${hist}
       // Frosted glass action pill below the enlarged book
       const bar = card.createDiv('mr-book-pop-bar');
       const goBtn = bar.createEl('button', { cls: 'mr-btn on', text: totC ? '继续阅读 ↗' : '开始阅读 ↗' });
-      goBtn.onclick = () => { ov.remove(); this.storyMode = false; this.openBook(entry); };
+      goBtn.onclick = () => { ov.remove(); this.storyMode = false; this.translationMode = false; this.openBook(entry); };
       if (entry.storyPath || /红楼梦/.test(entry.title || '')) {
         const isV = /红楼梦/.test(entry.title || '');
         const stBtn = bar.createEl('button', { cls: 'mr-btn', text: isV ? '💬 白话版' : '🎭 剧场版' });
-        stBtn.onclick = () => { ov.remove(); this.storyMode = true; this.openBook(entry); };
+        stBtn.onclick = () => { ov.remove(); this.translationMode = false; this.storyMode = true; this.openBook(entry); };
+      }
+      if (entry.translationPath) {
+        const trBtn = bar.createEl('button', { cls: 'mr-btn', text: '🌐 中译版' });
+        trBtn.onclick = () => { ov.remove(); this.storyMode = false; this.translationMode = true; this.openBook(entry); };
+      }
+      if (entry.charMdPath || entry.charImgPath || /红楼/.test(entry.title || '')) {
+        const relBtn = bar.createEl('button', { cls: 'mr-btn', text: '👥 人物关系' });
+        relBtn.onclick = () => this.openRelationsModal(root, entry);
       }
       const delBtn = bar.createEl('button', { cls: 'mr-btn', text: '🗑' });
       delBtn.title = '从书库删除';
@@ -5777,8 +5968,8 @@ ${hist}
             }
           }
         } else {
-          const shelfW = Math.max(300, (wrap.clientWidth || window.innerWidth || 390) - 32);
-          const perRow = Math.max(4, Math.min(10, Math.floor((shelfW + 12) / 96)));
+          const shelfW = Math.max(300, (wrap.clientWidth || window.innerWidth || 390) - 24);
+          const perRow = Math.max(4, Math.min(8, Math.floor((shelfW + 10) / 92)));
           for (let r = 0; r < list.length; r += perRow) {
             const row = shelfBox.createDiv('mr-spine-row mr-covers-grid');
             row.style.setProperty('--mr-cols', String(perRow));
