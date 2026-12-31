@@ -628,7 +628,7 @@
       render();
     };
     const verSpan = document.createElement('span');
-    verSpan.textContent = 'v310';
+    verSpan.textContent = 'v311';
     verSpan.style.cssText = 'font-size:11px;color:var(--muted);padding:0 4px;opacity:0.75;flex-shrink:0;';
     top.append(brand, search, st, langBtn, themeBtn, verSpan);
     wrap.appendChild(top);
@@ -732,7 +732,59 @@
           <div class="md-doc-card-preview">${esc(stripMdPreview(d.content))}</div>
           <div class="md-doc-card-foot"><span>📁 ${esc(d.folder || '默认')}</span><span>${esc(dt)}</span></div>
         `;
-        card.onclick = () => { state.activeId = d.id; state.view = 'doc'; state.editMode = defaultEditFor(d); state.rawMode = false; render(); };
+        let lpTimer = null, lpTriggered = false, startX = 0, startY = 0;
+        const showCardMenu = (cx, cy) => {
+          document.querySelectorAll('.md-card-ctx').forEach(x => x.remove());
+          const pop = document.createElement('div');
+          pop.className = 'md-dd md-card-ctx';
+          const left = Math.min(window.innerWidth - 236, Math.max(12, cx - 100));
+          const top = Math.min(window.innerHeight - 280, Math.max(56, cy - 20));
+          pop.style.cssText = `position:fixed;left:${left}px;top:${top}px;right:auto;z-index:260;min-width:220px;`;
+          const addItem = (label, fn, danger) => {
+            const b = document.createElement('button');
+            b.className = 'md-dd-item';
+            if (danger) b.style.color = '#D93025';
+            b.textContent = label;
+            b.onclick = (ev) => { ev.stopPropagation(); pop.remove(); fn(); };
+            pop.appendChild(b);
+          };
+          addItem(t('📖 打开文档', '📖 Open Doc'), () => {
+            state.activeId = d.id; state.view = 'doc'; state.editMode = defaultEditFor(d); state.rawMode = false; render();
+          });
+          addItem(t('⬇ 导出 Markdown (.md)', '⬇ Export Markdown (.md)'), () => exportDoc(d, 'md'));
+          addItem(t('📄 导出 Word (.doc)', '📄 Export Word (.doc)'), () => exportDoc(d, 'doc'));
+          addItem(t('🖨 导出 PDF（含批注）', '🖨 Export PDF (With Notes)'), () => exportDoc(d, 'pdf'));
+          addItem(t('🖨 导出 PDF（无批注）', '🖨 Export PDF (Clean)'), () => exportDoc(d, 'pdf_clean'));
+          addItem(t('🗑 删除此文档', '🗑 Delete Doc'), () => {
+            if (!confirm(t(`确定删除「${d.title}」吗？`, `Delete "${d.title}"?`))) return;
+            state.docs = state.docs.filter(x => x.id !== d.id);
+            if (state.activeId === d.id) state.activeId = state.docs[0]?.id || null;
+            scheduleSave();
+            render();
+          }, true);
+          document.body.appendChild(pop);
+          const closePop = (e2) => {
+            if (!pop.contains(e2.target)) { pop.remove(); document.removeEventListener('click', closePop); }
+          };
+          setTimeout(() => document.addEventListener('click', closePop), 0);
+        };
+        card.addEventListener('touchstart', (e) => {
+          lpTriggered = false;
+          const pt = e.touches[0];
+          startX = pt.clientX; startY = pt.clientY;
+          lpTimer = setTimeout(() => { lpTriggered = true; showCardMenu(pt.clientX, pt.clientY); }, 450);
+        }, { passive: true });
+        card.addEventListener('touchmove', (e) => {
+          const pt = e.touches[0];
+          if (Math.hypot(pt.clientX - startX, pt.clientY - startY) > 10) { clearTimeout(lpTimer); lpTimer = null; }
+        }, { passive: true });
+        card.addEventListener('touchend', () => { clearTimeout(lpTimer); lpTimer = null; });
+        card.addEventListener('touchcancel', () => { clearTimeout(lpTimer); lpTimer = null; });
+        card.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); showCardMenu(e.clientX, e.clientY); };
+        card.onclick = () => {
+          if (lpTriggered) { lpTriggered = false; return; }
+          state.activeId = d.id; state.view = 'doc'; state.editMode = defaultEditFor(d); state.rawMode = false; render();
+        };
         grid.appendChild(card);
       }
     };
@@ -1005,7 +1057,7 @@
       render();
     };
     const verSpan = document.createElement('span');
-    verSpan.textContent = 'v310';
+    verSpan.textContent = 'v311';
     verSpan.style.cssText = 'font-size:11px;color:var(--muted);padding:0 4px;opacity:0.75;flex-shrink:0;';
     top.append(themeBtn, verSpan);
     main.appendChild(top);
