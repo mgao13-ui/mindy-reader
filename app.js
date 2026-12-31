@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v315';
+  const APP_VERSION = 'v316';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -269,6 +269,7 @@
     { id: 'grid-yellow', label: '黄方格', value: 'linear-gradient(rgba(195,165,85,0.20) 1px, transparent 1px), linear-gradient(90deg, rgba(195,165,85,0.20) 1px, transparent 1px), #FDF5D2' },
   ];
   const PAPER_WALLPAPERS = [
+    { id: 'system', label: '跟随系统', file: '', bg: '' },
     { id: 'paper-white', label: '白页', file: 'papers/paper-white.jpg', bg: '#F7F5F0' },
     { id: 'paper-cream', label: '米白纸', file: 'papers/paper-cream.jpg', bg: '#F4EFE4' },
     { id: 'paper-oldbook', label: '古籍纸', file: 'papers/paper-oldbook.jpg', bg: '#EDE3CF' },
@@ -823,6 +824,7 @@
 
     async loadPapers() {
       for (const p of PAPER_WALLPAPERS) {
+        if (!p.file) continue;
         try {
           if (p.local) {
             this.paperUrls[p.file] = p.file;
@@ -851,6 +853,13 @@
       if (isPaper) {
         const pid = this.normalizePaperId(/^paper-(?!random)/.test(cfg.bgMode || '') ? cfg.bgMode : (cfg.bgPaper || cfg.bgPaperCurrent || 'paper-white'));
         const p = PAPER_WALLPAPERS.find(x => x.id === pid) || PAPER_WALLPAPERS[0];
+        if (p.id === 'system') {
+          root.style.backgroundImage = '';
+          root.style.backgroundColor = '';
+          root.style.removeProperty('--mr-paper-img');
+          root.style.removeProperty('--mr-paper-bg');
+          return;
+        }
         const u = this.paperUrls[p.file];
         if (u) {
           root.style.backgroundImage = `url("${u}")`;
@@ -858,12 +867,17 @@
           root.style.backgroundPosition = 'center';
           root.style.backgroundAttachment = 'fixed';
           root.style.setProperty('--mr-paper-img', `url("${u}")`);
+        } else {
+          root.style.backgroundImage = '';
+          root.style.removeProperty('--mr-paper-img');
         }
         root.style.backgroundColor = p.bg;
         root.style.setProperty('--mr-paper-bg', p.bg);
       } else {
         root.style.backgroundImage = '';
         root.style.backgroundColor = '';
+        root.style.removeProperty('--mr-paper-img');
+        root.style.removeProperty('--mr-paper-bg');
       }
     }
 
@@ -3691,8 +3705,8 @@ ${hist}
       PAPER_WALLPAPERS.forEach(p => {
         const sw = pRow.createEl('button', { cls: 'mr-paper-sw' + (cfg.bgPaper === p.id ? ' on' : '') });
         const dot = sw.createSpan('mr-paper-dot');
-        dot.style.background = p.bg;
-        if (this.paperUrls[p.file]) dot.style.backgroundImage = `url("${this.paperUrls[p.file]}")`;
+        dot.style.background = p.id === 'system' ? 'linear-gradient(135deg, #FFFFFF 50%, #1C1C1E 50%)' : p.bg;
+        if (p.file && this.paperUrls[p.file]) dot.style.backgroundImage = `url("${this.paperUrls[p.file]}")`;
         sw.createSpan({ text: p.label });
         sw.onclick = () => {
           cfg.bgMode = 'paper'; cfg.bgPaper = p.id;
@@ -4752,7 +4766,8 @@ ${hist}
           const cleanT = (heroEntry.title || '').replace(/\s*[（(][^）)]*[）)]/g, '').trim() || heroEntry.title;
 
           const openBook = wrap.createDiv('mr-open-book');
-          const curPaper = PAPER_WALLPAPERS.find(p => p.id === this.normalizePaperId(this.data.settings.bgPaper)) || PAPER_WALLPAPERS[2];
+          let curPaper = PAPER_WALLPAPERS.find(p => p.id === this.normalizePaperId(this.data.settings.bgPaper)) || PAPER_WALLPAPERS[3];
+          if (curPaper.id === 'system') curPaper = PAPER_WALLPAPERS[3] || PAPER_WALLPAPERS[1];
           const paperUrl = curPaper.local ? curPaper.file : '';
           const applyPaper = (el) => {
             el.style.backgroundColor = curPaper.bg || '#FAF5E8';
