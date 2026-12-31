@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v306';
+  const APP_VERSION = 'v307';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -697,7 +697,7 @@
         this.rootEl.empty();
         const lw = this.rootEl.createDiv('mr-login-wrap');
         const box = lw.createDiv('mr-chuba-loader');
-        box.createEl('img', { cls: 'mr-chuba-wobble', attr: { src: './journal/chuba-avatar.jpg', alt: '初八' } });
+        box.createEl('img', { cls: 'mr-chuba-wobble', attr: { src: './journal/chuba-face.jpg', alt: '初八' } });
         const quotes = [
           '“满纸荒唐言，一把辛酸泪。”',
           '“世界上只有一种真正的英雄主义，就是认清生活的真相后依然热爱它。”',
