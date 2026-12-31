@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v359';
+  const APP_VERSION = 'v360';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1289,9 +1289,9 @@
       const isDark = this.isDarkEffective();
       document.body.className = isDark ? 'theme-dark' : 'theme-light';
       document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
-      document.documentElement.style.backgroundColor = isDark ? '#141416' : '#FAF8F4';
+      document.documentElement.style.backgroundColor = isDark ? '#141416' : '#FFFFFF';
       const mc = document.querySelector('meta[name="theme-color"]');
-      if (mc) mc.setAttribute('content', isDark ? '#141416' : '#FAF8F4');
+      if (mc) mc.setAttribute('content', isDark ? '#141416' : '#FFFFFF');
       const accentKey = localStorage.getItem('mr_global_accent') || 'ios-blue';
       const accentMap = {
         'ios-blue': ['#007AFF', '#0A84FF'],
@@ -4360,9 +4360,9 @@ ${hist}
       const isDark = this.isDarkEffective();
       document.body.className = isDark ? 'theme-dark' : 'theme-light';
       document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
-      document.documentElement.style.backgroundColor = isDark ? '#141416' : '#FAF8F4';
+      document.documentElement.style.backgroundColor = isDark ? '#141416' : '#FFFFFF';
       const mc = document.querySelector('meta[name="theme-color"]');
-      if (mc) mc.setAttribute('content', isDark ? '#141416' : '#FAF8F4');
+      if (mc) mc.setAttribute('content', isDark ? '#141416' : '#FFFFFF');
       const accentKey = localStorage.getItem('mr_global_accent') || 'ios-blue';
       const accentMap = {
         'ios-blue': ['#007AFF', '#0A84FF'],
