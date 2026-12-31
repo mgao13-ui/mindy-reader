@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v326';
+  const APP_VERSION = 'v327';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -5520,13 +5520,13 @@ ${hist}
                   'linear-gradient(165deg, #D8EEFF 0%, #B7DBFA 100%)',
                   'linear-gradient(165deg, #FFE7C7 0%, #F7CF9E 100%)',
                 ];
-                const sz = 29 + (u % 6);
-                const topPct = 14 + ((u >> 3) % 44);
-                const leftPct = 12 + ((u >> 7) % 48);
+                const sz = 44 + (u % 8);
+                const topPct = 14 + ((u >> 3) % 34);
+                const leftPct = 12 + ((u >> 7) % 36);
                 const ang = ((u >> 11) % 21) - 10;
                 const pi = sp.createDiv('mr-cover-postit');
-                pi.style.cssText = `width:${sz}px;height:${sz - 1}px;top:${topPct}%;left:${leftPct}%;transform:rotate(${ang}deg);background:${palettes[u % palettes.length]};`;
-                ['82%', '62%', '74%', '48%'].slice(0, 3 + (u % 2)).forEach(w => {
+                pi.style.cssText = `width:${sz}px;height:${sz - 2}px;top:${topPct}%;left:${leftPct}%;transform:rotate(${ang}deg);background:${palettes[u % palettes.length]};`;
+                ['86%', '68%', '78%', '56%', '70%'].slice(0, 4 + (u % 2)).forEach(w => {
                   const ln = pi.createDiv('mr-postit-line');
                   ln.style.width = w;
                 });
