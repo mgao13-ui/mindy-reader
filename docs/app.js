@@ -766,6 +766,10 @@
 
   function render() {
     document.body.classList.toggle('is-dark', !!state.dark);
+    document.documentElement.style.colorScheme = state.dark ? 'dark' : 'light';
+    document.documentElement.style.backgroundColor = state.dark ? '#141416' : '#FFFFFF';
+    const mc = document.querySelector('meta[name="theme-color"]');
+    if (mc) mc.setAttribute('content', state.dark ? '#141416' : '#FFFFFF');
     const root = document.getElementById('docs-app');
     try {
     root.innerHTML = '';

@@ -469,7 +469,10 @@
       const m = localStorage.getItem('mr_kr_theme') || localStorage.getItem('mr_global_theme') || 'auto';
       const isDark = m === 'dark' || (m === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
       document.body.className = isDark ? 'theme-dark' : 'theme-light';
-      document.documentElement.style.background = isDark ? '#1C1916' : '#FAF6EE';
+      document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+      document.documentElement.style.background = isDark ? '#141416' : '#FFFFFF';
+      const mc = document.querySelector('meta[name="theme-color"]');
+      if (mc) mc.setAttribute('content', isDark ? '#141416' : '#FFFFFF');
       if (themeBtn) themeBtn.textContent = m === 'auto' ? '🖥️' : (m === 'dark' ? '🌙' : '☀️');
       if (window.__krLeaf?.view?.render) window.__krLeaf.view.render();
     };
