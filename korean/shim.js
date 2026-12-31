@@ -466,7 +466,7 @@
     if (jBtn) jBtn.onclick = () => { location.href = '../journal/'; };
     const themeBtn = document.getElementById('btn-kr-theme');
     const applyKrTheme = () => {
-      const m = localStorage.getItem('mr_kr_theme') || localStorage.getItem('mr_global_theme') || 'auto';
+      const m = localStorage.getItem('mr_global_theme') || localStorage.getItem('mr_kr_theme') || 'auto';
       const isDark = m === 'dark' || (m === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
       document.body.className = isDark ? 'theme-dark' : 'theme-light';
       document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
@@ -479,8 +479,9 @@
     applyKrTheme();
     if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyKrTheme);
     if (themeBtn) themeBtn.onclick = () => {
-      const cur = localStorage.getItem('mr_kr_theme') || localStorage.getItem('mr_global_theme') || 'auto';
+      const cur = localStorage.getItem('mr_global_theme') || localStorage.getItem('mr_kr_theme') || 'auto';
       const next = cur === 'auto' ? 'light' : (cur === 'light' ? 'dark' : 'auto');
+      localStorage.setItem('mr_global_theme', next);
       localStorage.setItem('mr_kr_theme', next);
       applyKrTheme();
     };

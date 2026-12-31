@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v349';
+  const APP_VERSION = 'v350';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -5068,6 +5068,7 @@ ${hist}
           const next = tm === 'auto' ? 'light' : (tm === 'light' ? 'dark' : 'auto');
           cfg.themeMode = next;
           localStorage.setItem('mr_reader_theme', next);
+          localStorage.setItem('mr_global_theme', next);
           if (next !== 'auto') cfg.bgDark = next === 'dark';
           await this.saveAll(true);
           this.render();

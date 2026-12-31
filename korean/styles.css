@@ -1346,12 +1346,16 @@
   display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; gap: 0;
   padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
   border-radius: 0;
-  background: color-mix(in srgb, var(--background-primary) 92%, transparent);
+  background: color-mix(in srgb, #FFFFFF 94%, transparent);
   backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
   border: none;
-  border-top: 1px solid var(--background-modifier-border);
+  border-top: 1px solid rgba(128, 128, 128, 0.16);
   box-shadow: 0 -2px 12px rgba(0,0,0,0.04);
   box-sizing: border-box;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+}
+body.theme-dark .mdl-bottom-dock {
+  background: color-mix(in srgb, #141416 94%, transparent);
 }
 .mdl-dock-btn {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -1359,11 +1363,15 @@
   border: none; background: transparent; color: var(--text-muted); cursor: pointer;
 }
 .mdl-dock-btn.on {
-  background: color-mix(in srgb, var(--interactive-accent, #8B6F47) 14%, transparent);
-  color: var(--interactive-accent, #8B6F47); font-weight: 650;
+  background: rgba(181, 137, 75, 0.14);
+  color: #8B6F47; font-weight: 650;
 }
-.mdl-dock-ic { font-size: 16px; line-height: 1.1; }
-.mdl-dock-lb { font-size: 10.5px; line-height: 1.1; }
+body.theme-dark .mdl-dock-btn.on {
+  color: #D4A863;
+}
+.mdl-dock-ic { height: 20px; display: flex; align-items: center; justify-content: center; line-height: 1; }
+.mdl-dock-ic svg { width: 18px; height: 18px; }
+.mdl-dock-lb { font-size: 10.5px; line-height: 1.15; }
 
 /* 纯净黑白主题（对齐读书页：浅色纯白 #FFFFFF，深色夜黑 #141416） */
 .mdl-root {
