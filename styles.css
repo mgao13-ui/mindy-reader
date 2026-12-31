@@ -1354,6 +1354,13 @@ html, body, #app {
 
 .mr-spine-shelf { margin-top: 8px; padding-top: 10px; }
 .mr-spine-row { display: flex; align-items: flex-end; gap: 20px; padding: 12px 14px 12px; min-height: 162px; }
+.mr-spine-row.mr-covers-grid {
+  display: grid; grid-template-columns: repeat(var(--mr-cols, 4), minmax(0, 1fr));
+  align-items: end; gap: 12px; padding: 12px 10px; min-height: 0;
+}
+.mr-spine-row.mr-covers-grid .mr-spine {
+  width: 100%; height: auto; aspect-ratio: 106 / 150;
+}
 .mr-spine {
   width: 106px; height: 150px; flex-shrink: 0; border-radius: 3px 7px 7px 3px;
   box-sizing: border-box; position: relative; cursor: pointer; color: #2B241D;

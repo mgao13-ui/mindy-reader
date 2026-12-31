@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v353';
+  const APP_VERSION = 'v354';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -5675,7 +5675,7 @@ ${hist}
         if (!list.length) {
           shelfBox.createDiv({ cls: 'mr-dim', text: '该分类下暂无书籍。' });
         } else if (this.shelfView === 'spines') {
-          const availW = Math.min(1280, Math.max(290, (wrap.clientWidth || window.innerWidth) - 52));
+          const availW = Math.min(1280, Math.max(300, (wrap.clientWidth || window.innerWidth) - 28));
           const rows = [];
           let curRow = [], curW = 0, hasFlatInRow = false;
           list.forEach((entry, gi) => {
@@ -5769,10 +5769,11 @@ ${hist}
             }
           }
         } else {
-          const shelfW = wrap.clientWidth || window.innerWidth || 390;
-          const perRow = shelfW >= 520 ? Math.max(4, Math.floor((shelfW - 24) / 145)) : 3;
+          const shelfW = Math.max(300, (wrap.clientWidth || window.innerWidth || 390) - 32);
+          const perRow = Math.max(4, Math.min(10, Math.floor((shelfW + 12) / 96)));
           for (let r = 0; r < list.length; r += perRow) {
-            const row = shelfBox.createDiv('mr-spine-row');
+            const row = shelfBox.createDiv('mr-spine-row mr-covers-grid');
+            row.style.setProperty('--mr-cols', String(perRow));
             list.slice(r, r + perRow).forEach((entry) => {
               const st = this.bookState(entry.vaultPath);
               const isCur = entry.vaultPath === this.data.lastActivePath;
