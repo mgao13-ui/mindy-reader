@@ -1286,8 +1286,8 @@
 }
 .mdl-top-utils { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .mdl-util-btn {
-  width: 32px; height: 32px; border-radius: 999px; cursor: pointer;
-  display: inline-flex; align-items: center; justify-content: center;
+  width: auto; min-width: 32px; height: 32px; padding: 0 10px; border-radius: 999px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
   font-size: 13px; font-weight: 700; color: var(--text-muted);
   border: 1px solid var(--background-modifier-border);
   background: var(--background-primary);
