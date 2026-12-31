@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v299';
+  const APP_VERSION = 'v300';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -670,27 +670,6 @@
     }
 
     async initAuthed() {
-      this.rootEl.empty();
-      this.rootEl.createDiv({ cls: 'mr-login-wrap', text: '正在加载私人书库与字体…' });
-
-      // Load reader-data.json from GitHub
-      try {
-        const r = await gh.loadReaderData();
-        this.remoteSha = r.sha;
-        if (r.data) this.data = mergeReaderData(null, r.data);
-        if (this.data.settings?.geminiKey && !gh.geminiKey()) gh.setGeminiKey(this.data.settings.geminiKey);
-        if (this.data.settings?.aiPersona && !gh.aiPersona()) gh.setAiPersona(this.data.settings.aiPersona);
-      } catch (e) {
-        if (String(e.message).includes('401')) throw e;
-        Notice('离线模式：使用本地缓存数据');
-        const cached = localStorage.getItem('mr_local_data');
-        if (cached) try { this.data = JSON.parse(cached); } catch (e2) {}
-      }
-
-      // Load fonts in background/parallel
-      this.loadFonts();
-      this.loadPapers();
-
       const cleanBookTitle = (raw) => {
         let s = String(raw || '').replace(/^\s*\(NEW\)\s*/i, '').trim();
         s = s.split(/\s*[+＋]?\s*[（(]/)[0];
@@ -698,33 +677,67 @@
         return s.trim() || String(raw || '');
       };
       this._cleanBookTitle = cleanBookTitle;
-      // List books in private repo
+
+      // Instant-boot from local cache so there is NO ugly loading screen on open
+      let hasCache = false;
       try {
-        const list = await gh.listDir('books');
-        const storySet = new Set(list.filter(x => x.name.endsWith('.story.json')).map(x => x.name));
-        this.bookEntries = list
-          .filter(x => /\.(epub|txt)$/i.test(x.name))
-          .map(x => {
-            const base = x.name.replace(/\.(epub|txt)$/i, '');
-            return {
-              name: x.name,
-              title: cleanBookTitle(base),
-              repoPath: `books/${x.name}`,
-              vaultPath: `04-兴趣/图书/${x.name}`,
-              storyPath: storySet.has(`${base}.story.json`) ? `books/${base}.story.json` : null
-            };
-          });
-        localStorage.setItem('mr_book_entries', JSON.stringify(this.bookEntries));
-      } catch (e) {
-        const c = localStorage.getItem('mr_book_entries');
-        if (c) try {
-          this.bookEntries = JSON.parse(c);
+        const ld = localStorage.getItem('mr_local_data');
+        const lb = localStorage.getItem('mr_book_entries');
+        if (ld) this.data = mergeReaderData(null, JSON.parse(ld));
+        if (lb) {
+          this.bookEntries = JSON.parse(lb);
           this.bookEntries.forEach(be => { be.title = cleanBookTitle(be.title || (be.name || '').replace(/\.(epub|txt)$/i, '')); });
-        } catch (e2) {}
+        }
+        if (this.bookEntries && this.bookEntries.length) {
+          hasCache = true;
+          this.render();
+        }
+      } catch (_) {}
+      if (!hasCache) {
+        this.rootEl.empty();
+        this.rootEl.createDiv({ cls: 'mr-login-wrap', text: '同步中…' });
+      }
+
+      // Load fonts & papers in background
+      this.loadFonts();
+      this.loadPapers();
+
+      // Silently sync reader-data.json and book list from GitHub
+      try {
+        const [r, list] = await Promise.all([
+          gh.loadReaderData(),
+          gh.listDir('books').catch(() => null),
+        ]);
+        if (r) {
+          this.remoteSha = r.sha;
+          if (r.data) this.data = mergeReaderData(null, r.data);
+          if (this.data.settings?.geminiKey && !gh.geminiKey()) gh.setGeminiKey(this.data.settings.geminiKey);
+          if (this.data.settings?.aiPersona && !gh.aiPersona()) gh.setAiPersona(this.data.settings.aiPersona);
+          try { localStorage.setItem('mr_local_data', JSON.stringify(this.data)); } catch (_) {}
+        }
+        if (Array.isArray(list)) {
+          const storySet = new Set(list.filter(x => x.name.endsWith('.story.json')).map(x => x.name));
+          this.bookEntries = list
+            .filter(x => /\.(epub|txt)$/i.test(x.name))
+            .map(x => {
+              const base = x.name.replace(/\.(epub|txt)$/i, '');
+              return {
+                name: x.name,
+                title: cleanBookTitle(base),
+                repoPath: `books/${x.name}`,
+                vaultPath: `04-兴趣/图书/${x.name}`,
+                storyPath: storySet.has(`${base}.story.json`) ? `books/${base}.story.json` : null
+              };
+            });
+          localStorage.setItem('mr_book_entries', JSON.stringify(this.bookEntries));
+        }
+      } catch (e) {
+        if (String(e.message).includes('401')) throw e;
+        if (!hasCache) Notice('离线模式：使用本地缓存数据');
       }
 
       setInterval(() => this.persistTime(false), 30000);
-      this.render();
+      if (!this.activeBook && !this.activeArchive) this.render();
     }
 
     async loadFonts() {
