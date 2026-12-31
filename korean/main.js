@@ -1321,7 +1321,7 @@ class KoreanCenterView extends ItemView {
       const hLeft = $('div', 'mks-hero-left');
       const badgeRow = $('div', 'mks-hero-badges');
       badgeRow.append(
-        $('span', 'mks-hero-badge', `📅 ${todayLesson.dayLabel}`),
+        $('span', 'mks-hero-badge', todayLesson.dayLabel),
         $('span', 'mks-hero-wk', todayLesson.week || '')
       );
       const hTitle = $('div', 'mks-hero-title', todayLesson.title);
@@ -1335,7 +1335,7 @@ class KoreanCenterView extends ItemView {
       hLeft.append(badgeRow, hTitle, $('div', 'mks-hero-sub', progTxt));
 
       const hRight = $('div', 'mks-hero-right');
-      const goBtn = $('button', 'mks-hero-go', '▶ 开始今日精听');
+      const goBtn = $('button', 'mks-hero-go', '开始精听');
       goBtn.onclick = async () => {
         d.activeDayId = todayLesson.id;
         this.tab = 'study';
@@ -1372,8 +1372,8 @@ class KoreanCenterView extends ItemView {
       const pick = quotePool[hash % quotePool.length];
       const qCard = $('div', 'mks-daily-quote');
       const qTop = $('div', 'mks-dq-top');
-      qTop.append($('span', 'mks-dq-lbl', '✨ 每日一句韩语'));
-      const spk = $('button', 'mks-dq-spk', '🔊 发音');
+      qTop.append($('span', 'mks-dq-lbl', '每日一句'));
+      const spk = $('button', 'mks-dq-spk', '朗读');
       spk.onclick = () => this.speak(pick.ko);
       qTop.appendChild(spk);
       qCard.append(qTop, $('div', 'mks-dq-ko', pick.ko), $('div', 'mks-dq-zh', pick.zh));
@@ -1410,7 +1410,7 @@ class KoreanCenterView extends ItemView {
           : `url("${pUrl}")`;
       }
       wCard.appendChild($('div', 'mks-home-sticky-tape'));
-      wCard.appendChild($('div', 'mks-home-sticky-hd', `📌 今日韩语单词（${todayWords.length}）`));
+      wCard.appendChild($('div', 'mks-home-sticky-hd', `今日韩语单词（${todayWords.length}）`));
       const addRow = $('div', 'mks-home-addbar');
       const addInp = $('input', 'mks-home-addinp');
       addInp.placeholder = '直接记一个今天的新词或句子（如：결국 最终），回车归档…';
@@ -1442,7 +1442,7 @@ class KoreanCenterView extends ItemView {
 
     const sumCard = $('div', 'mks-daily-quote');
     const sumTop = $('div', 'mks-dq-top');
-    sumTop.append($('span', 'mks-dq-lbl', '🌿 学习小结与激励'));
+    sumTop.append($('span', 'mks-dq-lbl', '学习小结'));
     sumCard.appendChild(sumTop);
     sumCard.appendChild($('div', 'mks-home-sum', `累计完成 ${activeDays}/${lessons.length} 节精听 · 词库已掌握 ${masteredCnt} 词${reviewDue ? `（待复习 ${reviewDue} 词）` : ''} · 跟读录音 ${recCnt} 段`));
     const cheers = [
@@ -1466,7 +1466,7 @@ class KoreanCenterView extends ItemView {
       const hLeft = $('div', 'mks-hero-left');
       const badgeRow = $('div', 'mks-hero-badges');
       badgeRow.append(
-        $('span', 'mks-hero-badge', `📅 ${todayLesson.dayLabel}`),
+        $('span', 'mks-hero-badge', todayLesson.dayLabel),
         $('span', 'mks-hero-wk', todayLesson.week || '')
       );
       const hTitle = $('div', 'mks-hero-title', todayLesson.title);
@@ -1481,7 +1481,7 @@ class KoreanCenterView extends ItemView {
       hLeft.append(badgeRow, hTitle, hSub);
 
       const hRight = $('div', 'mks-hero-right');
-      const goBtn = $('button', 'mks-hero-go', '▶ 开始今日精听');
+      const goBtn = $('button', 'mks-hero-go', '开始精听');
       goBtn.onclick = async () => {
         d.activeDayId = todayLesson.id;
         this.studyPage = 'day';
@@ -1527,8 +1527,8 @@ class KoreanCenterView extends ItemView {
       const pick = quotePool[hash % quotePool.length];
       const qCard = $('div', 'mks-daily-quote');
       const qTop = $('div', 'mks-dq-top');
-      qTop.append($('span', 'mks-dq-lbl', '✨ 每日一句韩语'));
-      const spk = $('button', 'mks-dq-spk', '🔊 发音');
+      qTop.append($('span', 'mks-dq-lbl', '每日一句'));
+      const spk = $('button', 'mks-dq-spk', '朗读');
       spk.onclick = () => this.speak(pick.ko);
       qTop.appendChild(spk);
       const qKo = $('div', 'mks-dq-ko', pick.ko);

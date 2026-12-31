@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v284';
+  const APP_VERSION = 'v285';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -2071,12 +2071,24 @@
           if (!this._ttsPaused) playIdx(this._ttsCur);
           renderBar();
         };
-        const turnB = bar.createEl('button', { cls: 'mr-btn' + (this._ttsAutoTurn ? ' on' : ''), text: this._ttsAutoTurn ? '🔁 自动翻' : '📍 不翻页' });
+        const turnB = bar.createEl('button', { cls: 'mr-btn' + (this._ttsAutoTurn ? ' on' : ''), text: this._ttsAutoTurn ? '自动翻' : '不翻页' });
         turnB.title = '开启/关闭朗读自动翻页与跟随滚动';
         turnB.onclick = () => {
           this._ttsAutoTurn = !this._ttsAutoTurn;
           localStorage.setItem('mr_tts_auto_turn', this._ttsAutoTurn ? '1' : '0');
           renderBar();
+        };
+        const voiceB = bar.createEl('button', { cls: 'mr-btn', text: '音色' });
+        voiceB.title = '切换系统音色（如 Han Premium / Tingting / Google）';
+        voiceB.onclick = () => {
+          const voices = (window.speechSynthesis.getVoices() || []).filter(v => /^zh/i.test(v.lang));
+          if (!voices.length) { Notice('未检测到可选中文语音', 1400); return; }
+          const curName = localStorage.getItem('mr_tts_voice_zh') || '';
+          const idx = voices.findIndex(v => v.name === curName);
+          const next = voices[(idx + 1) % voices.length];
+          localStorage.setItem('mr_tts_voice_zh', next.name);
+          Notice(`已切换音色：${next.name}`, 1800);
+          if (!this._ttsPaused) playIdx(this._ttsCur);
         };
         const closeB = bar.createEl('button', { cls: 'mr-btn', text: '✕' });
         closeB.onclick = () => { this.stopTts(false); };
@@ -2109,7 +2121,15 @@
           else firstEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
         const u = new SpeechSynthesisUtterance(cur.text.trim());
-        u.lang = /[a-zA-Z]{4,}/.test(cur.text) && !/[\u4e00-\u9fa5]/.test(cur.text) ? 'en-US' : 'zh-CN';
+        const isEn = /[a-zA-Z]{4,}/.test(cur.text) && !/[\u4e00-\u9fa5]/.test(cur.text);
+        u.lang = isEn ? 'en-US' : 'zh-CN';
+        const allVoices = window.speechSynthesis.getVoices() || [];
+        const langVoices = allVoices.filter(v => (isEn ? /^en/i : /^zh/i).test(v.lang));
+        const savedName = !isEn ? localStorage.getItem('mr_tts_voice_zh') : '';
+        const picked = (savedName && langVoices.find(v => v.name === savedName))
+          || langVoices.find(v => /premium|enhanced|siri|han|google|natural|高清|增强/i.test(v.name))
+          || langVoices[0];
+        if (picked) u.voice = picked;
         u.rate = this._ttsRate || 1;
         u.onend = () => { if (this._ttsSeq === seq && this._ttsActive && !this._ttsPaused) playIdx(idx + 1); };
         u.onerror = () => { if (this._ttsSeq === seq && this._ttsActive && !this._ttsPaused) playIdx(idx + 1); };
@@ -4613,53 +4633,60 @@ ${hist}
       const head = wrap.createDiv('mr-shelf-head');
       head.createEl('h1', { cls: 'mr-shelf-h1', text: tabTitles[this.homeTab] || '书库' });
       const headActs = head.createDiv('mr-shelf-head-acts');
-      const krBtn = headActs.createEl('button', { cls: 'mr-btn', text: '🇰🇷 韩语' });
-      krBtn.title = '切换到韩语学习中心';
+      const krBtn = headActs.createEl('button', { cls: 'mr-btn', text: '韩语' });
+      krBtn.title = '韩语学习中心';
       krBtn.onclick = () => { location.href = './korean/'; };
-      const docBtn = headActs.createEl('button', { cls: 'mr-btn', text: '📄 文档' });
+      const docBtn = headActs.createEl('button', { cls: 'mr-btn', text: '文档' });
       docBtn.title = '文档与 Session Notes';
       docBtn.onclick = () => { location.href = './docs/'; };
-      const zlibBtn = headActs.createEl('button', { cls: 'mr-icon-btn', text: '🌐' });
-      zlibBtn.title = 'Z-Library 找书';
-      zlibBtn.onclick = () => window.open('https://zh.z-library.sk/', '_blank');
-      const impBtn = headActs.createEl('button', { cls: 'mr-icon-btn', text: '+' });
-      impBtn.title = '导入 EPUB / TXT 书籍';
-      impBtn.onclick = () => this.importBooks();
-      const tm = localStorage.getItem('mr_reader_theme') || (this.data.settings || {}).themeMode || localStorage.getItem('mr_global_theme') || ((this.data.settings || {}).bgDark ? 'dark' : 'light');
-      const themeBtn = headActs.createEl('button', { cls: 'mr-icon-btn', text: tm === 'auto' ? '🖥️' : (tm === 'dark' ? '🌙' : '☀️') });
-      themeBtn.title = '切换主题（跟随系统 / 浅色 / 深色）';
-      themeBtn.onclick = async () => {
-        const cfg = this.data.settings || (this.data.settings = {});
-        const cur = localStorage.getItem('mr_reader_theme') || cfg.themeMode || localStorage.getItem('mr_global_theme') || (cfg.bgDark ? 'dark' : 'light');
-        const next = cur === 'auto' ? 'light' : (cur === 'light' ? 'dark' : 'auto');
-        cfg.themeMode = next;
-        localStorage.setItem('mr_reader_theme', next);
-        if (next !== 'auto') cfg.bgDark = next === 'dark';
-        await this.saveAll(true);
-        this.render();
-      };
-      const syncBtn = headActs.createEl('button', { cls: 'mr-icon-btn', text: '↻' });
-      syncBtn.title = '刷新网页并拉取最新版本';
-      syncBtn.onclick = async () => {
-        Notice('正在刷新最新版本…');
-        try { await this.saveAll(true, true); } catch (e) {}
-        try {
-          if ('serviceWorker' in navigator) {
-            const regs = await navigator.serviceWorker.getRegistrations();
-            await Promise.all(regs.map(r => r.update().catch(() => {})));
+      const homeMoreBtn = headActs.createEl('button', { cls: 'mr-icon-btn', text: '⋯' });
+      homeMoreBtn.title = '更多选项';
+      homeMoreBtn.onclick = (ev) => {
+        ev.stopPropagation();
+        document.querySelectorAll('.mr-home-more-pop').forEach(x => x.remove());
+        const pop = root.createDiv('mr-more-pop mr-home-more-pop');
+        const addItem = (lbl, fn) => {
+          const r = pop.createDiv({ cls: 'mr-more-item', text: lbl });
+          r.onclick = () => { pop.remove(); fn(); };
+        };
+        addItem('导入 EPUB / TXT 书籍', () => this.importBooks());
+        addItem('Z-Library 找书', () => window.open('https://zh.z-library.sk/', '_blank'));
+        const tm = localStorage.getItem('mr_reader_theme') || (this.data.settings || {}).themeMode || localStorage.getItem('mr_global_theme') || ((this.data.settings || {}).bgDark ? 'dark' : 'light');
+        addItem(`主题：${tm === 'auto' ? '跟随系统' : (tm === 'dark' ? '深色' : '浅色')}`, async () => {
+          const cfg = this.data.settings || (this.data.settings = {});
+          const next = tm === 'auto' ? 'light' : (tm === 'light' ? 'dark' : 'auto');
+          cfg.themeMode = next;
+          localStorage.setItem('mr_reader_theme', next);
+          if (next !== 'auto') cfg.bgDark = next === 'dark';
+          await this.saveAll(true);
+          this.render();
+        });
+        addItem('刷新最新版本', async () => {
+          Notice('正在刷新最新版本…');
+          try { await this.saveAll(true, true); } catch (e) {}
+          try {
+            if ('serviceWorker' in navigator) {
+              const regs = await navigator.serviceWorker.getRegistrations();
+              await Promise.all(regs.map(r => r.update().catch(() => {})));
+            }
+            if ('caches' in window) {
+              const ks = await caches.keys();
+              await Promise.all(ks.map(k => caches.delete(k)));
+            }
+          } catch (e) {}
+          const u = new URL(location.href);
+          u.searchParams.set('_r', String(Date.now()));
+          location.replace(u.toString());
+        });
+        addItem('API 与同步设置', () => this.openKeyModal(root));
+        const closePop = (e2) => {
+          if (!pop.contains(e2.target) && e2.target !== homeMoreBtn) {
+            pop.remove();
+            document.removeEventListener('click', closePop);
           }
-          if ('caches' in window) {
-            const ks = await caches.keys();
-            await Promise.all(ks.map(k => caches.delete(k)));
-          }
-        } catch (e) {}
-        const u = new URL(location.href);
-        u.searchParams.set('_r', String(Date.now()));
-        location.replace(u.toString());
+        };
+        setTimeout(() => document.addEventListener('click', closePop), 0);
       };
-      const outBtn = headActs.createEl('button', { cls: 'mr-icon-btn', text: '🔑' });
-      outBtn.title = '设置 Gemini Key / GitHub Token';
-      outBtn.onclick = () => this.openKeyModal(root);
 
       const heroEntry = this.bookEntries.find(e => e.vaultPath === this.data.lastActivePath) || this.bookEntries[0];
       let todaySec = 0, totalSec = 0;
