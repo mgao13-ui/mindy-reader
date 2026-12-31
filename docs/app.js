@@ -627,7 +627,10 @@
       localStorage.setItem('mr_global_theme', state.dark ? 'dark' : 'light');
       render();
     };
-    top.append(brand, search, st, langBtn, themeBtn);
+    const verSpan = document.createElement('span');
+    verSpan.textContent = 'v309';
+    verSpan.style.cssText = 'font-size:11px;color:var(--muted);padding:0 4px;opacity:0.75;flex-shrink:0;';
+    top.append(brand, search, st, langBtn, themeBtn, verSpan);
     wrap.appendChild(top);
 
     const body = document.createElement('div');
@@ -1001,7 +1004,10 @@
       localStorage.setItem('mr_global_theme', state.dark ? 'dark' : 'light');
       render();
     };
-    top.appendChild(themeBtn);
+    const verSpan = document.createElement('span');
+    verSpan.textContent = 'v309';
+    verSpan.style.cssText = 'font-size:11px;color:var(--muted);padding:0 4px;opacity:0.75;flex-shrink:0;';
+    top.append(themeBtn, verSpan);
     main.appendChild(top);
 
     // Google Docs Formatting Toolbar (only in Edit + WYSIWYG mode)
