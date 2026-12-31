@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v324';
+  const APP_VERSION = 'v325';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -2779,12 +2779,12 @@ ${hist}
           else this.render();
           this.showAiToast('🤖 AI 已回复，点击查看 ›', () => {
             const r = document.querySelector('.mr-root');
-            if (r) this.openAnnotPanel(r, ann, false);
+            if (r) this.openBubbleModal(r, ann, false);
           });
         } catch (e) {
           this.showAiToast(`⚠️ 回复失败：${e.message || '请稍后重试'}（点击查看）`, () => {
             const r = document.querySelector('.mr-root');
-            if (r) this.openAnnotPanel(r, ann, false);
+            if (r) this.openBubbleModal(r, ann, false);
           }, true);
         } finally {
           if (ov.isConnected) {
@@ -4569,7 +4569,7 @@ ${hist}
         t.onclick = () => { t.remove(); onClick(); };
       }
       document.body.appendChild(t);
-      setTimeout(() => { if (t.isConnected) t.remove(); }, 8000);
+      setTimeout(() => { if (t.isConnected) t.remove(); }, 30000);
     }
 
     async askGemini(prompt) {
