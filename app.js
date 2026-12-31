@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v348';
+  const APP_VERSION = 'v349';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -5728,13 +5728,11 @@ ${hist}
               const curC = (st.chapterIdx || 0) + 1, totC = st.totalChapters || 0;
               const pct = totC ? Math.round((curC / totC) * 100) : 0;
               sp.createDiv({ cls: 'mr-spine-sub', text: `${pct}%` });
-              const hasWrittenNote = !!((st.review && st.review.trim())
-                || (st.annotations || []).some(a => (a.messages && a.messages.length) || a.note)
-                || Object.values(st.chapterNotes || {}).some(v => v && String(v).trim()));
-              if (hasWrittenNote) {
-                let h = 0;
+              const hasBookReview = !!(st.review && st.review.trim());
+              if (hasBookReview) {
+                let h = 2166136261;
                 const key = entry.vaultPath || entry.title || '';
-                for (let ci = 0; ci < key.length; ci++) h = ((h << 5) - h + key.charCodeAt(ci)) | 0;
+                for (let ci = 0; ci < key.length; ci++) { h ^= key.charCodeAt(ci); h = Math.imul(h, 16777619); }
                 const u = Math.abs(h);
                 const palettes = [
                   'linear-gradient(165deg, #FFF4A3 0%, #F8E16C 100%)',
@@ -5746,13 +5744,17 @@ ${hist}
                 const sz = 44 + (u % 8);
                 const topPct = 14 + ((u >> 3) % 34);
                 const leftPct = 12 + ((u >> 7) % 36);
-                const ang = ((u >> 11) % 21) - 10;
+                const ang = ((u % 2 === 0 ? 1 : -1) * (4 + ((u >> 5) % 9)));
                 const pi = sp.createDiv('mr-cover-postit');
                 pi.style.cssText = `width:${sz}px;height:${sz - 2}px;top:${topPct}%;left:${leftPct}%;transform:rotate(${ang}deg);background:${palettes[u % palettes.length]};`;
-                ['86%', '68%', '78%', '56%', '70%'].slice(0, 4 + (u % 2)).forEach(w => {
-                  const ln = pi.createDiv('mr-postit-line');
-                  ln.style.width = w;
-                });
+                const pool = '风吹纸页心事微澜旧梦难寻人间烟火山海可平月落星沉念念不忘书声静好光阴似水草木知秋';
+                const linesCnt = 4 + (u % 2);
+                for (let li = 0; li < linesCnt; li++) {
+                  const len = 3 + ((u >> (li * 3 + 1)) % 5);
+                  const start = (u + li * 11) % (pool.length - 8);
+                  const ln = pi.createDiv({ cls: 'mr-postit-txt', text: pool.slice(start, start + len) });
+                  ln.style.paddingLeft = `${((u >> (li * 2)) % 4)}px`;
+                }
               }
               this.extractCover(entry).then(url => {
                 if (!url || !sp.isConnected) return;

@@ -1389,6 +1389,13 @@ html, body, #app {
   background: rgba(38, 30, 20, 0.62);
   filter: blur(0.45px);
 }
+.mr-postit-txt {
+  font-size: 5.5px; line-height: 1.25; letter-spacing: 0.4px;
+  color: rgba(38, 30, 20, 0.72);
+  filter: blur(0.6px);
+  white-space: nowrap; overflow: hidden;
+  font-family: var(--mr-hand-me, "PingFang SC", cursive);
+}
 .mr-spine.has-cover::before { display: none; }
 .mr-spine.has-cover::after {
   content: ''; position: absolute; inset: 0; pointer-events: none;
