@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v342';
+  const APP_VERSION = 'v343';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1575,7 +1575,10 @@
               if (mkEl) box.style.top = `${mkEl.offsetTop}px`;
             }
             box.style.transform = `translate(${off.x}px, ${off.y}px) rotate(${rot}deg)`;
-            if (tgt.scale) box.style.fontSize = `${(1.08 * tgt.scale).toFixed(2)}em`;
+            if (tgt.scale) {
+              box.style.fontSize = `${(1.08 * tgt.scale).toFixed(2)}em`;
+              if (isSticky) box.style.setProperty('--mr-sticky-scale', String(tgt.scale));
+            }
             if (tgt.width) { box.style.width = `${tgt.width}px`; box.style.maxWidth = `${tgt.width}px`; }
             const w = box.createDiv('mr-msg-wrap ' + (isAi ? 'ai' : 'me'));
             if (isAi && !isSticky) w.createDiv({ cls: 'mr-msg-sender', text: '↳' });
@@ -2597,6 +2600,7 @@
         const { nw, ns } = calc(ev);
         box.style.width = `${nw}px`; box.style.maxWidth = `${nw}px`;
         box.style.fontSize = `${(1.08 * ns).toFixed(2)}em`;
+        if (box.classList.contains('is-sticky-note')) box.style.setProperty('--mr-sticky-scale', String(ns));
       });
       const endRsz = async ev => {
         if (!rsz) return;
@@ -3005,7 +3009,10 @@ ${hist}
                 const offObj = tgt.offset || tgt.offsetCompact || tgt.offsetPage;
                 const off = (offObj && typeof offObj.x === 'number') ? offObj : { x: 0, y: (mi > 0 && !isAi) ? mi * 46 : 0 };
                 box.style.transform = `translate(${off.x || 0}px, ${off.y || 0}px) rotate(${rot}deg)`;
-                if (tgt.scale) box.style.fontSize = `${(1.08 * tgt.scale).toFixed(2)}em`;
+                if (tgt.scale) {
+              box.style.fontSize = `${(1.08 * tgt.scale).toFixed(2)}em`;
+              if (isSticky) box.style.setProperty('--mr-sticky-scale', String(tgt.scale));
+            }
                 if (tgt.width) { box.style.width = `${tgt.width}px`; box.style.maxWidth = `${tgt.width}px`; }
                 const w = box.createDiv('mr-msg-wrap ' + (isAi ? 'ai' : 'me'));
                 if (isAi && !isSticky) w.createDiv({ cls: 'mr-msg-sender', text: '↳' });

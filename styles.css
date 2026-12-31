@@ -1929,8 +1929,8 @@ html, body, #app {
   opacity: 1 !important;
   display: block !important;
   width: 152px;
-  min-width: 116px;
-  min-height: 140px;
+  min-width: 84px;
+  min-height: 84px;
   padding: 14px 10px 10px !important;
   box-sizing: border-box !important;
   background: var(--mr-sticky-bg, #FFF6C7) !important;
@@ -1975,7 +1975,7 @@ html, body, #app {
   border-radius: 0 !important;
   padding: 0 !important;
   box-shadow: none !important;
-  font-size: var(--mr-sticky-fs, 12.5px) !important;
+  font-size: calc(var(--mr-sticky-fs, 12.5px) * var(--mr-sticky-scale, 1)) !important;
   line-height: 1.48 !important;
   white-space: pre-wrap !important;
   word-break: break-word !important;
