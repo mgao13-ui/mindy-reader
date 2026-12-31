@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v343';
+  const APP_VERSION = 'v344';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1569,7 +1569,8 @@
             box.style.setProperty('--mr-ann', annCommentColor(a));
             const rot = (typeof tgt.stickyRot === 'number') ? tgt.stickyRot : (((annHash(a) + mi * 5) % 13 - 6) / 10);
             const offObj = tgt.offset || tgt.offsetCompact || tgt.offsetPage;
-            const off = (offObj && typeof offObj.x === 'number') ? offObj : { x: 0, y: (mi > 0 && !isAi) ? mi * 46 : 0 };
+            const rawOff = (offObj && typeof offObj.x === 'number') ? offObj : { x: 0, y: (mi > 0 && !isAi) ? mi * 46 : 0 };
+            const off = { x: Math.max(-240, Math.min(240, rawOff.x || 0)), y: Math.max(-240, Math.min(480, rawOff.y || 0)) };
             if (!isFirst && !isLast) {
               const mkEl = slot.querySelector(`mark[data-ann="${a.id}"]`);
               if (mkEl) box.style.top = `${mkEl.offsetTop}px`;
@@ -1724,14 +1725,19 @@
           el.style.background = s.bg || '#FFF6C7';
           if ((s.bg || '').includes('linear-gradient')) el.style.backgroundSize = '14px 14px';
           el.style.color = '#2B241D';
-          const w = s.width || 190;
+          const w = s.width || 176;
           el.style.width = `${w}px`;
+          el.style.minHeight = `${Math.max(120, Math.min(200, Math.round(w * 0.94)))}px`;
+          el.style.maxHeight = `${Math.max(160, Math.round(w * 1.18))}px`;
+          el.style.overflowY = 'auto';
           el.style.maxWidth = 'none';
         } else {
           el.style.color = s.color || '#B03A2E';
         }
-        el.style.left = `calc(50% + ${s.x || 0}px)`;
-        el.style.top = `${s.y ?? 16}px`;
+        const sxClamped = Math.max(-260, Math.min(260, s.x || 0));
+        const syClamped = Math.max(-120, Math.min(520, s.y ?? 16));
+        el.style.left = `calc(50% + ${sxClamped}px)`;
+        el.style.top = `${syClamped}px`;
         el.style.transform = isNote
           ? `translate(-50%, -50%) rotate(${s.rot || 0}deg)`
           : `translate(-50%, -50%) rotate(${s.rot || 0}deg) scale(${s.scale || 1})`;
@@ -1873,14 +1879,14 @@
             });
             if (bestIdx >= 0 && bestRect) {
               s.paraIdx = bestIdx;
-              s.x = Math.round(cx - (bestRect.left + bestRect.width / 2));
-              s.y = Math.round(cy - bestRect.top);
+              s.x = Math.max(-260, Math.min(260, Math.round(cx - (bestRect.left + bestRect.width / 2))));
+              s.y = Math.max(-120, Math.min(520, Math.round(cy - bestRect.top)));
               if (paraSlots[bestIdx] !== el.parentElement) paraSlots[bestIdx].appendChild(el);
               el.style.left = `calc(50% + ${s.x}px)`;
               el.style.top = `${s.y}px`;
             } else {
-              s.x = Math.round(ox + ev.clientX - sx);
-              s.y = Math.round(oy + ev.clientY - sy);
+              s.x = Math.max(-260, Math.min(260, Math.round(ox + ev.clientX - sx)));
+              s.y = Math.max(-120, Math.min(520, Math.round(oy + ev.clientY - sy)));
             }
             await this.saveAll();
           } else if (!isSketch) { el.classList.toggle('is-sel'); }
@@ -2554,7 +2560,10 @@
         if (moved || Math.abs(ev.clientX - sx) > 4 || Math.abs(ev.clientY - sy) > 4) {
           box._dragAt = Date.now();
           const z = getZ();
-          const nv = { x: Math.round(ox + (ev.clientX - sx) / z), y: Math.round(oy + (ev.clientY - sy) / z) };
+          const nv = {
+            x: Math.max(-240, Math.min(240, Math.round(ox + (ev.clientX - sx) / z))),
+            y: Math.max(-240, Math.min(480, Math.round(oy + (ev.clientY - sy) / z))),
+          };
           a.offset = nv;
           a.offsetCompact = nv;
           await this.saveAll();
