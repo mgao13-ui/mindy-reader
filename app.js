@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v301';
+  const APP_VERSION = 'v302';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -4621,7 +4621,7 @@ ${hist}
       if (this.homeTab === 'theme') this.homeTab = 'shelf';
       const head = wrap.createDiv('mr-shelf-head');
       const subSeg = head.createDiv('mr-seg-tabs');
-      subSeg.style.cssText = 'flex:1;display:grid;grid-template-columns:repeat(3,1fr);max-width:340px;';
+      subSeg.style.cssText = 'flex:1;display:grid;grid-template-columns:repeat(3,1fr);';
       [
         { id: 'reading', label: '阅读' },
         { id: 'shelf', label: '书库' },
