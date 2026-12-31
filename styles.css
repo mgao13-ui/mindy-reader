@@ -1574,8 +1574,8 @@ html, body, #app {
   margin: 0 auto !important;
   flex: 1 1 auto !important;
   padding: 0 36px !important;
-  font-size: 17px !important;
-  line-height: 1.94 !important;
+  font-size: var(--mr-fs, 17px);
+  line-height: var(--mr-lh, 1.94);
   letter-spacing: 0.02em !important;
   box-shadow: none !important;
   border: none !important;
@@ -1583,8 +1583,8 @@ html, body, #app {
   transform: none !important;
 }
 .mr-root.mr-phone-flow .mr-body p {
-  margin-bottom: 1.15em !important;
-  line-height: 1.94 !important;
+  margin-bottom: var(--mr-pgap, 16px);
+  line-height: var(--mr-lh, 1.94);
   text-indent: 2em !important;
 }
 .mr-root.mr-phone-flow .mr-body h1,
@@ -1596,8 +1596,8 @@ html, body, #app {
 @media (max-width: 600px) {
   .mr-root.mr-phone-flow .mr-body {
     max-width: 100% !important;
-    padding: 0 26px !important;
-    font-size: 16.5px !important;
+    padding: 0 var(--mr-padx, 26px) !important;
+    font-size: var(--mr-fs, 16.5px);
   }
 }
 .mr-root.mr-phone-flow mark.mr-pen,

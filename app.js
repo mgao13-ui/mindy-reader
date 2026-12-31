@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v338';
+  const APP_VERSION = 'v339';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -4079,6 +4079,7 @@ ${hist}
       const body = document.querySelector('.mr-body');
       if (body) {
         body.style.fontSize = `${tp.fontSize}px`;
+        body.style.setProperty('--mr-fs', `${tp.fontSize}px`);
         body.style.setProperty('--mr-lh', String(tp.lineHeight));
         body.style.setProperty('--mr-pgap', `${tp.paraGap}px`);
         body.style.setProperty('--mr-sheet-padx', `${tp.sheetPadX}px`);
