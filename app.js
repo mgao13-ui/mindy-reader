@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v303';
+  const APP_VERSION = 'v304';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -2067,17 +2067,40 @@
           localStorage.setItem('mr_tts_auto_turn', this._ttsAutoTurn ? '1' : '0');
           renderBar();
         };
-        const voiceB = bar.createEl('button', { cls: 'mr-btn', text: '音色' });
-        voiceB.title = '切换系统音色（如 Han Premium / Tingting / Google）';
-        voiceB.onclick = () => {
+        const curVoiceSetting = localStorage.getItem('mr_tts_voice_zh') || '__system__';
+        const voiceB = bar.createEl('button', { cls: 'mr-btn', text: curVoiceSetting === '__system__' ? '音色·系统' : '音色' });
+        voiceB.title = '选择朗读音色（默认跟随系统文字转语音设置）';
+        voiceB.onclick = (ev) => {
+          ev.stopPropagation();
+          document.querySelectorAll('.mr-tts-voice-pop').forEach(x => x.remove());
           const voices = (window.speechSynthesis.getVoices() || []).filter(v => /^zh/i.test(v.lang));
-          if (!voices.length) { Notice('未检测到可选中文语音', 1400); return; }
-          const curName = localStorage.getItem('mr_tts_voice_zh') || '';
-          const idx = voices.findIndex(v => v.name === curName);
-          const next = voices[(idx + 1) % voices.length];
-          localStorage.setItem('mr_tts_voice_zh', next.name);
-          Notice(`已切换音色：${next.name}`, 1800);
-          if (!this._ttsPaused) playIdx(this._ttsCur);
+          const pop = document.body.createDiv('mr-more-pop mr-tts-voice-pop');
+          pop.style.cssText = 'position:fixed;bottom:74px;left:50%;transform:translateX(-50%);top:auto;right:auto;max-height:52vh;overflow-y:auto;z-index:260;min-width:220px;';
+          const curName = localStorage.getItem('mr_tts_voice_zh') || '__system__';
+          const addOpt = (val, label) => {
+            const r = pop.createDiv({ cls: 'mr-more-item', text: (curName === val ? '✓ ' : '　 ') + label });
+            if (curName === val) r.style.fontWeight = '650';
+            r.onclick = () => {
+              localStorage.setItem('mr_tts_voice_zh', val);
+              pop.remove();
+              renderBar();
+              Notice(`音色：${label}`, 1600);
+              if (!this._ttsPaused) playIdx(this._ttsCur);
+            };
+          };
+          addOpt('__system__', '跟随系统默认（推荐）');
+          voices.forEach(v => addOpt(v.name, `${v.name}${v.localService ? ' · 本地' : ''}`));
+          if (!voices.length) {
+            const tip = pop.createDiv({ cls: 'mr-dim', text: '浏览器未暴露额外音色，将使用系统默认引擎' });
+            tip.style.cssText = 'padding:6px 10px;font-size:11.5px;';
+          }
+          const closePop = (e2) => {
+            if (!pop.contains(e2.target) && e2.target !== voiceB) {
+              pop.remove();
+              document.removeEventListener('click', closePop);
+            }
+          };
+          setTimeout(() => document.addEventListener('click', closePop), 0);
         };
         const closeB = bar.createEl('button', { cls: 'mr-btn', text: '✕' });
         closeB.onclick = () => { this.stopTts(false); };
@@ -2112,13 +2135,13 @@
         const u = new SpeechSynthesisUtterance(cur.text.trim());
         const isEn = /[a-zA-Z]{4,}/.test(cur.text) && !/[\u4e00-\u9fa5]/.test(cur.text);
         u.lang = isEn ? 'en-US' : 'zh-CN';
-        const allVoices = window.speechSynthesis.getVoices() || [];
-        const langVoices = allVoices.filter(v => (isEn ? /^en/i : /^zh/i).test(v.lang));
-        const savedName = !isEn ? localStorage.getItem('mr_tts_voice_zh') : '';
-        const picked = (savedName && langVoices.find(v => v.name === savedName))
-          || langVoices.find(v => /premium|enhanced|siri|han|google|natural|高清|增强/i.test(v.name))
-          || langVoices[0];
-        if (picked) u.voice = picked;
+        const savedName = !isEn ? (localStorage.getItem('mr_tts_voice_zh') || '__system__') : '__system__';
+        if (savedName !== '__system__') {
+          const allVoices = window.speechSynthesis.getVoices() || [];
+          const langVoices = allVoices.filter(v => (isEn ? /^en/i : /^zh/i).test(v.lang));
+          const picked = langVoices.find(v => v.name === savedName);
+          if (picked) u.voice = picked;
+        }
         u.rate = this._ttsRate || 1;
         u.onend = () => { if (this._ttsSeq === seq && this._ttsActive && !this._ttsPaused) playIdx(idx + 1); };
         u.onerror = () => { if (this._ttsSeq === seq && this._ttsActive && !this._ttsPaused) playIdx(idx + 1); };
