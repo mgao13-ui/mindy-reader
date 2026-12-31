@@ -1841,7 +1841,7 @@ class KoreanCenterView extends ItemView {
       const chosen = localStorage.getItem('mr_gemini_model') || 'auto';
       const lastOk = localStorage.getItem('mr_gemini_last_ok') || '';
       const fastDefaults = [lastOk, 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'].filter(m => m && !/2\.0-flash|1\.5-/.test(m));
-      const tryModels = chosen !== 'auto' ? [chosen, 'gemini-3.8-flash', 'gemini-flash-latest'] : [...new Set(fastDefaults)];
+      const tryModels = chosen !== 'auto' ? [chosen, 'gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-flash-latest'] : [...new Set(fastDefaults)];
       let ans = '', errTxt = '';
       for (const m of [...new Set(tryModels)]) {
         const ac = new AbortController();
@@ -2202,7 +2202,7 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       const chosen = localStorage.getItem('mr_gemini_model') || 'auto';
       const lastOk = localStorage.getItem('mr_gemini_last_ok') || '';
       const fastDefaults = [lastOk, 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'].filter(m => m && !/2\.0-flash|1\.5-/.test(m));
-      const tryModels = chosen !== 'auto' ? [chosen, 'gemini-3.8-flash', 'gemini-flash-latest'] : [...new Set(fastDefaults)];
+      const tryModels = chosen !== 'auto' ? [chosen, 'gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-flash-latest'] : [...new Set(fastDefaults)];
       for (const m of [...new Set(tryModels)]) {
         const ac = new AbortController();
         const timer = setTimeout(() => ac.abort(), 35000);
