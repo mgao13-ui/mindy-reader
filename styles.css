@@ -1520,6 +1520,7 @@ html, body, #app {
   display: none !important;
 }
 .mr-root.mr-phone-flow .mr-body {
+  box-sizing: border-box !important;
   width: 100% !important;
   max-width: 700px !important;
   margin: 0 auto !important;

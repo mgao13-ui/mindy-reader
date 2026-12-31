@@ -1445,12 +1445,6 @@ class KoreanCenterView extends ItemView {
     sumTop.append($('span', 'mks-dq-lbl', '学习小结'));
     sumCard.appendChild(sumTop);
     sumCard.appendChild($('div', 'mks-home-sum', `累计完成 ${activeDays}/${lessons.length} 节精听 · 词库已掌握 ${masteredCnt} 词${reviewDue ? `（待复习 ${reviewDue} 词）` : ''} · 跟读录音 ${recCnt} 段`));
-    const cheers = [
-      '每天听懂一句、写满半页纸，韩语就悄悄变成你的日常啦。',
-      '不用背得十全十美，敢张口跟读、敢在纸上涂写就是进步。',
-      '碎片时间打开听两句，积累的红蓝笔记以后翻起来会超有成就感！'
-    ];
-    sumCard.appendChild($('div', 'mks-dq-zh', cheers[(activeDays + masteredCnt) % cheers.length]));
     dashLeft.appendChild(sumCard);
 
     // 易错星标词快速复习卡（充实左下角）
@@ -3926,20 +3920,20 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
     const isVocabGroup = ['today', 'library', 'review'].includes(this.tab);
     const activeDock = isVocabGroup ? 'vocab' : this.tab;
     const titleMap = {
-      home: '🇰🇷 韩语主页',
-      study: '🎧 精听·Vitamin',
-      grammar: '🗺 语法地图',
-      today: '📚 词库中心',
-      library: '📚 词库中心',
-      review: '📚 词库中心',
-      recordings: `🎙 录音对比 (${(this.plugin.data.recordings || []).length})`
+      home: '今日概览',
+      study: '精听 · Vitamin',
+      grammar: '语法地图',
+      today: '词库中心',
+      library: '词库中心',
+      review: '词库中心',
+      recordings: `录音对比 (${(this.plugin.data.recordings || []).length})`
     };
 
     const top = $('div', 'mdl-topbar-clean');
-    top.appendChild($('div', 'mdl-page-title', titleMap[this.tab] || '🇰🇷 韩语学习'));
+    top.appendChild($('div', 'mdl-page-title', titleMap[this.tab] || '韩语学习'));
 
     const utilBox = $('div', 'mdl-top-utils');
-    const dictToggle = $('button', 'mdl-util-btn' + (this.showQuickDict ? ' on' : ''), '🔍');
+    const dictToggle = $('button', 'mdl-util-btn' + (this.showQuickDict ? ' on' : ''), '查词');
     dictToggle.title = '快速查词';
     dictToggle.onclick = () => { this.showQuickDict = !this.showQuickDict; this.render(); };
     const fontToggle = $('button', 'mdl-util-btn' + (this.showFontDrawer ? ' on' : ''), 'Aa');
@@ -3952,9 +3946,9 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
     if (isVocabGroup) {
       const vSeg = $('div', 'mdl-seg-bar');
       [
-        ['today', '📝 今日新记'],
-        ['library', `📚 多邻国(${this.masterUnits.length})`],
-        ['review', '🔄 复习词库']
+        ['today', '今日新记'],
+        ['library', `多邻国 (${this.masterUnits.length})`],
+        ['review', '复习词库']
       ].forEach(([k, lbl]) => {
         const b = $('button', 'mdl-seg-btn' + (this.tab === k ? ' on' : ''), lbl);
         b.onclick = () => {
@@ -4043,15 +4037,24 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
     const inActiveLesson = this.tab === 'study' && this.studyPage === 'day';
     if (!inActiveLesson) {
       const dock = $('div', 'mdl-bottom-dock');
+      const DOCK_SVGS = {
+        home: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>',
+        study: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>',
+        grammar: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
+        vocab: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h6"/></svg>',
+        recordings: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>',
+      };
       [
-        ['home', '🏠', '主页'],
-        ['study', '🎧', '精听'],
-        ['grammar', '🗺', '语法'],
-        ['vocab', '📚', '词库'],
-        ['recordings', '🎙', '录音']
-      ].forEach(([id, ic, lb]) => {
+        ['home', '主页'],
+        ['study', '精听'],
+        ['grammar', '语法'],
+        ['vocab', '词库'],
+        ['recordings', '录音']
+      ].forEach(([id, lb]) => {
         const b = $('button', 'mdl-dock-btn' + (activeDock === id ? ' on' : ''));
-        b.append($('span', 'mdl-dock-ic', ic), $('span', 'mdl-dock-lb', lb));
+        const ic = $('span', 'mdl-dock-ic');
+        ic.innerHTML = DOCK_SVGS[id] || '';
+        b.append(ic, $('span', 'mdl-dock-lb', lb));
         b.onclick = () => {
           this.stopAudio();
           if (id === 'vocab') {
