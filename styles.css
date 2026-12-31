@@ -2364,6 +2364,37 @@ html, body {
 .mr-btn:active, .mr-icon-btn:active, .mr-chip:active, .mr-dock-tab:active, .mr-book-card:active {
   transform: scale(0.96);
 }
+
+/* 番茄读书式听书逐句高亮 & 悬浮控制条 */
+.mr-tts-sent.mr-tts-active {
+  background: color-mix(in srgb, #FFD54F 42%, transparent);
+  border-radius: 4px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.mr-root.mr-is-dark .mr-tts-sent.mr-tts-active {
+  background: color-mix(in srgb, #5AC8FA 28%, transparent);
+}
+.mr-tts-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 160;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--background-primary) 88%, transparent);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
+  white-space: nowrap;
+  animation: mr-sheet-up 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mr-tts-bar .mr-btn { padding: 4px 9px; font-size: 12.5px; }
 .mr-topbar {
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);

@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v281';
+  const APP_VERSION = 'v282';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1300,6 +1300,10 @@
       aaBtn.title = '排版与阅读';
       aaBtn.onclick = () => this.openPrefsModal(root);
 
+      const ttsBtn = top.createEl('button', { cls: 'mr-btn mr-topbar-keep' + (this._ttsActive ? ' on' : ''), text: this._ttsActive ? '🔊 听书中' : '🔊 听书' });
+      ttsBtn.title = '逐句高亮朗读（支持调倍速与自动翻页）';
+      ttsBtn.onclick = () => this.toggleTts(root, body);
+
       const immBtn = top.createEl('button', { cls: 'mr-btn mr-topbar-keep' + (this._immersive ? ' on' : ''), text: '📖 纯读' });
       immBtn.title = '一键进入纯净流式全屏阅读（轻点页面中央退出回笔记版）';
       immBtn.onclick = () => {
@@ -1950,6 +1954,7 @@
       if (isPageMode) {
         this.setupPagination(root, wrap, vp, body, st, footInfo, fp, fn, curChap);
       } else {
+        this._jumpPageToPara = null;
         this.setupFocusGuide(vp, body);
         fp.onclick = async () => { if (this.idx > 0) { this.idx--; st.scrollRatio = 0; await this.persistTime(); this.render(); } };
         fn.onclick = async () => { if (this.idx < this.activeBook.chapters.length - 1) { this.idx++; st.scrollRatio = 0; await this.persistTime(); this.render(); } };
@@ -1969,7 +1974,142 @@
           else if (st.scrollRatio > 0) wrap.scrollTop = st.scrollRatio * Math.max(1, wrap.scrollHeight - wrap.clientHeight);
         });
       }
+      if (this._autoStartTts) {
+        this._autoStartTts = false;
+        setTimeout(() => this.startTts(root, body), 220);
+      }
       this.renderIndexTabRail(root, body, st);
+    }
+
+    buildTtsSentences(body) {
+      if (body.dataset.ttsBuilt === '1') {
+        const map = new Map();
+        body.querySelectorAll('.mr-tts-sent').forEach(sp => {
+          const idx = Number(sp.dataset.ttsIdx);
+          if (!map.has(idx)) map.set(idx, { idx, els: [], text: '' });
+          const item = map.get(idx);
+          item.els.push(sp);
+          item.text += sp.textContent;
+        });
+        return Array.from(map.values()).sort((a, b) => a.idx - b.idx).filter(s => s.text.trim());
+      }
+      let sentIdx = 0;
+      const paras = Array.from(body.querySelectorAll('.mr-para-slot p'));
+      paras.forEach(p => {
+        const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT, null);
+        const textNodes = [];
+        let n;
+        while ((n = walker.nextNode())) {
+          if (n.nodeValue && n.nodeValue.trim()) textNodes.push(n);
+        }
+        textNodes.forEach(tn => {
+          const parts = tn.nodeValue.match(/[^。！？.!?\n]+[。！？.!?\n]*/g) || [tn.nodeValue];
+          const frag = document.createDocumentFragment();
+          parts.forEach(part => {
+            if (!part) return;
+            const sp = document.createElement('span');
+            sp.className = 'mr-tts-sent';
+            sp.dataset.ttsIdx = String(sentIdx);
+            sp.textContent = part;
+            frag.appendChild(sp);
+            if (/[。！？.!?\n]$/.test(part.trim())) sentIdx++;
+          });
+          tn.parentNode.replaceChild(frag, tn);
+        });
+        sentIdx++;
+      });
+      body.dataset.ttsBuilt = '1';
+      return this.buildTtsSentences(body);
+    }
+
+    stopTts(keepBar = false) {
+      this._ttsSeq = (this._ttsSeq || 0) + 1;
+      if (typeof window.speechSynthesis !== 'undefined') window.speechSynthesis.cancel();
+      document.querySelectorAll('.mr-tts-sent.mr-tts-active').forEach(el => el.classList.remove('mr-tts-active'));
+      if (!keepBar) {
+        this._ttsActive = false;
+        this._ttsPaused = false;
+        document.querySelectorAll('.mr-tts-bar').forEach(el => el.remove());
+      }
+    }
+
+    toggleTts(root, body) {
+      if (this._ttsActive) { this.stopTts(false); this.render(); return; }
+      this.startTts(root, body);
+    }
+
+    startTts(root, body) {
+      if (typeof window.speechSynthesis === 'undefined') { Notice('当前浏览器不支持朗读', 1800); return; }
+      const sents = this.buildTtsSentences(body);
+      if (!sents.length) { Notice('当前章节没有可朗读的文字', 1500); return; }
+      this._ttsActive = true;
+      this._ttsPaused = false;
+      this._ttsRate = parseFloat(localStorage.getItem('mr_tts_rate') || '1') || 1;
+      this._ttsSents = sents;
+      if (typeof this._ttsCur !== 'number' || this._ttsCur >= sents.length) this._ttsCur = 0;
+
+      const renderBar = () => {
+        document.querySelectorAll('.mr-tts-bar').forEach(el => el.remove());
+        const bar = root.createDiv('mr-tts-bar');
+        const prevB = bar.createEl('button', { cls: 'mr-btn', text: '⏮' });
+        prevB.onclick = () => { this._ttsCur = Math.max(0, this._ttsCur - 1); this._ttsPaused = false; playIdx(this._ttsCur); renderBar(); };
+        const playB = bar.createEl('button', { cls: 'mr-btn on', text: this._ttsPaused ? '▶ 继续' : '⏸ 暂停' });
+        playB.onclick = () => {
+          if (this._ttsPaused) { this._ttsPaused = false; playIdx(this._ttsCur); }
+          else { this._ttsPaused = true; this._ttsSeq = (this._ttsSeq || 0) + 1; window.speechSynthesis.cancel(); }
+          renderBar();
+        };
+        const nextB = bar.createEl('button', { cls: 'mr-btn', text: '⏭' });
+        nextB.onclick = () => { this._ttsCur = Math.min(sents.length - 1, this._ttsCur + 1); this._ttsPaused = false; playIdx(this._ttsCur); renderBar(); };
+        const rates = [0.8, 1.0, 1.2, 1.5, 1.8, 2.0];
+        const rateB = bar.createEl('button', { cls: 'mr-btn', text: `${this._ttsRate}x` });
+        rateB.onclick = () => {
+          const i = rates.indexOf(this._ttsRate);
+          this._ttsRate = rates[(i + 1) % rates.length];
+          localStorage.setItem('mr_tts_rate', String(this._ttsRate));
+          if (!this._ttsPaused) playIdx(this._ttsCur);
+          renderBar();
+        };
+        const closeB = bar.createEl('button', { cls: 'mr-btn', text: '✕' });
+        closeB.onclick = () => { this.stopTts(false); };
+      };
+
+      const playIdx = (idx) => {
+        if (!this._ttsActive || this._ttsPaused) return;
+        if (idx >= sents.length) {
+          if (this.idx < this.activeBook.chapters.length - 1) {
+            this.idx++;
+            this._ttsCur = 0;
+            this._autoStartTts = true;
+            this.stopTts(true);
+            this.render();
+          } else {
+            this.stopTts(false);
+            Notice('本章已朗读完毕', 1500);
+          }
+          return;
+        }
+        this._ttsCur = idx;
+        const cur = sents[idx];
+        const seq = (this._ttsSeq = (this._ttsSeq || 0) + 1);
+        window.speechSynthesis.cancel();
+        document.querySelectorAll('.mr-tts-sent.mr-tts-active').forEach(el => el.classList.remove('mr-tts-active'));
+        cur.els.forEach(el => el.classList.add('mr-tts-active'));
+        const firstEl = cur.els[0];
+        if (firstEl) {
+          if (this._jumpPageToPara) this._jumpPageToPara(firstEl);
+          else firstEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        const u = new SpeechSynthesisUtterance(cur.text.trim());
+        u.lang = /[a-zA-Z]{4,}/.test(cur.text) && !/[\u4e00-\u9fa5]/.test(cur.text) ? 'en-US' : 'zh-CN';
+        u.rate = this._ttsRate || 1;
+        u.onend = () => { if (this._ttsSeq === seq && this._ttsActive && !this._ttsPaused) playIdx(idx + 1); };
+        u.onerror = () => { if (this._ttsSeq === seq && this._ttsActive && !this._ttsPaused) playIdx(idx + 1); };
+        window.speechSynthesis.speak(u);
+      };
+
+      renderBar();
+      playIdx(this._ttsCur);
     }
 
     renderIndexTabRail(root, body, st) {
@@ -2243,7 +2383,11 @@
         if (!pEl || !sheets.length) return;
         const sh = pEl.closest('.mr-a4-sheet');
         const ti = sheets.indexOf(sh);
-        if (ti >= 0) { pageIdx = ti; applyPage(true); }
+        const span = isTwo ? 2 : 1;
+        if (ti >= 0 && (ti < pageIdx || ti >= pageIdx + span)) {
+          pageIdx = isTwo ? (ti - (ti % 2)) : ti;
+          applyPage(true);
+        }
       };
       this.setupFocusGuide(vp, body);
       const goPrev = async () => {
