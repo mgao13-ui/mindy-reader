@@ -1665,6 +1665,25 @@ html, body, #app {
 }
 .mr-page-sticker .mr-stk-body { font-size: 20px; line-height: 1; }
 .mr-page-sticker .mr-stk-body svg { width: 58px; height: 34px; display: block; }
+.mr-page-sticker.is-note .mr-stk-tools {
+  display: none; position: static; transform: none; background: transparent; border: none; box-shadow: none; padding: 0;
+}
+.mr-page-sticker.is-note.is-sel .mr-stk-tools,
+.mr-inline-thread.is-sticky-note.is-sel .mr-stk-tools { display: block; }
+.mr-inline-thread.is-sticky-note .mr-stk-tools,
+.mr-inline-thread.is-sticky-note .mr-ann-resize { display: none; }
+.mr-inline-thread.is-sticky-note.is-sel .mr-ann-resize { display: block; }
+.mr-stk-act.is-tl, .mr-stk-act.is-tc, .mr-stk-act.is-tr {
+  position: absolute; width: 24px; height: 24px; padding: 0 !important; border-radius: 50% !important;
+  background: var(--background-primary, #fff) !important; color: var(--text-normal, #222) !important;
+  border: 1px solid var(--background-modifier-border) !important;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.24) !important;
+  font-size: 12px !important; display: flex; align-items: center; justify-content: center;
+  z-index: 40; cursor: pointer;
+}
+.mr-stk-act.is-tl { top: -12px; left: -12px; }
+.mr-stk-act.is-tc { top: -15px; left: 50%; transform: translateX(-50%); cursor: grab; touch-action: none; }
+.mr-stk-act.is-tr { top: -12px; right: -12px; color: #D93025 !important; }
 .mr-stk-tools {
   display: none; position: absolute; top: -28px; left: 50%; transform: translateX(-50%);
   background: var(--background-primary); border: 1px solid var(--background-modifier-border);
@@ -1672,10 +1691,46 @@ html, body, #app {
   white-space: nowrap;
 }
 .mr-page-sticker .mr-ann-resize { display: none; }
-.mr-page-sticker.is-sel .mr-stk-tools { display: flex; }
+.mr-page-sticker.is-sel .mr-page-sticker.is-note .mr-stk-tools {
+  display: none; position: static; transform: none; background: transparent; border: none; box-shadow: none; padding: 0;
+}
+.mr-page-sticker.is-note.is-sel .mr-stk-tools,
+.mr-inline-thread.is-sticky-note.is-sel .mr-stk-tools { display: block; }
+.mr-inline-thread.is-sticky-note .mr-stk-tools,
+.mr-inline-thread.is-sticky-note .mr-ann-resize { display: none; }
+.mr-inline-thread.is-sticky-note.is-sel .mr-ann-resize { display: block; }
+.mr-stk-act.is-tl, .mr-stk-act.is-tc, .mr-stk-act.is-tr {
+  position: absolute; width: 24px; height: 24px; padding: 0 !important; border-radius: 50% !important;
+  background: var(--background-primary, #fff) !important; color: var(--text-normal, #222) !important;
+  border: 1px solid var(--background-modifier-border) !important;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.24) !important;
+  font-size: 12px !important; display: flex; align-items: center; justify-content: center;
+  z-index: 40; cursor: pointer;
+}
+.mr-stk-act.is-tl { top: -12px; left: -12px; }
+.mr-stk-act.is-tc { top: -15px; left: 50%; transform: translateX(-50%); cursor: grab; touch-action: none; }
+.mr-stk-act.is-tr { top: -12px; right: -12px; color: #D93025 !important; } display: flex; }
 .mr-page-sticker.is-sel .mr-ann-resize { display: block; }
 @media (hover: hover) {
-  .mr-page-sticker:hover .mr-stk-tools { display: flex; }
+  .mr-page-sticker:hover .mr-page-sticker.is-note .mr-stk-tools {
+  display: none; position: static; transform: none; background: transparent; border: none; box-shadow: none; padding: 0;
+}
+.mr-page-sticker.is-note.is-sel .mr-stk-tools,
+.mr-inline-thread.is-sticky-note.is-sel .mr-stk-tools { display: block; }
+.mr-inline-thread.is-sticky-note .mr-stk-tools,
+.mr-inline-thread.is-sticky-note .mr-ann-resize { display: none; }
+.mr-inline-thread.is-sticky-note.is-sel .mr-ann-resize { display: block; }
+.mr-stk-act.is-tl, .mr-stk-act.is-tc, .mr-stk-act.is-tr {
+  position: absolute; width: 24px; height: 24px; padding: 0 !important; border-radius: 50% !important;
+  background: var(--background-primary, #fff) !important; color: var(--text-normal, #222) !important;
+  border: 1px solid var(--background-modifier-border) !important;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.24) !important;
+  font-size: 12px !important; display: flex; align-items: center; justify-content: center;
+  z-index: 40; cursor: pointer;
+}
+.mr-stk-act.is-tl { top: -12px; left: -12px; }
+.mr-stk-act.is-tc { top: -15px; left: 50%; transform: translateX(-50%); cursor: grab; touch-action: none; }
+.mr-stk-act.is-tr { top: -12px; right: -12px; color: #D93025 !important; } display: flex; }
   .mr-page-sticker:hover .mr-ann-resize { display: block; }
 }
 .mr-stk-act {

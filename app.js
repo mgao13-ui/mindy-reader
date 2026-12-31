@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v340';
+  const APP_VERSION = 'v341';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1761,11 +1761,11 @@
         }
         const tools = el.createDiv('mr-stk-tools');
         if (s.kind === 'sketch') {
-          tools.createEl('button', { cls: 'mr-stk-act', text: '✎' }).onclick = ev => { ev.stopPropagation(); this.openReaderSketchModal(root, s); };
+          tools.createEl('button', { cls: 'mr-stk-act' + (isNote ? ' is-tl' : ''), text: '✎' }).onclick = ev => { ev.stopPropagation(); this.openReaderSketchModal(root, s); };
         } else if (isNote) {
-          tools.createEl('button', { cls: 'mr-stk-act', text: '✎' }).onclick = ev => { ev.stopPropagation(); this.openFloatingNoteModal(root, s); };
+          tools.createEl('button', { cls: 'mr-stk-act is-tl', text: '✎' }).onclick = ev => { ev.stopPropagation(); this.openFloatingNoteModal(root, s); };
         }
-        const rotBtn = tools.createEl('button', { cls: 'mr-stk-act', text: '↻', attr: { title: '按住拖动自由旋转角度' } });
+        const rotBtn = tools.createEl('button', { cls: 'mr-stk-act' + (isNote ? ' is-tc' : ''), text: '↻', attr: { title: '按住拖动自由旋转角度' } });
         rotBtn.style.touchAction = 'none';
         let rotDg = false, rotMv = false, rotStartAng = 0, rotBase = s.rot || 0;
         rotBtn.addEventListener('pointerdown', ev => {
@@ -1804,7 +1804,7 @@
         };
         rotBtn.addEventListener('pointerup', endRot);
         rotBtn.addEventListener('pointercancel', endRot);
-        tools.createEl('button', { cls: 'mr-stk-act', text: '✕' }).onclick = async ev => { ev.stopPropagation(); st.stickers = (st.stickers || []).filter(k => k.id !== s.id); await this.saveAll(); this.render(); };
+        tools.createEl('button', { cls: 'mr-stk-act' + (isNote ? ' is-tr' : ''), text: '✕' }).onclick = async ev => { ev.stopPropagation(); st.stickers = (st.stickers || []).filter(k => k.id !== s.id); await this.saveAll(); this.render(); };
 
         // Bottom-right corner resize handle (same as annotations)
         const rh = el.createDiv('mr-ann-resize');
@@ -2554,7 +2554,16 @@
       };
       box.addEventListener('pointerup', endDrag);
       box.addEventListener('pointercancel', endDrag);
-      box.onclick = () => { if (Date.now() - (box._dragAt || 0) >= 450) onClick(); };
+      box.onclick = ev => {
+        if (Date.now() - (box._dragAt || 0) < 450) return;
+        if (box.classList.contains('is-sticky-note')) {
+          if (ev.target.closest('.mr-stk-tools, .mr-ann-resize')) return;
+          document.querySelectorAll('.mr-inline-thread.is-sticky-note.is-sel, .mr-page-sticker.is-sel').forEach(x => { if (x !== box) x.classList.remove('is-sel'); });
+          box.classList.toggle('is-sel');
+          return;
+        }
+        onClick();
+      };
 
       const rh = box.createDiv('mr-ann-resize');
       let rsz = false, rsx = 0, rsy = 0, rsw = 195, rss = 1;
@@ -2595,8 +2604,13 @@
       rh.addEventListener('pointercancel', endRsz);
 
       if (box.classList.contains('is-sticky-note')) {
-        const rotH = box.createDiv({ cls: 'mr-sticky-rot', text: '↻' });
-        rotH.title = '左右拖动旋转便利贴';
+        const tools = box.createDiv('mr-stk-tools');
+        tools.createEl('button', { cls: 'mr-stk-act is-tl', text: '✎', attr: { title: '编辑便利贴' } }).onclick = ev => {
+          ev.stopPropagation();
+          box.classList.remove('is-sel');
+          onClick();
+        };
+        const rotH = tools.createEl('button', { cls: 'mr-stk-act is-tc', text: '↻', attr: { title: '按住左右拖动旋转便利贴' } });
         let rtg = false, rtsx = 0, baseRot = rot;
         rotH.addEventListener('pointerdown', ev => {
           ev.stopPropagation();
@@ -2622,6 +2636,15 @@
         };
         rotH.addEventListener('pointerup', endRot);
         rotH.addEventListener('pointercancel', endRot);
+        tools.createEl('button', { cls: 'mr-stk-act is-tr', text: '✕', attr: { title: '删除便利贴' } }).onclick = async ev => {
+          ev.stopPropagation();
+          const stCur = this.activeBook ? this.bookState(this.activeBook.vaultPath) : null;
+          if (stCur && Array.isArray(stCur.annotations)) {
+            stCur.annotations = stCur.annotations.filter(x => x.id !== a.id);
+            await this.saveAll();
+            this.render();
+          }
+        };
       }
       rh.onclick = ev => ev.stopPropagation();
     }
