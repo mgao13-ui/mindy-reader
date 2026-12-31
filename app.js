@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v276';
+  const APP_VERSION = 'v277';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -4444,9 +4444,6 @@ ${hist}
       const krBtn = headActs.createEl('button', { cls: 'mr-btn', text: '🇰🇷 韩语' });
       krBtn.title = '切换到韩语学习中心';
       krBtn.onclick = () => { location.href = './korean/'; };
-      const jBtn = headActs.createEl('button', { cls: 'mr-btn', text: '📔 日记' });
-      jBtn.title = '切换到手帐日记';
-      jBtn.onclick = () => { location.href = './journal/'; };
       const docBtn = headActs.createEl('button', { cls: 'mr-btn', text: '📄 文档' });
       docBtn.title = '文档与 Session Notes';
       docBtn.onclick = () => { location.href = './docs/'; };

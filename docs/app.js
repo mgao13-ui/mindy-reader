@@ -609,7 +609,6 @@
     [
       [t('📚 读书', '📚 Read'), '../', false],
       [t('🇰🇷 韩语', '🇰🇷 Korean'), '../korean/', false],
-      [t('📔 日记', '📔 Journal'), '../journal/', false],
       [t('📄 文档', '📄 Docs'), '', true],
     ].forEach(([lbl, href, active]) => {
       const b = document.createElement('button');
