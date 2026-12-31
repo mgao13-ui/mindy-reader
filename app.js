@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v277';
+  const APP_VERSION = 'v278';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -988,9 +988,9 @@
     }
 
     isMobileFitActive() {
-      const isPhone = Math.min(window.innerWidth, window.innerHeight) <= 520;
+      const isPhone = window.innerWidth <= 560;
       if (!isPhone) return false;
-      return localStorage.getItem('mr_mobile_fit') === '1';
+      return localStorage.getItem('mr_mobile_fit') !== '0';
     }
 
     paginateBodyIntoSheets(bodyEl) {
@@ -1226,8 +1226,11 @@
       root.classList.toggle('mr-font-jinghua', cfg.fontFamily === 'jinghua');
       root.classList.toggle('mr-immersive', !!this._immersive);
       this.applyCommentFont();
-      const isPageMode = cfg.pageMode === 'page';
+      const isPhoneFlow = this.isMobileFitActive();
+      const isPageMode = cfg.pageMode === 'page' && !isPhoneFlow;
       root.classList.toggle('mr-page-mode', isPageMode);
+      root.classList.toggle('mr-phone-flow', isPhoneFlow);
+      this._lastPhoneFlow = isPhoneFlow;
       if (!cfg.bgMode) cfg.bgMode = 'paper';
       const useBookPaper = !!(this.activeBook || this.activeArchive) && (cfg.bgMode === 'paper' || cfg.bgMode === 'paper-random' || /^paper-/.test(cfg.bgMode));
       root.classList.toggle('mr-bg-paper', useBookPaper);
@@ -1923,6 +1926,12 @@
 
       const foot = root.createDiv('mr-foot');
       this.setupPenCapsule(root, body, st);
+      if (this.isMobileFitActive()) {
+        const chapAnns = (st.annotations || []).filter(a => a.chapIdx === this.idx);
+        const cmtPill = foot.createEl('button', { cls: 'mr-btn' + (this.drawer === 'anns' ? ' on' : ''), text: `💬 ${chapAnns.length}` });
+        cmtPill.title = '打开批注侧边栏';
+        cmtPill.onclick = () => { this.drawer = this.drawer === 'anns' ? null : 'anns'; this.render(); };
+      }
       const fp = foot.createEl('button', { cls: 'mr-btn', text: isPageMode ? '‹ 上一页' : '‹ 上一章' });
       const footInfo = foot.createSpan({ cls: 'mr-dim', text: `${this.idx + 1} / ${this.activeBook.chapters.length} · ${(curChap.title || '').slice(0, 14)}` });
       const fn = foot.createEl('button', { cls: 'mr-btn', text: isPageMode ? '下一页 ›' : '下一章 ›' });
@@ -5142,5 +5151,14 @@ ${hist}
   window.addEventListener('DOMContentLoaded', () => {
     const app = new App(document.getElementById('app'));
     app.boot();
+    let foldT = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(foldT);
+      foldT = setTimeout(() => {
+        if (app.activeBook && app.isMobileFitActive() !== app._lastPhoneFlow) {
+          app.render();
+        }
+      }, 150);
+    });
   });
 })();

@@ -1487,6 +1487,37 @@ html, body, #app {
   display: inline-flex; align-items: center; justify-content: center; font-size: 16px;
 }
 .mr-stk-pick svg { width: 32px; height: 22px; display: block; }
+.mr-root.mr-phone-flow .mr-inline-thread,
+.mr-root.mr-phone-flow .mr-page-sticker,
+.mr-root.mr-phone-flow .mr-tab-rail,
+.mr-root.mr-phone-flow .mr-hw-overlay,
+.mr-root.mr-phone-flow canvas.mr-hw-canvas {
+  display: none !important;
+}
+.mr-root.mr-phone-flow .mr-body-wrap {
+  padding: 0 !important;
+  justify-content: stretch !important;
+}
+.mr-root.mr-phone-flow .mr-page-vp {
+  width: 100% !important;
+  height: auto !important;
+}
+.mr-root.mr-phone-flow .mr-body {
+  width: 100% !important;
+  max-width: 100% !important;
+  flex: 1 1 auto !important;
+  padding: 16px 20px 84px !important;
+  font-size: 17.5px !important;
+  line-height: 1.85 !important;
+  box-shadow: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  transform: none !important;
+}
+.mr-root.mr-phone-flow mark.mr-pen,
+.mr-root.mr-phone-flow mark.mr-mark {
+  cursor: pointer;
+}
 .mr-page-sticker {
   position: absolute; z-index: 15; cursor: grab; user-select: none; touch-action: none;
   padding: 4px; border-radius: 8px;
