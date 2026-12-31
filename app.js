@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v285';
+  const APP_VERSION = 'v286';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1262,18 +1262,16 @@
       const shelfBtn = top.createEl('button', { cls: 'mr-icon-btn mr-topbar-keep', text: '‹' });
       shelfBtn.title = '返回书架';
       shelfBtn.onclick = async () => { await this.persistTime(); this.activeBook = null; window.scrollTo(0, 0); this.render(); };
-      top.createSpan({ cls: 'mr-title', text: this.activeBook.title });
+      const cleanBookTitle = (this.activeBook.title || '').replace(/\s*[（(][^）)]*[）)]/g, '').trim() || this.activeBook.title;
+      top.createSpan({ cls: 'mr-title', text: cleanBookTitle });
       top.createSpan('mr-spacer');
 
       if (this.activeBook.isVernacular) {
-        const stBtn = top.createEl('button', { cls: 'mr-btn' + (this.storyMode ? ' on' : ''), text: this.storyMode ? '💬 白话' : '📖 原版' });
+        const stBtn = top.createEl('button', { cls: 'mr-btn' + (this.storyMode ? ' on' : ''), text: this.storyMode ? '白话' : '原版' });
         stBtn.title = '切换文言原版 / 现代白话文全文';
         stBtn.onclick = async () => { this.storyMode = !this.storyMode; await this.persistTime(); this.render(); };
-        const relBtn = top.createEl('button', { cls: 'mr-btn', text: '👥 关系' });
-        relBtn.title = '人物关系图';
-        relBtn.onclick = () => this.openRelationsModal(root);
       } else if (Object.keys(this.activeBook.storyByTitle || {}).length) {
-        const stBtn = top.createEl('button', { cls: 'mr-btn' + (this.storyMode ? ' on' : ''), text: this.storyMode ? '🎭 剧情' : '📖 原版' });
+        const stBtn = top.createEl('button', { cls: 'mr-btn' + (this.storyMode ? ' on' : ''), text: this.storyMode ? '剧情' : '原版' });
         stBtn.onclick = async () => { this.storyMode = !this.storyMode; await this.persistTime(); this.render(); };
       }
       const tocBtn = top.createEl('button', { cls: 'mr-icon-btn' + (this.drawer === 'toc' ? ' on' : ''), text: '☰' });
@@ -1281,30 +1279,16 @@
       tocBtn.onclick = () => { this.drawer = this.drawer === 'toc' ? '' : 'toc'; this.render(); };
 
       const st = this.bookState(this.activeBook.vaultPath);
-      const annBtn = top.createEl('button', { cls: 'mr-btn' + (this.drawer === 'anns' ? ' on' : ''), text: `🖍 ${(st.annotations || []).length}` });
-      annBtn.title = '批注列表';
-      annBtn.onclick = () => { this.drawer = this.drawer === 'anns' ? '' : 'anns'; this.render(); };
-
-      const stkBtn = top.createEl('button', { cls: 'mr-btn' + (this.drawer === 'stickers' ? ' on' : ''), text: '➴ 贴纸' });
-      stkBtn.title = '手绘箭头与笔记贴纸';
-      stkBtn.onclick = () => { this.drawer = this.drawer === 'stickers' ? '' : 'stickers'; this.render(); };
-
-      const flagBtn = top.createEl('button', { cls: 'mr-icon-btn', text: '🔖' });
-      flagBtn.title = '贴一个透明彩色侧面书签（随时跳转回这里）';
-      flagBtn.onclick = () => {
-        const curP = body.querySelector('[data-para]');
-        this.openIndexTabModal(root, curP ? Number(curP.dataset.para) : 0, '');
-      };
 
       const aaBtn = top.createEl('button', { cls: 'mr-btn', text: 'Aa' });
       aaBtn.title = '排版与阅读';
       aaBtn.onclick = () => this.openPrefsModal(root);
 
-      const ttsBtn = top.createEl('button', { cls: 'mr-btn mr-topbar-keep' + (this._ttsActive ? ' on' : ''), text: this._ttsActive ? '🔊 听书中' : '🔊 听书' });
+      const ttsBtn = top.createEl('button', { cls: 'mr-btn mr-topbar-keep' + (this._ttsActive ? ' on' : ''), text: this._ttsActive ? '听书中' : '听书' });
       ttsBtn.title = '逐句高亮朗读（支持调倍速与自动翻页）';
       ttsBtn.onclick = () => this.toggleTts(root, body);
 
-      const immBtn = top.createEl('button', { cls: 'mr-btn mr-topbar-keep' + (this._immersive ? ' on' : ''), text: '📖 纯读' });
+      const immBtn = top.createEl('button', { cls: 'mr-btn mr-topbar-keep' + (this._immersive ? ' on' : ''), text: '纯读' });
       immBtn.title = '一键进入纯净流式全屏阅读（轻点页面中央退出回笔记版）';
       immBtn.onclick = () => {
         if (!this._immersive) {
@@ -1322,54 +1306,35 @@
         this.render();
       };
 
-      const prevTop = top.createEl('button', { cls: 'mr-btn mr-chap-top', text: '上章' });
-      prevTop.title = '上一章';
-      prevTop.disabled = this.idx <= 0;
-      prevTop.onclick = async () => { if (this.idx > 0) { this.idx--; st.scrollRatio = 0; st.pageRatio = 0; this._goLastPage = false; await this.persistTime(); this.render(); } };
-
-      const nextTop = top.createEl('button', { cls: 'mr-btn mr-chap-top', text: '下章' });
-      nextTop.title = '下一章';
-      nextTop.disabled = this.idx >= this.activeBook.chapters.length - 1;
-      nextTop.onclick = async () => { if (this.idx < this.activeBook.chapters.length - 1) { this.idx++; st.scrollRatio = 0; st.pageRatio = 0; this._goLastPage = false; await this.persistTime(); this.render(); } };
-
       const moreBtn = top.createEl('button', { cls: 'mr-icon-btn mr-topbar-keep' + (this.drawer === 'more' ? ' on' : ''), text: '⋯' });
       moreBtn.title = '更多';
       moreBtn.onclick = () => { this.drawer = this.drawer === 'more' ? '' : 'more'; this.render(); };
 
       if (this.drawer === 'more') {
         const pop = root.createDiv('mr-more-pop');
-        const addMobItem = (label, fn) => {
-          const r = pop.createDiv({ cls: 'mr-more-item mr-more-mobile-only', text: label });
+        const addItem = (label, fn, mobOnly = false) => {
+          const r = pop.createDiv({ cls: 'mr-more-item' + (mobOnly ? ' mr-more-mobile-only' : ''), text: label });
           r.onclick = () => { this.drawer = ''; fn(); };
         };
         if (this.activeBook.isVernacular) {
-          addMobItem(this.storyMode ? '📖 切换原版' : '💬 切换白话', async () => { this.storyMode = !this.storyMode; await this.persistTime(); this.render(); });
-          addMobItem('👥 人物关系图', () => { this.render(); this.openRelationsModal(document.querySelector('.mr-root')); });
+          addItem(this.storyMode ? '切换原版' : '切换白话', async () => { this.storyMode = !this.storyMode; await this.persistTime(); this.render(); }, true);
+          addItem('人物关系图', () => { this.render(); this.openRelationsModal(document.querySelector('.mr-root')); });
         } else if (Object.keys(this.activeBook.storyByTitle || {}).length) {
-          addMobItem(this.storyMode ? '📖 切换原版' : '🎭 切换剧情', async () => { this.storyMode = !this.storyMode; await this.persistTime(); this.render(); });
+          addItem(this.storyMode ? '切换原版' : '切换剧情', async () => { this.storyMode = !this.storyMode; await this.persistTime(); this.render(); }, true);
         }
-        addMobItem('☰ 目录', () => { this.drawer = 'toc'; this.render(); });
-        addMobItem(`🖍 批注列表 (${(st.annotations || []).length})`, () => { this.drawer = 'anns'; this.render(); });
-        addMobItem('➴ 贴纸画板', () => { this.drawer = 'stickers'; this.render(); });
-        addMobItem('🔖 贴侧面书签', () => {
+        addItem('目录', () => { this.drawer = 'toc'; this.render(); }, true);
+        addItem(`批注列表 (${(st.annotations || []).length})`, () => { this.drawer = 'anns'; this.render(); });
+        addItem('贴纸画板', () => { this.drawer = 'stickers'; this.render(); });
+        addItem('贴侧面书签', () => {
           this.render();
           const curP = document.querySelector('.mr-body [data-para]');
           this.openIndexTabModal(document.querySelector('.mr-root'), curP ? Number(curP.dataset.para) : 0, '');
         });
-        addMobItem('Aa 排版与阅读', () => { this.render(); this.openPrefsModal(document.querySelector('.mr-root')); });
-        addMobItem(this._immersive ? '⛶ 退出沉浸全屏' : '⛶ 沉浸全屏', () => {
-          this._immersive = !this._immersive;
-          this.render();
-          if (this._immersive) Notice('已进入沉浸阅读 · 轻点屏幕中央恢复菜单', 1600);
-        });
-        const noteRow = pop.createDiv({ cls: 'mr-more-item', text: '✎ 本章阅读笔记 / 便利贴' });
-        noteRow.onclick = () => { this.drawer = ''; this.render(); this.openChapterNoteModal(document.querySelector('.mr-root')); };
-        const pdfRow = pop.createDiv({ cls: 'mr-more-item', text: '📄 导出 PDF（含批注）' });
-        pdfRow.onclick = () => { this.drawer = ''; this.render(); this.openPdfExportModal(document.querySelector('.mr-root')); };
-        const syncRow = pop.createDiv({ cls: 'mr-more-item', text: '🔄 与 Obsidian 双向同步' });
-        syncRow.onclick = () => { this.drawer = ''; this.render(); this.manualSync(); };
-        const tokRow = pop.createDiv({ cls: 'mr-more-item', text: '🤖 设置 Gemini Key / Token' });
-        tokRow.onclick = () => { this.drawer = ''; this.render(); this.openKeyModal(document.querySelector('.mr-root')); };
+        addItem('排版与阅读 (Aa)', () => { this.render(); this.openPrefsModal(document.querySelector('.mr-root')); }, true);
+        addItem('本章阅读笔记 / 便利贴', () => { this.render(); this.openChapterNoteModal(document.querySelector('.mr-root')); });
+        addItem('导出 PDF（含批注）', () => { this.render(); this.openPdfExportModal(document.querySelector('.mr-root')); });
+        addItem('与 Obsidian 双向同步', () => { this.render(); this.manualSync(); });
+        addItem('设置 Gemini Key / Token', () => { this.render(); this.openKeyModal(document.querySelector('.mr-root')); });
       }
 
       const main = root.createDiv('mr-main');

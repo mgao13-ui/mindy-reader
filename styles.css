@@ -114,11 +114,15 @@ html, body, #app {
 
 .mr-topbar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow: hidden;
   align-items: center;
   gap: 6px;
   padding: 10px 16px;
   border-bottom: 1px solid var(--background-modifier-border);
+}
+.mr-topbar > * { flex-shrink: 0; }
+.mr-topbar .mr-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   flex-shrink: 0;
 }
 .mr-title { font-size: 15px; font-weight: 650; margin-right: 4px; }
