@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v319';
+  const APP_VERSION = 'v320';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -1044,7 +1044,8 @@
       const prevW = bodyEl.style.width, prevMW = bodyEl.style.maxWidth;
       bodyEl.style.width = `${textW}px`;
       bodyEl.style.maxWidth = `${textW}px`;
-      const maxContentH = 1133;
+      const padY = tpMeasure.padY ?? 20;
+      const maxContentH = Math.max(400, 1205 - 56 - padY * 2);
       const splitSlot = (el, remH) => {
         const pEl = el.classList?.contains('mr-para-slot') && el.querySelector('p');
         if (!pEl || remH < 100 || el.querySelector('.mr-ann-edge-top, .mr-ann-edge-bottom')) return null;
@@ -1119,7 +1120,7 @@
       groups.forEach((grp, gi) => {
         const sheet = document.createElement('div');
         sheet.className = 'mr-a4-sheet';
-        sheet.style.minHeight = `${maxContentH + 72}px`;
+        sheet.style.minHeight = '1205px';
         grp.forEach(el => sheet.appendChild(el));
         const num = document.createElement('div');
         num.className = 'mr-sheet-num';
@@ -3992,7 +3993,18 @@ ${hist}
         body.style.setProperty('--mr-sheet-padx', `${tp.sheetPadX}px`);
         body.style.fontFamily = cfg.fontFamily === 'songti' ? '"Songti SC", "STSong", "Noto Serif SC", serif' : '';
       }
-      if (cfg.pageMode === 'page') window.dispatchEvent(new Event('resize'));
+      if (cfg.pageMode === 'page') {
+        window.dispatchEvent(new Event('resize'));
+        if (this.activeBook) {
+          clearTimeout(this._liveRepagTimer);
+          this._liveRepagTimer = setTimeout(() => {
+            if (this.data?.settings?.pageMode === 'page' && this.activeBook) {
+              this._lastRenderedBook = null;
+              this.render();
+            }
+          }, 160);
+        }
+      }
     }
 
     async extractCover(entry) {
