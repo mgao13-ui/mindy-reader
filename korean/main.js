@@ -1425,6 +1425,7 @@ class KoreanCenterView extends ItemView {
       addBtn.onclick = submitHome;
       addRow.append(addInp, addBtn);
       wCard.appendChild(addRow);
+      this.attachLiveSuggest(addInp, wCard);
 
       if (todayWords.length) {
         const wListEl = $('div', 'mks-home-sticky-list');
@@ -3296,6 +3297,54 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
     }
   }
 
+  attachLiveSuggest(inp, hostEl) {
+    const box = $('div', 'mks-live-sugg');
+    box.style.display = 'none';
+    hostEl.appendChild(box);
+    const update = () => {
+      const raw = (inp.value || '').trim();
+      const q = raw.toLowerCase();
+      box.empty();
+      if (!q) { box.style.display = 'none'; return; }
+      const d = this.plugin.data;
+      const seen = new Set();
+      const hits = [];
+      const pushHit = (kr, zh, tag) => {
+        if (!kr || seen.has(kr)) return;
+        const hay = `${kr} ${zh || ''}`.toLowerCase();
+        if (!hay.includes(q)) return;
+        seen.add(kr);
+        hits.push({ kr, zh: zh || '', tag });
+      };
+      (d.entries || []).forEach(e => pushHit(e.kr, e.zh, '已记'));
+      Object.entries(d.wordbank || {}).forEach(([col, list]) => {
+        if (!Array.isArray(list)) return;
+        list.forEach(s => { const sp = splitKrZh(s); pushHit(sp.kr, sp.zh, col); });
+      });
+      (this.masterUnits || []).forEach(u => pushHit(u.kr, u.zh, '多邻国'));
+      box.style.display = 'flex';
+      if (!hits.length) {
+        box.appendChild($('div', 'mks-sugg-empty', `暂无录入「${raw}」· 回车或点右侧按钮直接加入`));
+        return;
+      }
+      hits.slice(0, 8).forEach(h => {
+        const row = $('button', 'mks-sugg-row');
+        const left = $('span', 'mks-sugg-left');
+        left.append($('span', 'mks-sugg-kr', h.kr));
+        if (h.zh) left.append($('span', 'mks-sugg-zh', h.zh));
+        const right = $('span', 'mks-sugg-tag', h.tag);
+        row.append(left, right);
+        row.onclick = () => {
+          this.speak(h.kr);
+          this.lookupWord(h.kr, h.zh || '');
+        };
+        box.appendChild(row);
+      });
+    };
+    inp.addEventListener('input', update);
+    inp.addEventListener('focus', () => { if ((inp.value || '').trim()) update(); });
+  }
+
   renderToday(wrap) {
     const addBar = $('div', 'mdl-addbar');
     const inp = $('input', 'mdl-input');
@@ -3306,6 +3355,7 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
     addBtn.onclick = submit;
     addBar.append(inp, addBtn);
     wrap.appendChild(addBar);
+    this.attachLiveSuggest(inp, wrap);
 
     const search = $('input', 'mdl-search');
     search.placeholder = '搜索已记笔记…';
