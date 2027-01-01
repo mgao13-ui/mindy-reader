@@ -2308,12 +2308,12 @@ class KoreanCenterView extends ItemView {
 课程：${cur.title}（${cur.id}）
 核心语法：${(cur.grammar || []).join('；')}
 
-${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. 词「${x.v.raw}」｜学生写：「${x.v.sentence}」`).join('\n')}\n` : ''}${writtenSents.length ? `【精听听写】\n${writtenSents.map(x => `${x.i}. 原文：「${x.s.kr}」｜学生写：「${x.s.note}」`).join('\n')}\n` : ''}${speakTxt ? `【口头造句】\n学生写：「${speakTxt}」\n` : ''}
+${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. 词「${x.v.raw}」｜学生写：「${x.v.sentence}」`).join('\n')}\n` : ''}${writtenSents.length ? `【精听听写】\n${writtenSents.map(x => `${x.i}. 原文：「${x.s.kr}」｜学生写：「${x.s.note}」`).join('\n')}\n` : ''}${speakTxt ? `【口头造句复盘记录（由陪练 Agent 生成并粘贴在此，请不要批改或改写这里的内容）】\n「${speakTxt}」\n` : ''}
 请严格返回 JSON（不要 markdown 代码块），格式如下：
 {
   "vocab": [${writtenVocab.map(x => `{"idx": ${x.i}, "correction": "完全正确留空，有误写正确韩语整句", "edits": [{"wrong": "原句错词", "right": "改后词"}], "comment": "1句简短批注，重点用「」括起"}`).join(', ')}],
   "sentences": [${writtenSents.map(x => `{"idx": ${x.i}, "correction": "完全正确留空，有误写正确韩语整句", "edits": [{"wrong": "原句错词", "right": "改后词"}], "comment": "1句简短批注，重点用「」括起"}`).join(', ')}],
-  "oral": ${speakTxt ? '{"correction": "完全正确留空，有误写正确韩语整句", "edits": [{"wrong": "原句错词", "right": "改后词"}], "comment": "1句简短批注，重点用「」括起"}' : 'null'}
+  "oral": ${speakTxt ? '{"correction": "", "edits": [], "comment": "不要批改这段记录本身，只根据这份记录写1句明天练习最需要注意的提醒（例如：明日重点盯住……），重点用「」括起"}' : 'null'}
 }`;
       let raw = '';
       let lastErr = '';
@@ -3075,8 +3075,7 @@ ${targetBits ? targetBits + '\n' : ''}
     }
     const og = tRev && tRev.oral ? tRev.oral : null;
     const oKey = `o-${cur.id}`;
-    const isOShort = String(cur.speakText || '').trim().length > 0 && String(cur.speakText || '').trim().length < 24;
-    const oPair = $('div', 'mks-grade-pair' + (isOShort ? ' is-short' : ''));
+    const oPair = $('div', 'mks-grade-pair is-oral-wide');
     if (og && (og.correction || (og.edits && og.edits.length)) && (cur.speakText || '').trim() && this._activeEditKey !== oKey) {
       oPair.appendChild(this.renderRedPenInline(cur.speakText, og.correction, cur.speakPenColor || curPen, () => {
         this._activeEditKey = oKey;

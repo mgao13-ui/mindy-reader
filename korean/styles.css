@@ -1572,6 +1572,23 @@ body.theme-dark .mdl-dock-btn.on {
   flex: 1 1 100%; width: 100%;
   display: flex; flex-direction: column; align-items: stretch; gap: 2px;
 }
+.mks-grade-pair.is-oral-wide {
+  width: 100%;
+  margin-top: 6px;
+}
+.mks-grade-pair.is-oral-wide .mks-inline-ta {
+  width: 100%;
+  min-height: 120px;
+  padding: 10px 12px !important;
+  border: 1px dashed rgba(140, 126, 109, 0.30) !important;
+  border-radius: 10px;
+  background: rgba(140, 126, 109, 0.04) !important;
+}
+.theme-dark .mks-grade-pair.is-oral-wide .mks-inline-ta,
+body.is-dark .mks-grade-pair.is-oral-wide .mks-inline-ta {
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+}
 .mks-grade-pair.is-short {
   flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 2px 14px;
 }
