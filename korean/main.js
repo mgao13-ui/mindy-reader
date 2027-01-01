@@ -2996,47 +2996,27 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
     });
 
     const sSec = $('div', 'mks-sec');
-    sSec.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;';
+    sSec.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;';
     sSec.append($('span', '', '🗣️ 口头造句'));
-    const cpPromptBtn = $('button', 'mks-btn', '@ 复制 Prompt');
-    cpPromptBtn.title = '一键复制含本课目标与基线要求的口语陪练 Prompt';
-    cpPromptBtn.onclick = async () => {
-      const targetBits = [
-        cur.speakPrompt ? `题目：${cur.speakPrompt}` : '',
-        cur.targetPattern ? `句型：${cur.targetPattern}` : '',
-        conj ? `变形：${conj.title}` : '',
-        (cur.vocab && cur.vocab.length) ? `可用词：${cur.vocab.slice(0, 8).join('、')}` : ''
-      ].filter(Boolean).join('\n');
-      const fullPrompt = `你是我的韩语口语陪练老师。我现在的口语基线是 TOPIK 2 上段 / CEFR A2+。
-本次练习课程：${cur.title || cur.id}（${cur.id}）
-${targetBits ? targetBits + '\n' : ''}
-【我的 3 个重点纠偏卡点（每次练习必须重点盯）】
-1. 敬语与时态一致：不要中途从 -어요/예요 滑成半语，也不要讲过去时（-았/었어요）或将来计划（-(으)ㄹ 거예요）时滑回现在时。
-2. 助词与个人计划词尾：宾语助词 을/를 和伴随助词 -(이)랑 같이 不要漏；表达自己的计划用 -(으)ㄹ 거예요，对听话人作承诺才用 -(으)ㄹ게요。
-3. 避开中式直译与量词错误：如“好的一年”用 한 해（避坑 좋은 년）、“不用做”用 안 -아/어도 되다（不用 안 필요해요）、“努力去学”用 -(으)려고 노력하다、书用 권、每天几分钟用 분씩。
-
-【每次我发给你一段韩语造句/录音转写后，请固定按这 5 步输出】
-1. ✅ 先肯定：1～2 句指出我这次用对的高频词、自然衔接或自主改错。
-2. 🔧 逐句纠错与地道改写：列出我的原句，标明卡点类型（时态/敬语/助词/中式直译），并给出 1 句最自然的首尔日常口语说法。
-3. 🎯 本轮句型与词尾检查：核对今天目标句型/词尾有没有用对、还有没有更地道的变形替换。
-4. 🔁 追问下一句：用韩语问我 1 个紧扣话题的简短问题（附中文提示和 2 个关键词），方便我接着说。
-5. 📋 【口头造句存档块（纯文本，方便我直接复制粘贴到 App「口头造句」下面对比）】：
-   - 必须放在单独代码块里，不用 Markdown 表格或多余星号，严格按以下紧凑格式输出：
-     [${cur.id || '日期'}] 口头造句记录 | 估级: xx | 流利x.x 词汇x.x 语法x.x 助词x.x 自然x.x
-     原句: ...
-     改写: ...
-     卡点: ①... ②...
-     亮点: ...`;
+    const sBtns = $('div');
+    sBtns.style.cssText = 'display:flex;align-items:center;gap:6px;';
+    const targetBits = [
+      cur.speakPrompt ? `题目：${cur.speakPrompt}` : '',
+      cur.targetPattern ? `句型：${cur.targetPattern}` : '',
+      conj ? `变形：${conj.title}` : '',
+      (cur.vocab && cur.vocab.length) ? `可用词：${cur.vocab.slice(0, 8).join('、')}` : ''
+    ].filter(Boolean).join('\n');
+    const copyWithFeedback = async (btn, text, origLabel, toastMsg) => {
       let ok = false;
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(fullPrompt);
+          await navigator.clipboard.writeText(text);
           ok = true;
         }
       } catch (_) {}
       if (!ok) {
         const tmp = document.createElement('textarea');
-        tmp.value = fullPrompt;
+        tmp.value = text;
         tmp.style.cssText = 'position:fixed;left:-9999px;top:0;';
         document.body.appendChild(tmp);
         tmp.focus(); tmp.select();
@@ -3044,14 +3024,50 @@ ${targetBits ? targetBits + '\n' : ''}
         tmp.remove();
       }
       if (ok) {
-        cpPromptBtn.textContent = '✓ 已复制';
-        new Notice('已复制本课口头造句 Prompt ✓');
-        setTimeout(() => { if (cpPromptBtn.isConnected) cpPromptBtn.textContent = '@ 复制 Prompt'; }, 1500);
+        btn.textContent = '✓ 已复制';
+        new Notice(toastMsg);
+        setTimeout(() => { if (btn.isConnected) btn.textContent = origLabel; }, 1500);
       } else {
         new Notice('复制失败，请长按手动复制');
       }
     };
-    sSec.appendChild(cpPromptBtn);
+
+    const oralGuideBtn = $('button', 'mks-btn', '@ 引导要求');
+    oralGuideBtn.title = '先发给陪练 Agent：含本课口头造句要求与按 A2+ 水平的引导方式';
+    oralGuideBtn.onclick = () => copyWithFeedback(oralGuideBtn, `我是韩语学习者，当前口语基线是 TOPIK 2 上段 / CEFR A2+（能零中英文连说1分钟+，但需要练顺时态、助词和地道表达）。
+请按我现在的水平，带我完成下面这课的「口头造句」练习：
+
+本次课程：${cur.title || cur.id}（${cur.id}）
+${targetBits ? targetBits + '\n' : ''}
+【请你这样引导我练习】
+1. 先用韩语跟我打招呼，提出 1 个紧扣上面题目和句型的简单开场问题（附中文提示和 2～3 个我可以直接套用的关键词）。
+2. 控制难度在 A2+～B1 初级：句子不要太长、不要堆高级书面词，让我一次只接 2～4 句就能答上来。
+3. 我每回复一轮，先简短回应我的意思，再顺手提醒一句有没有踩中我这 3 个常错点（① 敬语 -어요/예요 与过去/将来时态前后一致；② 宾语 을/를、伴随 -(이)랑、个人计划 -(으)ㄹ 거예요 不用 -(으)ㄹ게요；③ 避坑中式直译如 좋은 한 해 / 안 해도 되다 / -(으)려고 노력하다），然后继续追问下一句，直到我练完收尾。`, '@ 引导要求', '已复制「口头造句引导要求」✓');
+
+    const oralGradeBtn = $('button', 'mks-btn', '📋 批改 Prompt');
+    oralGradeBtn.title = '练完后发给陪练 Agent：按过程批改并生成可粘回 App 的存档块';
+    oralGradeBtn.onclick = () => copyWithFeedback(oralGradeBtn, `请根据我刚才这段「口头造句」练习过程，对照我的 TOPIK 2 上段 / CEFR A2+ 基线与本课要求，给我做一次完整复盘与批改：
+
+本次课程：${cur.title || cur.id}（${cur.id}）
+${targetBits ? targetBits + '\n' : ''}
+【请重点检查这 3 个卡点】
+1. 敬语与时态一致：有没有中途从 -어요/예요 滑成半语，或过去时（-았/었어요）/ 将来计划（-(으)ㄹ 거예요）滑回现在时。
+2. 助词与个人计划词尾：宾语 을/를、伴随 -(이)랑 같이 有没有漏；个人计划有没有正确用 -(으)ㄹ 거예요（而非 -(으)ㄹ게요）。
+3. 避开中式直译与量词：좋은 한 해、안 -아/어도 되다、-(으)려고 노력하다、量词 권/분씩。
+
+【请固定按下面 4 步输出】
+1. ✅ 亮点肯定：指出我这次用对的高频词、自然衔接或自主改错。
+2. 🔧 逐句纠错与地道改写：列出我的原句，标明卡点类型，并给出 1 句最自然的首尔日常口语说法。
+3. 🎯 本课句型/变形核对：检查目标句型与今日变形是否用对，给出 1 个替换例句。
+4. 📋 【可粘贴存档块（纯文本，严禁用 Markdown 表格或多余星号，放到单独代码块里让我直接粘回 App「口头造句」框下面对比）】：
+[${cur.id || '日期'}] 口头造句记录 | 估级: xx | 流利x.x 词汇x.x 语法x.x 助词x.x 自然x.x
+原句: ...
+改写: ...
+卡点: ①... ②...
+亮点: ...`, '📋 批改 Prompt', '已复制「练习批改 Prompt」✓');
+
+    sBtns.append(oralGuideBtn, oralGradeBtn);
+    sSec.appendChild(sBtns);
     pageWrap.appendChild(sSec);
     if (cur.speakPrompt) pageWrap.appendChild($('div', 'mks-hint', cur.speakPrompt));
     if (conj) {
