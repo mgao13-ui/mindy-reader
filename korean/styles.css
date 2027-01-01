@@ -1578,8 +1578,10 @@ body.theme-dark .mdl-dock-btn.on {
 }
 .mks-grade-pair.is-oral-wide .mks-inline-ta {
   width: 100%;
-  min-height: 120px;
-  padding: 10px 12px !important;
+  min-height: 140px;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 14px !important;
   border: 1px dashed rgba(140, 126, 109, 0.30) !important;
   border-radius: 10px;
   background: rgba(140, 126, 109, 0.04) !important;

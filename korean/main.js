@@ -1245,19 +1245,25 @@ class KoreanCenterView extends ItemView {
   }
 
   makeAutoTextarea(cls, val, color, placeholder, onChange) {
-    const isBig = String(cls || '').includes('mks-inline-ta');
+    const isOral = String(cls || '').includes('mks-oral-ta');
+    const isBig = isOral || String(cls || '').includes('mks-inline-ta');
     const ta = $('textarea', cls);
-    ta.rows = isBig ? 2 : 1;
+    ta.rows = isOral ? 5 : (isBig ? 2 : 1);
     if (placeholder) ta.placeholder = placeholder;
     ta.value = val || '';
     if (color) ta.style.color = color;
-    const minH = isBig ? 52 : 36;
+    const minH = isOral ? 140 : (isBig ? 52 : 36);
     const fit = () => {
+      if (!ta.isConnected) return;
       ta.style.height = 'auto';
-      ta.style.height = Math.max(minH, ta.scrollHeight + 4) + 'px';
+      ta.style.height = Math.max(minH, ta.scrollHeight + 12) + 'px';
     };
     requestAnimationFrame(fit);
     setTimeout(fit, 40);
+    setTimeout(fit, 220);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    ta.addEventListener('paste', () => setTimeout(fit, 0));
+    ta.addEventListener('focus', fit);
     ta.oninput = () => {
       fit();
       onChange(ta.value, ta);
@@ -3082,7 +3088,7 @@ ${targetBits ? targetBits + '\n' : ''}
         this.render();
       }, og.edits));
     } else {
-      const ta = this.makeAutoTextarea('mks-inline-pen mks-inline-ta', cur.speakText || '', cur.speakPenColor || curPen, '', (v, el) => {
+      const ta = this.makeAutoTextarea('mks-inline-pen mks-inline-ta mks-oral-ta', cur.speakText || '', cur.speakPenColor || curPen, '练完后把陪练 Agent 的存档块粘贴到这里，框会自动撑开…', (v, el) => {
         cur.speakText = v;
         cur.speakPenColor = d.penColor || '#1D4E89';
         el.style.color = cur.speakPenColor;
