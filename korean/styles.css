@@ -1684,6 +1684,15 @@ body.theme-dark .mdl-dock-btn.on {
   padding: 4px 8px; border-radius: 999px;
   background: rgba(255, 253, 249, 0.85); border: 1px solid rgba(130, 108, 82, 0.2);
 }
+.theme-dark .mks-line-pop,
+body.is-dark .mks-line-pop {
+  background: rgba(42, 42, 46, 0.92);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+.theme-dark .mks-line-pop .mks-btn,
+body.is-dark .mks-line-pop .mks-btn {
+  color: #EAEAEA;
+}
 
 /* 真实手账纸感贴纸（和纸胶带撕边纸 / 卷角图钉便利贴 / 回形针方格便签 / 牛皮撕边条） */
 .mks-stk {
