@@ -628,7 +628,7 @@
       render();
     };
     const verSpan = document.createElement('span');
-    verSpan.textContent = 'v363';
+    verSpan.textContent = 'v364';
     verSpan.style.cssText = 'font-size:11px;color:var(--muted);padding:0 4px;opacity:0.75;flex-shrink:0;';
     top.append(brand, search, st, langBtn, themeBtn, verSpan);
     wrap.appendChild(top);
@@ -1063,7 +1063,7 @@
       render();
     };
     const verSpan = document.createElement('span');
-    verSpan.textContent = 'v363';
+    verSpan.textContent = 'v364';
     verSpan.style.cssText = 'font-size:11px;color:var(--muted);padding:0 4px;opacity:0.75;flex-shrink:0;';
     top.append(themeBtn, verSpan);
     main.appendChild(top);

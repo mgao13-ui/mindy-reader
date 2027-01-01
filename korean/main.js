@@ -2996,7 +2996,62 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
     });
 
     const sSec = $('div', 'mks-sec');
-    sSec.append('🗣️ 口头造句');
+    sSec.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;';
+    sSec.append($('span', '', '🗣️ 口头造句'));
+    const cpPromptBtn = $('button', 'mks-btn', '@ 复制 Prompt');
+    cpPromptBtn.title = '一键复制含本课目标与基线要求的口语陪练 Prompt';
+    cpPromptBtn.onclick = async () => {
+      const targetBits = [
+        cur.speakPrompt ? `题目：${cur.speakPrompt}` : '',
+        cur.targetPattern ? `句型：${cur.targetPattern}` : '',
+        conj ? `变形：${conj.title}` : '',
+        (cur.vocab && cur.vocab.length) ? `可用词：${cur.vocab.slice(0, 8).join('、')}` : ''
+      ].filter(Boolean).join('\n');
+      const fullPrompt = `你是我的韩语口语陪练老师。我现在的口语基线是 TOPIK 2 上段 / CEFR A2+。
+本次练习课程：${cur.title || cur.id}（${cur.id}）
+${targetBits ? targetBits + '\n' : ''}
+【我的 3 个重点纠偏卡点（每次练习必须重点盯）】
+1. 敬语与时态一致：不要中途从 -어요/예요 滑成半语，也不要讲过去时（-았/었어요）或将来计划（-(으)ㄹ 거예요）时滑回现在时。
+2. 助词与个人计划词尾：宾语助词 을/를 和伴随助词 -(이)랑 같이 不要漏；表达自己的计划用 -(으)ㄹ 거예요，对听话人作承诺才用 -(으)ㄹ게요。
+3. 避开中式直译与量词错误：如“好的一年”用 한 해（避坑 좋은 년）、“不用做”用 안 -아/어도 되다（不用 안 필요해요）、“努力去学”用 -(으)려고 노력하다、书用 권、每天几分钟用 분씩。
+
+【每次我发给你一段韩语造句/录音转写后，请固定按这 5 步输出】
+1. ✅ 先肯定：1～2 句指出我这次用对的高频词、自然衔接或自主改错。
+2. 🔧 逐句纠错与地道改写：列出我的原句，标明卡点类型（时态/敬语/助词/中式直译），并给出 1 句最自然的首尔日常口语说法。
+3. 🎯 本轮句型与词尾检查：核对今天目标句型/词尾有没有用对、还有没有更地道的变形替换。
+4. 🔁 追问下一句：用韩语问我 1 个紧扣话题的简短问题（附中文提示和 2 个关键词），方便我接着说。
+5. 📋 【口头造句存档块（纯文本，方便我直接复制粘贴到 App「口头造句」下面对比）】：
+   - 必须放在单独代码块里，不用 Markdown 表格或多余星号，严格按以下紧凑格式输出：
+     [${cur.id || '日期'}] 口头造句记录 | 估级: xx | 流利x.x 词汇x.x 语法x.x 助词x.x 自然x.x
+     原句: ...
+     改写: ...
+     卡点: ①... ②...
+     亮点: ...`;
+      let ok = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(fullPrompt);
+          ok = true;
+        }
+      } catch (_) {}
+      if (!ok) {
+        const tmp = document.createElement('textarea');
+        tmp.value = fullPrompt;
+        tmp.style.cssText = 'position:fixed;left:-9999px;top:0;';
+        document.body.appendChild(tmp);
+        tmp.focus(); tmp.select();
+        try { ok = document.execCommand('copy'); } catch (_) {}
+        tmp.remove();
+      }
+      if (ok) {
+        cpPromptBtn.textContent = '✓ 已复制';
+        new Notice('已复制本课口头造句 Prompt ✓');
+        setTimeout(() => { if (cpPromptBtn.isConnected) cpPromptBtn.textContent = '@ 复制 Prompt'; }, 1500);
+      } else {
+        new Notice('复制失败，请长按手动复制');
+      }
+    };
+    sSec.appendChild(cpPromptBtn);
     pageWrap.appendChild(sSec);
     if (cur.speakPrompt) pageWrap.appendChild($('div', 'mks-hint', cur.speakPrompt));
     if (conj) {
