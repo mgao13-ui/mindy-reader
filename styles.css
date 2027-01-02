@@ -2067,7 +2067,7 @@ html, body, #app {
 .mr-root:has(.mr-body.is-a4-paged) .mr-body-wrap {
   background: transparent !important;
   overflow-x: hidden !important;
-  touch-action: pan-y;
+  touch-action: pan-x pan-y;
 }
 .mr-root.mr-immersive .mr-topbar,
 .mr-root.mr-immersive .mr-foot {

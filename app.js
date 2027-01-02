@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v380';
+  const APP_VERSION = 'v381';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -2712,31 +2712,36 @@
       fp.onclick = goPrev;
       fn.onclick = goNext;
 
-      let sx = 0, sy = 0, swiping = false, lastSwipeAt = 0;
+      let sx = 0, sy = 0, lx = 0, ly = 0, stAt = 0, swiping = false, lastSwipeAt = 0;
       const isBlockedTarget = (t) => !t || document.querySelector('.mr-sheet-ov, .mr-ann-drawer')
         || !!t.closest('.mr-inline-thread, .is-sticky-note, .mr-page-sticker, .mr-fnote, .mr-ann-drawer, .mr-sheet, .mr-sheet-ov, .mr-selbar, .mr-index-tab, .mr-ribbon-bm, canvas, input, textarea, select, mark, button, a');
       const onStart = (x, y, target) => {
         swiping = false;
         if (isBlockedTarget(target)) return;
-        sx = x; sy = y; swiping = true;
+        sx = lx = x; sy = ly = y; stAt = Date.now(); swiping = true;
       };
-      const onEnd = (x, y) => {
+      const onEnd = (x, y, isTouch = false, isCancel = false) => {
         if (!swiping) return; swiping = false;
         if (Date.now() - lastSwipeAt < 250) return;
         const sel = window.getSelection()?.toString()?.trim();
         if (sel) return;
         const turnMode = cfg.pageTurnMode || 'both';
-        if (turnMode === 'tap') return;
         const dx = x - sx, dy = y - sy;
-        if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        if (turnMode !== 'tap' && Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.1) {
           lastSwipeAt = Date.now();
           if (dx < 0) goNext(); else goPrev();
+          return;
+        }
+        if (isTouch && !isCancel && turnMode !== 'swipe' && Math.abs(dx) < 12 && Math.abs(dy) < 12 && Date.now() - stAt < 380) {
+          const rc = wrap.getBoundingClientRect();
+          if (x < rc.left + rc.width * 0.34) { lastSwipeAt = Date.now(); goPrev(); }
+          else if (x > rc.right - rc.width * 0.34) { lastSwipeAt = Date.now(); goNext(); }
         }
       };
       wrap.addEventListener('click', ev => {
         const turnMode = cfg.pageTurnMode || 'both';
         if (turnMode === 'swipe') return;
-        if (Date.now() - lastSwipeAt < 300) return;
+        if (Date.now() - lastSwipeAt < 350) return;
         if (isBlockedTarget(ev.target)) return;
         const sel = window.getSelection()?.toString()?.trim();
         if (sel) return;
@@ -2745,16 +2750,19 @@
         else if (ev.clientX > rc.right - rc.width * 0.34) { lastSwipeAt = Date.now(); goNext(); }
       });
       wrap.addEventListener('pointerdown', ev => { if (ev.pointerType !== 'touch') onStart(ev.clientX, ev.clientY, ev.target); });
-      wrap.addEventListener('pointerup', ev => { if (ev.pointerType !== 'touch') onEnd(ev.clientX, ev.clientY); });
+      wrap.addEventListener('pointerup', ev => { if (ev.pointerType !== 'touch') onEnd(ev.clientX, ev.clientY, false, false); });
       wrap.addEventListener('pointercancel', ev => { if (ev.pointerType !== 'touch') swiping = false; });
       wrap.addEventListener('touchstart', ev => {
         if (ev.touches.length === 1) onStart(ev.touches[0].clientX, ev.touches[0].clientY, ev.target);
         else swiping = false;
       }, { passive: true });
-      wrap.addEventListener('touchend', ev => {
-        if (ev.changedTouches.length === 1) onEnd(ev.changedTouches[0].clientX, ev.changedTouches[0].clientY);
+      wrap.addEventListener('touchmove', ev => {
+        if (swiping && ev.touches.length === 1) { lx = ev.touches[0].clientX; ly = ev.touches[0].clientY; }
       }, { passive: true });
-      wrap.addEventListener('touchcancel', () => { swiping = false; });
+      wrap.addEventListener('touchend', ev => {
+        if (ev.changedTouches.length === 1) onEnd(ev.changedTouches[0].clientX, ev.changedTouches[0].clientY, true, false);
+      }, { passive: true });
+      wrap.addEventListener('touchcancel', () => { onEnd(lx, ly, true, true); });
       if (this._resizeHandler) window.removeEventListener('resize', this._resizeHandler);
       this._resizeHandler = () => layout(true);
       window.addEventListener('resize', this._resizeHandler);
