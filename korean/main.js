@@ -2781,6 +2781,18 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       sHead.appendChild($('div', 'mks-scene-title', `🎬 影视情境 4 句 · ${sd.title || '实战片段'}`));
       const sActs = $('div', 'mks-scene-acts');
       const vid = sd.videoId || (sd.youtubeUrl && (sd.youtubeUrl.match(/[?&]v=([A-Za-z0-9_-]{11})/) || sd.youtubeUrl.match(/youtu\.be\/([A-Za-z0-9_-]{11})/))?.[1]) || '';
+      const parseYtTime = raw => {
+        if (typeof raw === 'number' && Number.isFinite(raw)) return Math.max(0, Math.floor(raw));
+        const s = String(raw || '').trim();
+        if (!s) return 0;
+        if (/^\d+$/.test(s)) return Number(s);
+        const m = s.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/i);
+        if (!m) return 0;
+        return (Number(m[1] || 0) * 3600) + (Number(m[2] || 0) * 60) + Number(m[3] || 0);
+      };
+      const urlT = sd.youtubeUrl && (sd.youtubeUrl.match(/[?&](?:t|start)=([0-9hms]+)/i)?.[1]);
+      const startSec = parseYtTime(sd.start ?? urlT);
+      const endSec = parseYtTime(sd.end);
       const showVideo = !!(vid && this._hideSceneVideo !== cur.id);
       const isDictation = this.studyMode !== 'fullread' && this.studyMode !== 'analyze';
       const showLines = !isDictation || this._showSceneLines === cur.id;
@@ -2797,7 +2809,11 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       if (sd.youtubeUrl) {
         const extA = document.createElement('a');
         extA.className = 'mks-btn';
-        extA.href = sd.youtubeUrl;
+        let extUrl = sd.youtubeUrl;
+        if (startSec > 0 && !/[?&](?:t|start)=/i.test(extUrl)) {
+          extUrl += (extUrl.includes('?') ? '&' : '?') + `t=${startSec}s`;
+        }
+        extA.href = extUrl;
         extA.target = '_blank';
         extA.rel = 'noopener noreferrer';
         extA.textContent = '↗ YouTube';
@@ -2808,7 +2824,10 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       if (showVideo) {
         const embedWrap = $('div', 'mks-scene-video');
         const ifr = document.createElement('iframe');
-        ifr.src = `https://www.youtube.com/embed/${vid}?rel=0`;
+        const q = ['rel=0'];
+        if (startSec > 0) q.push(`start=${startSec}`);
+        if (endSec > startSec) q.push(`end=${endSec}`);
+        ifr.src = `https://www.youtube.com/embed/${vid}?${q.join('&')}`;
         ifr.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
         ifr.allowFullscreen = true;
         embedWrap.appendChild(ifr);
