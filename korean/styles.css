@@ -1029,7 +1029,7 @@
   margin-bottom: 4px;
 }
 .mks-conj-title {
-  font-weight: 700; font-size: 13.5px; color: #8A4A1D;
+  font-weight: 700; font-size: 13.5px; color: var(--mr-accent, #007AFF);
 }
 .mks-conj-rule {
   font-size: 13px; line-height: 1.55; color: var(--text-normal); margin-bottom: 4px;
@@ -1455,8 +1455,8 @@ body.theme-dark .mdl-dock-btn.on {
 .mks-ht-t { font-size: 14.5px; font-weight: 700; color: var(--text-normal); }
 .mks-ht-sub { font-size: 12px; color: var(--text-muted); }
 .mgm-focus-hit {
-  outline: 2px solid #D9822B !important;
-  background: rgba(217, 130, 43, 0.1) !important;
+  outline: 2px solid var(--mr-accent, #007AFF) !important;
+  background: color-mix(in srgb, var(--mr-accent, #007AFF) 12%, transparent) !important;
   border-radius: 12px;
 }
 

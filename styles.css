@@ -1486,13 +1486,13 @@ html, body, #app {
   background: var(--background-secondary) !important; color: var(--text-normal);
   font-size: 12.5px; cursor: pointer;
 }
-.mr-paper-sw.on { border-color: #3E7BFA !important; background: rgba(62, 123, 250, 0.12) !important; color: #3E7BFA !important; font-weight: 600; }
+.mr-paper-sw.on { border-color: var(--mr-accent, #007AFF) !important; background: color-mix(in srgb, var(--mr-accent, #007AFF) 12%, transparent) !important; color: #3E7BFA !important; font-weight: 600; }
 .mr-paper-dot { width: 16px; height: 16px; border-radius: 999px; border: 1px solid rgba(0,0,0,0.18); background-size: cover; }
 
 .mr-slider-box { margin-top: 12px; }
 .mr-slider-top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
 .mr-slider-val { color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.mr-slider { width: 100%; accent-color: #3E7BFA; cursor: pointer; }
+.mr-slider { width: 100%; accent-color: var(--mr-accent, #007AFF); cursor: pointer; }
 
 .mr-sheet-done {
   width: 100%; margin-top: 18px; padding: 12px; border-radius: 999px; border: none !important;
