@@ -2781,11 +2781,18 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       sHead.appendChild($('div', 'mks-scene-title', `🎬 影视情境 4 句 · ${sd.title || '实战片段'}`));
       const sActs = $('div', 'mks-scene-acts');
       const vid = sd.videoId || (sd.youtubeUrl && (sd.youtubeUrl.match(/[?&]v=([A-Za-z0-9_-]{11})/) || sd.youtubeUrl.match(/youtu\.be\/([A-Za-z0-9_-]{11})/))?.[1]) || '';
-      let embedWrap = null;
+      const showVideo = !!(vid && this._hideSceneVideo !== cur.id);
+      const isDictation = this.studyMode !== 'fullread' && this.studyMode !== 'analyze';
+      const showLines = !isDictation || this._showSceneLines === cur.id;
       if (vid) {
-        const tgBtn = $('button', 'mks-btn', this._showSceneVideo === cur.id ? '收起视频' : '▶ 页内看片段');
-        tgBtn.onclick = () => { this._showSceneVideo = this._showSceneVideo === cur.id ? null : cur.id; this.render(); };
+        const tgBtn = $('button', 'mks-btn', showVideo ? '收起视频' : '▶ 页内看片段');
+        tgBtn.onclick = () => { this._hideSceneVideo = showVideo ? cur.id : null; this.render(); };
         sActs.appendChild(tgBtn);
+      }
+      if (isDictation) {
+        const lnBtn = $('button', 'mks-btn', showLines ? '收起台词' : '👀 看台词');
+        lnBtn.onclick = () => { this._showSceneLines = showLines ? null : cur.id; this.render(); };
+        sActs.appendChild(lnBtn);
       }
       if (sd.youtubeUrl) {
         const extA = document.createElement('a');
@@ -2798,8 +2805,8 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       }
       sHead.appendChild(sActs);
       sBox.appendChild(sHead);
-      if (vid && this._showSceneVideo === cur.id) {
-        embedWrap = $('div', 'mks-scene-video');
+      if (showVideo) {
+        const embedWrap = $('div', 'mks-scene-video');
         const ifr = document.createElement('iframe');
         ifr.src = `https://www.youtube.com/embed/${vid}?rel=0`;
         ifr.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
@@ -2807,20 +2814,22 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
         embedWrap.appendChild(ifr);
         sBox.appendChild(embedWrap);
       }
-      sd.lines.forEach(ln => {
-        const row = $('div', 'mks-scene-line');
-        const top = $('div', 'mks-scene-line-top');
-        const spk = $('span', 'mks-scene-spk', ln.speaker || 'A');
-        const krEl = $('span', 'mks-scene-kr', ln.kr || '');
-        const sayBtn = $('button', 'mks-dq-spk', '🔊');
-        sayBtn.onclick = () => this.speak(ln.kr || '');
-        top.append(spk, krEl, sayBtn);
-        row.appendChild(top);
-        if (ln.zh || ln.note) {
-          row.appendChild($('div', 'mks-scene-zh', `${ln.zh || ''}${ln.note ? ` · ${ln.note}` : ''}`));
-        }
-        sBox.appendChild(row);
-      });
+      if (showLines) {
+        sd.lines.forEach(ln => {
+          const row = $('div', 'mks-scene-line');
+          const top = $('div', 'mks-scene-line-top');
+          const spk = $('span', 'mks-scene-spk', ln.speaker || 'A');
+          const krEl = $('span', 'mks-scene-kr', ln.kr || '');
+          const sayBtn = $('button', 'mks-dq-spk', '🔊');
+          sayBtn.onclick = () => this.speak(ln.kr || '');
+          top.append(spk, krEl, sayBtn);
+          row.appendChild(top);
+          if (ln.zh || ln.note) {
+            row.appendChild($('div', 'mks-scene-zh', `${ln.zh || ''}${ln.note ? ` · ${ln.note}` : ''}`));
+          }
+          sBox.appendChild(row);
+        });
+      }
       pageWrap.appendChild(sBox);
     }
 

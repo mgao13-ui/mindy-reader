@@ -2291,6 +2291,7 @@ html, body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: co
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
   gap: 8px; margin-bottom: 10px;
 }
+.mks-scene-head:last-child { margin-bottom: 0; }
 .mks-scene-title {
   font-size: 13.5px; font-weight: 700; color: var(--mr-accent, #007AFF);
 }
@@ -2300,6 +2301,7 @@ html, body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: co
   position: relative; width: 100%; aspect-ratio: 16 / 9; margin-bottom: 12px;
   border-radius: 12px; overflow: hidden; background: #000;
 }
+.mks-scene-video:last-child { margin-bottom: 0; }
 .mks-scene-video iframe {
   position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
 }
