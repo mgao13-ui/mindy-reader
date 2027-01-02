@@ -1295,11 +1295,13 @@
       const accentKey = localStorage.getItem('mr_global_accent') || 'ios-blue';
       const accentMap = {
         'ios-blue': ['#007AFF', '#0A84FF'],
-        'pink': ['#EC4899', '#F472B6'],
-        'lavender': ['#8B5CF6', '#A78BFA'],
-        'mint': ['#10B981', '#34D399'],
-        'peach': ['#F59E0B', '#FBBF24'],
-        'brown': ['#8B6F47', '#D4A863'],
+        'oneui-blue': ['#0381FE', '#3E9EFF'],
+        'mint': ['#30B0C7', '#40CBE0'],
+        'lavender': ['#5E5CE6', '#7D7AFF'],
+        'pink': ['#E6678E', '#F08CAE'],
+        'graphite': ['#636366', '#98989D'],
+        'peach': ['#FF9F0A', '#FFD60A'],
+        'brown': ['#636366', '#98989D'],
       };
       const pair = accentMap[accentKey] || accentMap['ios-blue'];
       const actCol = cfg.accentColor || (isDark ? pair[1] : pair[0]);
@@ -4366,11 +4368,13 @@ ${hist}
       const accentKey = localStorage.getItem('mr_global_accent') || 'ios-blue';
       const accentMap = {
         'ios-blue': ['#007AFF', '#0A84FF'],
-        'pink': ['#EC4899', '#F472B6'],
-        'lavender': ['#8B5CF6', '#A78BFA'],
-        'mint': ['#10B981', '#34D399'],
-        'peach': ['#F59E0B', '#FBBF24'],
-        'brown': ['#8B6F47', '#D4A863'],
+        'oneui-blue': ['#0381FE', '#3E9EFF'],
+        'mint': ['#30B0C7', '#40CBE0'],
+        'lavender': ['#5E5CE6', '#7D7AFF'],
+        'pink': ['#E6678E', '#F08CAE'],
+        'graphite': ['#636366', '#98989D'],
+        'peach': ['#FF9F0A', '#FFD60A'],
+        'brown': ['#636366', '#98989D'],
       };
       const pair = accentMap[accentKey] || accentMap['ios-blue'];
       const actCol = cfg.accentColor || (isDark ? pair[1] : pair[0]);
@@ -5309,11 +5313,11 @@ ${hist}
         const curAc = localStorage.getItem('mr_global_accent') || 'ios-blue';
         [
           ['ios-blue', 'iOS 蓝', '#007AFF'],
-          ['pink', '浅粉', '#F472B6'],
-          ['lavender', '薰衣草紫', '#8B5CF6'],
-          ['mint', '薄荷绿', '#10B981'],
-          ['peach', '暖杏', '#F59E0B'],
-          ['brown', '暖茶棕', '#8B6F47'],
+          ['oneui-blue', '三星 One UI 蓝', '#0381FE'],
+          ['mint', 'iOS 青薄荷', '#30B0C7'],
+          ['lavender', 'iOS 靛紫', '#5E5CE6'],
+          ['pink', 'iOS 柔樱粉', '#E6678E'],
+          ['graphite', 'iOS 钛金灰', '#636366'],
         ].forEach(([aId, aLbl, aHex]) => {
           const d = acDots.createEl('button', { attr: { title: aLbl } });
           const isOn = curAc === aId;

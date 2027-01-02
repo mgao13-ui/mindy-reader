@@ -474,7 +474,16 @@
       const mc = document.querySelector('meta[name="theme-color"]');
       if (mc) mc.setAttribute('content', isDark ? '#141416' : '#FFFFFF');
       const ak = localStorage.getItem('mr_global_accent') || 'ios-blue';
-      const am = { 'ios-blue': ['#007AFF', '#0A84FF'], pink: ['#EC4899', '#F472B6'], lavender: ['#8B5CF6', '#A78BFA'], mint: ['#10B981', '#34D399'], peach: ['#F59E0B', '#FBBF24'], brown: ['#8B6F47', '#D4A863'] };
+      const am = {
+        'ios-blue': ['#007AFF', '#0A84FF'],
+        'oneui-blue': ['#0381FE', '#3E9EFF'],
+        'mint': ['#30B0C7', '#40CBE0'],
+        'lavender': ['#5E5CE6', '#7D7AFF'],
+        'pink': ['#E6678E', '#F08CAE'],
+        'graphite': ['#636366', '#98989D'],
+        'peach': ['#FF9F0A', '#FFD60A'],
+        'brown': ['#636366', '#98989D'],
+      };
       const ap = am[ak] || am['ios-blue'];
       const ac = isDark ? ap[1] : ap[0];
       document.documentElement.style.setProperty('--mr-accent', ac);
@@ -496,7 +505,7 @@
       const renderKrAc = () => {
         krAcRow.innerHTML = '';
         const cur = localStorage.getItem('mr_global_accent') || 'ios-blue';
-        [['ios-blue', '#007AFF', 'iOS 蓝'], ['pink', '#F472B6', '浅粉'], ['lavender', '#8B5CF6', '薰衣草紫'], ['mint', '#10B981', '薄荷绿'], ['peach', '#F59E0B', '暖杏'], ['brown', '#8B6F47', '暖茶棕']].forEach(([id, hex, lbl]) => {
+        [['ios-blue', '#007AFF', 'iOS 蓝'], ['oneui-blue', '#0381FE', '三星 One UI 蓝'], ['mint', '#30B0C7', 'iOS 青薄荷'], ['lavender', '#5E5CE6', 'iOS 靛紫'], ['pink', '#E6678E', 'iOS 柔樱粉'], ['graphite', '#636366', 'iOS 钛金灰']].forEach(([id, hex, lbl]) => {
           const b = document.createElement('button');
           b.title = lbl;
           b.style.cssText = `width:15px;height:15px;border-radius:50%;border:2px solid ${cur === id ? 'var(--text-normal)' : 'transparent'};background:${hex};cursor:pointer;padding:0;`;
