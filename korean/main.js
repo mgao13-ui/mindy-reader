@@ -2774,6 +2774,56 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       pageWrap.appendChild(pfBox);
     }
 
+    if (cur.sceneDialogue && Array.isArray(cur.sceneDialogue.lines) && cur.sceneDialogue.lines.length) {
+      const sd = cur.sceneDialogue;
+      const sBox = $('div', 'mks-scene-card');
+      const sHead = $('div', 'mks-scene-head');
+      sHead.appendChild($('div', 'mks-scene-title', `🎬 影视情境 4 句 · ${sd.title || '实战片段'}`));
+      const sActs = $('div', 'mks-scene-acts');
+      const vid = sd.videoId || (sd.youtubeUrl && (sd.youtubeUrl.match(/[?&]v=([A-Za-z0-9_-]{11})/) || sd.youtubeUrl.match(/youtu\.be\/([A-Za-z0-9_-]{11})/))?.[1]) || '';
+      let embedWrap = null;
+      if (vid) {
+        const tgBtn = $('button', 'mks-btn', this._showSceneVideo === cur.id ? '收起视频' : '▶ 页内看片段');
+        tgBtn.onclick = () => { this._showSceneVideo = this._showSceneVideo === cur.id ? null : cur.id; this.render(); };
+        sActs.appendChild(tgBtn);
+      }
+      if (sd.youtubeUrl) {
+        const extA = document.createElement('a');
+        extA.className = 'mks-btn';
+        extA.href = sd.youtubeUrl;
+        extA.target = '_blank';
+        extA.rel = 'noopener noreferrer';
+        extA.textContent = '↗ YouTube';
+        sActs.appendChild(extA);
+      }
+      sHead.appendChild(sActs);
+      sBox.appendChild(sHead);
+      if (vid && this._showSceneVideo === cur.id) {
+        embedWrap = $('div', 'mks-scene-video');
+        const ifr = document.createElement('iframe');
+        ifr.src = `https://www.youtube.com/embed/${vid}?rel=0`;
+        ifr.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+        ifr.allowFullscreen = true;
+        embedWrap.appendChild(ifr);
+        sBox.appendChild(embedWrap);
+      }
+      sd.lines.forEach(ln => {
+        const row = $('div', 'mks-scene-line');
+        const top = $('div', 'mks-scene-line-top');
+        const spk = $('span', 'mks-scene-spk', ln.speaker || 'A');
+        const krEl = $('span', 'mks-scene-kr', ln.kr || '');
+        const sayBtn = $('button', 'mks-dq-spk', '🔊');
+        sayBtn.onclick = () => this.speak(ln.kr || '');
+        top.append(spk, krEl, sayBtn);
+        row.appendChild(top);
+        if (ln.zh || ln.note) {
+          row.appendChild($('div', 'mks-scene-zh', `${ln.zh || ''}${ln.note ? ` · ${ln.note}` : ''}`));
+        }
+        sBox.appendChild(row);
+      });
+      pageWrap.appendChild(sBox);
+    }
+
     if (this._audio) {
       const pBar = $('div', 'mks-player');
       const pBtn = $('button', 'mks-btn mks-pbtn', this._audioPaused ? '▶ 继续' : '⏸ 暂停');

@@ -2278,3 +2278,46 @@ html, body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: co
 .mdl-btn:active, .mdl-tab:active, .mdl-pwa-btn:active, .mks-dock-item:active {
   transform: scale(0.96);
 }
+
+
+/* 影视/韩综情境 4 句对话卡片 */
+.mks-scene-card {
+  margin: 12px 0; padding: 14px 16px; border-radius: 16px;
+  background: var(--background-primary);
+  border: 1px solid color-mix(in srgb, var(--mr-accent, #007AFF) 28%, var(--background-modifier-border));
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+}
+.mks-scene-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 8px; margin-bottom: 10px;
+}
+.mks-scene-title {
+  font-size: 13.5px; font-weight: 700; color: var(--mr-accent, #007AFF);
+}
+.mks-scene-acts { display: flex; align-items: center; gap: 6px; }
+.mks-scene-acts a.mks-btn { text-decoration: none; display: inline-flex; align-items: center; }
+.mks-scene-video {
+  position: relative; width: 100%; aspect-ratio: 16 / 9; margin-bottom: 12px;
+  border-radius: 12px; overflow: hidden; background: #000;
+}
+.mks-scene-video iframe {
+  position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
+}
+.mks-scene-line {
+  padding: 7px 0; border-top: 1px dashed var(--background-modifier-border);
+}
+.mks-scene-line-top {
+  display: flex; align-items: center; gap: 8px;
+}
+.mks-scene-spk {
+  font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 6px;
+  background: color-mix(in srgb, var(--mr-accent, #007AFF) 14%, transparent);
+  color: var(--mr-accent, #007AFF); flex-shrink: 0;
+}
+.mks-scene-kr {
+  flex: 1; font-family: var(--mdl-hand-kr, "MDLHandKR", "MindyKoreanFont"), sans-serif;
+  font-size: calc(15.5px * var(--kr-scale, 1)); color: var(--text-normal); line-height: 1.4;
+}
+.mks-scene-zh {
+  font-size: 12px; color: var(--text-muted); margin-top: 2px; padding-left: 26px;
+}
