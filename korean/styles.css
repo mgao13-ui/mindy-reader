@@ -1884,7 +1884,7 @@ body.theme-dark {
   --text-normal: #F2F2F7;
   --text-muted: #98989F;
   --text-faint: #6C6C72;
-  --interactive-accent: #D9822B;
+  --interactive-accent: var(--mr-accent, #0A84FF);
   background: #141416 !important;
   color: #F2F2F7 !important;
 }
