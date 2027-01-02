@@ -4146,7 +4146,11 @@ ${targetBits ? targetBits + '\n' : ''}
         aud.style.width = '100%';
         aud.style.height = '34px';
         aud.style.marginTop = '6px';
-        aud.playbackRate = d.speed || 0.9;
+        const recRate = Number(d.speed) || 0.85;
+        aud.defaultPlaybackRate = recRate;
+        aud.playbackRate = recRate;
+        aud.onloadedmetadata = () => { aud.playbackRate = recRate; };
+        aud.onplay = () => { aud.playbackRate = recRate; };
         playerHost.appendChild(aud);
         aud.play().catch(() => {});
       };
