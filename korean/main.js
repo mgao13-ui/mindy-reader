@@ -3084,12 +3084,26 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
     sSec.append($('span', '', '🗣️ 口头造句'));
     const sBtns = $('div');
     sBtns.style.cssText = 'display:flex;align-items:center;gap:6px;';
+    const cleanGrammarHeads = (cur.grammar || []).map(g => {
+      const first = String(g || '').split('\n')[0].trim();
+      const m = first.match(/【([^】]+)】/);
+      return m ? m[1] : first.slice(0, 36);
+    }).filter(Boolean);
+    const patternLabel = cleanGrammarHeads.length
+      ? cleanGrammarHeads.join(' / ')
+      : (conj ? conj.title : '');
+    const sentSamples = (cur.sentences || []).slice(0, 5).map(s => s.kr).filter(Boolean);
     const targetBits = [
       cur.speakPrompt ? `题目：${cur.speakPrompt}` : '',
-      cur.targetPattern ? `句型：${cur.targetPattern}` : '',
-      conj ? `变形：${conj.title}` : '',
-      (cur.vocab && cur.vocab.length) ? `可用词：${cur.vocab.slice(0, 8).join('、')}` : ''
+      patternLabel ? `本课语法：${patternLabel}` : '',
+      conj ? `今日变形：${conj.title}` : '',
+      (cur.vocab && cur.vocab.length) ? `本课词汇：${cur.vocab.slice(0, 8).join('、')}` : '',
+      sentSamples.length ? `本课参考例句：\n- ${sentSamples.join('\n- ')}` : '',
+      pitfalls.length ? `本课易错点：\n- ${pitfalls.join('\n- ')}` : ''
     ].filter(Boolean).join('\n');
+    const pitfallGuideText = pitfalls.length
+      ? pitfalls.map((p, i) => `（${i + 1}）${p}`).join('；')
+      : '（1）敬语 -어요/예요 与时态前后一致；（2）主宾助词 이/가、을/를 不漏；（3）按本课语法和词汇自然表达';
     const copyWithFeedback = async (btn, text, origLabel, toastMsg) => {
       let ok = false;
       try {
@@ -3126,7 +3140,7 @@ ${targetBits ? targetBits + '\n' : ''}
 【请你这样引导我练习】
 1. 先用韩语跟我打招呼，提出 1 个紧扣上面题目和句型的简单开场问题（附中文提示和 2～3 个我可以直接套用的关键词）。
 2. 控制难度在 A2+～B1 初级：句子不要太长、不要堆高级书面词，让我一次只接 2～4 句就能答上来。
-3. 我每回复一轮，先简短回应我的意思，再顺手提醒一句有没有踩中我这 3 个常错点（① 敬语 -어요/예요 与过去/将来时态前后一致；② 宾语 을/를、伴随 -(이)랑、个人计划 -(으)ㄹ 거예요 不用 -(으)ㄹ게요；③ 避坑中式直译如 좋은 한 해 / 안 해도 되다 / -(으)려고 노력하다），然后继续追问下一句，直到我练完收尾。`, '@ 引导要求', '已复制「口头造句引导要求」✓');
+3. 我每回复一轮，先简短回应我的意思，再重点对照本课语法和易错点提醒我一句：${pitfallGuideText}，然后继续追问下一句，直到我练完收尾。`, '@ 引导要求', '已复制「口头造句引导要求」✓');
 
     const oralGradeBtn = $('button', 'mks-btn', '📋 批改 Prompt');
     oralGradeBtn.title = '练完后发给陪练 Agent：按过程批改并生成可粘回 App 的存档块';
@@ -3134,15 +3148,15 @@ ${targetBits ? targetBits + '\n' : ''}
 
 本次课程：${cur.title || cur.id}（${cur.id}）
 ${targetBits ? targetBits + '\n' : ''}
-【请重点检查这 3 个卡点】
-1. 敬语与时态一致：有没有中途从 -어요/예요 滑成半语，或过去时（-았/었어요）/ 将来计划（-(으)ㄹ 거예요）滑回现在时。
-2. 助词与个人计划词尾：宾语 을/를、伴随 -(이)랑 같이 有没有漏；个人计划有没有正确用 -(으)ㄹ 거예요（而非 -(으)ㄹ게요）。
-3. 避开中式直译与量词：좋은 한 해、안 -아/어도 되다、-(으)려고 노력하다、量词 권/분씩。
+【请重点检查本课卡点】
+1. 敬语与时态一致：有没有中途从 -어요/예요 滑成半语，或过去时/将来时态前后不一致。
+2. 本课语法与词汇运用：是否正确用上了上面「本课语法」「本课词汇」和「今日变形」。
+3. 本课易错点核对：${pitfallGuideText}。
 
 【请固定按下面 4 步输出】
-1. ✅ 亮点肯定：指出我这次用对的高频词、自然衔接或自主改错。
+1. ✅ 亮点肯定：指出我这次用对的本课词汇、自然衔接或自主改错。
 2. 🔧 逐句纠错与地道改写：列出我的原句，标明卡点类型，并给出 1 句最自然的首尔日常口语说法。
-3. 🎯 本课句型/变形核对：检查目标句型与今日变形是否用对，给出 1 个替换例句。
+3. 🎯 本课句型/变形核对：检查目标语法与今日变形是否用对，给出 1 个替换例句。
 4. 📋 【可粘贴存档块（纯文本，严禁用 Markdown 表格或多余星号，放到单独代码块里让我直接粘回 App「口头造句」框下面对比）】：
 [${cur.id || '日期'}] 口头造句记录 | 估级: xx | 流利x.x 词汇x.x 语法x.x 助词x.x 自然x.x
 原句: ...
@@ -3154,8 +3168,11 @@ ${targetBits ? targetBits + '\n' : ''}
     sSec.appendChild(sBtns);
     pageWrap.appendChild(sSec);
     if (cur.speakPrompt) pageWrap.appendChild($('div', 'mks-hint', cur.speakPrompt));
-    if (conj) {
-      pageWrap.appendChild($('div', 'mks-hint', `🎯 造句要求：请同时用上${cur.targetPattern ? `句型「${cur.targetPattern}」与` : ''}今日变形「${conj.title}」来造句。`));
+    if (patternLabel || conj) {
+      const reqParts = [];
+      if (patternLabel) reqParts.push(`本课语法「${patternLabel}」`);
+      if (conj) reqParts.push(`今日变形「${conj.title}」`);
+      pageWrap.appendChild($('div', 'mks-hint', `🎯 造句要求：请尽量用上${reqParts.join('与')}来造句。`));
     }
     const og = tRev && tRev.oral ? tRev.oral : null;
     const oKey = `o-${cur.id}`;
