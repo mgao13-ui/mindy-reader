@@ -4,7 +4,7 @@
   const OWNER = 'mgao13-ui';
   const DATA_REPO = 'mindy-reader-app';
   const DATA_PATH = 'data/reader-data.json';
-  const APP_VERSION = 'v381';
+  const APP_VERSION = 'v382';
 
   // Browser polyfills for Obsidian DOM helpers
   function applyOpts(el, opts) {
@@ -2727,12 +2727,12 @@
         if (sel) return;
         const turnMode = cfg.pageTurnMode || 'both';
         const dx = x - sx, dy = y - sy;
-        if (turnMode !== 'tap' && Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.1) {
+        if (turnMode !== 'tap' && Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy) * 1.05) {
           lastSwipeAt = Date.now();
           if (dx < 0) goNext(); else goPrev();
           return;
         }
-        if (isTouch && !isCancel && turnMode !== 'swipe' && Math.abs(dx) < 12 && Math.abs(dy) < 12 && Date.now() - stAt < 380) {
+        if (isTouch && !isCancel && turnMode !== 'swipe' && Math.abs(dx) < 22 && Math.abs(dy) < 22 && Date.now() - stAt < 450) {
           const rc = wrap.getBoundingClientRect();
           if (x < rc.left + rc.width * 0.34) { lastSwipeAt = Date.now(); goPrev(); }
           else if (x > rc.right - rc.width * 0.34) { lastSwipeAt = Date.now(); goNext(); }
