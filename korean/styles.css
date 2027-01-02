@@ -9,7 +9,7 @@
   box-sizing: border-box;
   line-height: 1.65;
 }
-.mdl-wrap { max-width: 780px; margin: 0 auto; padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+.mdl-wrap { max-width: 780px; margin: 0 auto; padding-top: 10px; padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 760px) { .mdl-wrap { max-width: 960px; } }
 @media (min-width: 1100px) { .mdl-wrap { max-width: min(94vw, 1380px); } }
 .mdl-topbar {
@@ -761,14 +761,14 @@
 .mks-btn, .mdl-btn, .mdl-tab, .mks-daytab {
   background: transparent !important;
   border: none !important;
-  border-bottom: 1px dashed var(--background-modifier-border) !important;
-  border-radius: 2px !important;
+  border-radius: 999px !important;
   box-shadow: none !important;
 }
 .mks-btn.on, .mdl-btn.on, .mdl-tab.on, .mks-daytab.on {
-  color: var(--mdl-ink-blue) !important;
-  border-bottom: 1.8px solid var(--mdl-ink-blue) !important;
-  background: linear-gradient(transparent 60%, var(--mdl-hl-blue) 60%) !important;
+  color: var(--mr-accent, #007AFF) !important;
+  border: none !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--mr-accent, #007AFF) 14%, transparent) !important;
 }
 
 
