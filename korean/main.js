@@ -2494,8 +2494,6 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
     });
     const playAllBtn = $('button', 'mks-btn' + (this.playingAll ? ' on' : ''), this.playingAll ? '⏹ 停播' : '▶ 连播');
     playAllBtn.onclick = () => this.playAll(cur.sentences || []);
-    const fullRecBtn = $('button', 'mks-btn' + (this._fullRecActive ? ' on' : ''), this._fullRecActive ? '⏹ 停录' : '🎙 整篇');
-    fullRecBtn.onclick = () => this.toggleFullRecord(cur);
     const freeNoteBtn = $('button', 'mks-btn', '✎ 自由批注');
     freeNoteBtn.title = '在纸面任意位置写自由批注（可拖拽/调大小/旋转）';
     freeNoteBtn.onclick = async () => {
@@ -2544,7 +2542,7 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
       localStorage.setItem('mr_gemini_model', modelSel.value);
       new Notice(`已切换批改模型：${modelSel.value === 'auto' ? '自动轮询' : modelSel.value}`);
     };
-    ctrlRow.append(mkModeSel(), blindBtn, spd, playAllBtn, fullRecBtn, penPick, freeNoteBtn, sketchBtn, stickerBtn, pdfBtn, gradeBtn, modelSel);
+    ctrlRow.append(mkModeSel(), blindBtn, spd, playAllBtn, penPick, freeNoteBtn, sketchBtn, stickerBtn, pdfBtn, gradeBtn, modelSel);
     wrap.appendChild(ctrlRow);
     if (this._pdfMenu) {
       const pMenu = $('div', 'mks-stk-picker');
@@ -2867,6 +2865,12 @@ ${writtenVocab.length ? `【造句练习】\n${writtenVocab.map(x => `${x.i}. �
     }
 
     if (this.studyMode === 'fullread') {
+      const recBar = $('div');
+      recBar.style.cssText = 'display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:8px 0 6px;';
+      const fullRecBtn = $('button', 'mks-btn' + (this._fullRecActive ? ' on' : ''), this._fullRecActive ? '⏹ 停录' : '🎙 整篇录音');
+      fullRecBtn.onclick = () => this.toggleFullRecord(cur);
+      recBar.appendChild(fullRecBtn);
+      pageWrap.appendChild(recBar);
       const box = $('div', 'mks-fullread-box');
       (cur.sentences || []).forEach((s, idx) => {
         const sp = $('span', 'mks-fullread-sent' + (this.playingIdx === idx ? ' playing' : ''), s.kr + ' ');
